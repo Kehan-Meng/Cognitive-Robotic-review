@@ -436,10 +436,15 @@
         <span class="nav-label">数学基础：坐标系、旋转与齐次变换</span>
         <span class="nav-check" aria-hidden="true">✓</span>
       </button>
+      <button class="chapter-link" data-chapter="lec04" title="Lecture 4｜串联机械臂正逆运动学、DH 参数法与雅可比矩阵">
+        <span class="nav-num">L04</span>
+        <span class="nav-label">正逆运动学、DH 参数与雅可比</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
       <!-- LECTURES_NAV_END -->
     </nav>
     <div class="side-bottom">
-      <div class="badge">动态更新中 · 已收录 3 / 20 讲</div>
+      <div class="badge">动态更新中 · 已收录 4 / 20 讲</div>
       <div>课程考核：Exam 75% · Coursework 25%</div>
       <div style="margin-top:6px">提示：点击任意 <b>PPT 原页</b> 可全屏放大；<code>←</code> / <code>→</code> 切换讲次；<code>Esc</code> 退出放大。</div>
     </div>
@@ -465,8 +470,8 @@
       <h1>从物理具身到认知智能<br/>Cognitive Robotic Systems 精讲</h1>
       <p>将每讲最关键的 <strong>PPT 原页截图</strong> 与 <strong>深度中文拆解、矢量流程图、数学公式和英文考点</strong> 融为一体。在 VS Code 工作区中持续动态更新，一路覆盖 L01 → L20。</p>
       <div class="metrics">
-        <div class="metric"><strong>L01 – L03</strong><span>当前已收录</span></div>
-        <div class="metric"><strong>53 Slides</strong><span>精选 PPT 原页嵌入</span></div>
+        <div class="metric"><strong>L01 – L04</strong><span>当前已收录</span></div>
+        <div class="metric"><strong>82 Slides</strong><span>精选 PPT 原页嵌入</span></div>
         <div class="metric"><strong>75% Exam</strong><span>标出英文与理科考点</span></div>
         <div class="metric"><strong>LaTeX + Zoom</strong><span>公式渲染与点击放大</span></div>
       </div>
@@ -1613,6 +1618,586 @@
       </div>
     </section>
 
+    <!-- ========================================================= -->
+    <!-- LECTURE 04                                                -->
+    <!-- ========================================================= -->
+    <section class="chapter-panel" data-id="lec04" id="chapter-lec04" aria-label="Lecture 4｜串联机械臂正逆运动学、DH 参数法与雅可比矩阵">
+      <div class="chapter-topline">
+        <span class="chapter-index">LECTURE 04 · MODULE 2 · EXAM CORE</span>
+        <span class="paper-section">Lecture_04_Forward_Inverse_Kinematics.pdf (49p) + Tutorial 01 · 精讲主线 + 29 页原图辅助</span>
+      </div>
+      <article class="paper">
+        <h1>Lecture 4｜串联机械臂正逆运动学、DH 参数法与雅可比矩阵</h1>
+        <blockquote>
+          <p><strong>全讲核心主线（期末重头戏！）</strong>：这一讲把 Lecture 3 的齐次变换链真正用在了串联机械臂上，解决机器人控制最核心的三大硬核计算问题：① <strong>正运动学 FK</strong>（给关节角算末端在哪）；② <strong>逆运动学 IK</strong>（给目标点反算关节角，含多解与数值迭代）；③ <strong>标准 DH 参数法与雅可比矩阵 / 奇异点</strong>。22 级期末卷里 <strong>2R FK/IK、雅可比矩阵求速度/奇异点、以及 12 分大题 DH 矩阵</strong> 全部出自本讲，务必把每一道推导和手算例题练到肌肉记忆！</p>
+        </blockquote>
+
+        <h2>1. 正逆运动学全景与串联机械臂结构（FK vs IK &amp; Joints）</h2>
+        <p>串联机械臂（Serial Manipulator）是一条从基座（Base）到末端执行器（End-Effector, EE）的<strong>开放运动链（Open chain）</strong>，由刚性连杆（Links）和关节（Joints）交替串联而成。每多一个独立关节，运动链就多一个自由度（\(n\) joints \(\Rightarrow n\) DOF）：</p>
+        <ul>
+          <li><strong>Revolute Joint（旋转关节，简记 R）</strong>：绕关节轴旋转，关节变量是角度 \(q_i = \theta_i\)。</li>
+          <li><strong>Prismatic Joint（移动/棱柱关节，简记 P）</strong>：沿关节轴直线伸缩，关节变量是位移 \(q_i = d_i\)。</li>
+        </ul>
+        <p>运动学在<strong>关节空间（Joint Space, \(\mathbf{q} = [q_1,\dots,q_n]^\top\)）</strong>和<strong>笛卡尔任务空间（Cartesian / Task Space, 末端位姿 \({}^0_n H\)）</strong>之间架起双向桥梁：</p>
+        <div class="formula">\[
+        \text{FK（正向）}:\quad {}^0_n H(\mathbf{q}) = {}^0_1 H(q_1)\, {}^1_2 H(q_2)\cdots {}^{n-1}_n H(q_n) = f(\mathbf{q}) \quad\text{（唯一解，直接代入连乘）}
+        \]</div>
+        <div class="formula">\[
+        \text{IK（逆向）}:\quad \text{寻找 } \mathbf{q} \text{ 使得 } f(\mathbf{q}) = H_{\text{desired}} \quad\text{（非线性方程组：可能无解、唯一解、多解或无穷多解！）}
+        \]</div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L04 P06</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec04/p06.jpg" alt="Forward vs Inverse Kinematics" loading="lazy"/>
+            </div>
+            <div class="slide-note">FK（关节 → 末端位姿，单值映射）vs IK（目标位姿 → 关节变量，多值/无解难题）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L04 P07</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec04/p07.jpg" alt="Serial manipulators and joint types" loading="lazy"/>
+            </div>
+            <div class="slide-note">开链（串联）vs 闭链（并联），以及旋转关节 R（\(\theta_i\)）与移动关节 P（\(d_i\)）。</div>
+          </div>
+        </div>
+
+        <h2>2. 几何法正运动学：2R → RP → SCARA → 六轴工业臂</h2>
+        <h3>2.1 2R 平面机械臂正运动学（必背基础模型）</h3>
+        <p>两根长度分别为 \(l_1, l_2\) 的连杆在 \(xy\) 平面内运动。注意角度定义：\(\theta_1\) 是连杆 1 相对基座 \(x\) 轴的角度；\(\theta_2\) 是连杆 2 <strong>相对于连杆 1 延长线</strong>的转角。因此连杆 2 在基座系下的绝对角度是<strong>相加</strong>的：\(\varphi = \theta_1 + \theta_2\)！将两段连杆向量首尾相加即得 FK 公式：</p>
+        <div class="formula">\[\boxed{x = l_1 \cos\theta_1 + l_2 \cos(\theta_1 + \theta_2), \qquad y = l_1 \sin\theta_1 + l_2 \sin(\theta_1 + \theta_2), \qquad \varphi = \theta_1 + \theta_2}\]</div>
+        <p><strong>课堂手算例题（P13）</strong>：已知 \(l_1=2,\; l_2=1.5,\; \theta_1=30^\circ,\; \theta_2=45^\circ\)：</p>
+        <div class="formula">\[
+        x = 2\cos 30^\circ + 1.5\cos 75^\circ = 1.732 + 0.388 = 2.12, \qquad
+        y = 2\sin 30^\circ + 1.5\sin 75^\circ = 1.000 + 1.449 = 2.45, \qquad \varphi = 75^\circ
+        \]</div>
+        <p><strong>工作空间核验</strong>：\(r = \sqrt{2.12^2 + 2.45^2} = 3.24\)，满足 \(|l_1-l_2| = 0.5 \le 3.24 \le 3.5 = l_1+l_2\) ✓。</p>
+        <p><strong>补充高频变体——RP 平面机械臂（1 旋转 + 1 伸缩）</strong>：若关节 1 旋转角为 \(\theta_1\)、关节 2 沿杆长伸出距离为 \(d_2\)（从原点出发），它其实就是极坐标映射：\(x = d_2\cos\theta_1,\; y = d_2\sin\theta_1\)；逆解更简单：\(d_2 = \sqrt{x^2+y^2},\; \theta_1 = \operatorname{atan2}(y, x)\)。</p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L04 P10</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec04/p10.jpg" alt="2R Planar Setup" loading="lazy"/>
+            </div>
+            <div class="slide-note">2R 平面臂几何定义：\(\theta_2\) 是相对连杆 1 的夹角，故绝对角为 \(\theta_1+\theta_2\)。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L04 P12</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec04/p12.jpg" alt="2R Forward Kinematics" loading="lazy"/>
+            </div>
+            <div class="slide-note">向量求和得到 2R 正运动学方程（当 \(\theta_1=\theta_2=0\) 时完全伸直在 \((l_1+l_2, 0)\)）。</div>
+          </div>
+        </div>
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 PPT 原页辅助 · L04 P13</span>
+            <span class="slide-zoom-hint">🔍 点击放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/slides/lec04/p13.jpg" alt="2R FK Worked Example" loading="lazy"/>
+          </div>
+          <div class="slide-note">2R 正运动学完整数值算例与工作空间范围核验。</div>
+        </div>
+
+        <h3>2.2 进阶构型：SCARA (4-DOF) 与 六轴工业臂 (6-DOF 运动学解耦)</h3>
+        <ul>
+          <li><strong>SCARA（R-R-P-R，4 DOF · P14）</strong>：本质上就是在 2R 平面臂末端挂一个竖直升降的移动关节 \(d_3\)（向下为正）和一个绕 \(z\) 轴自转的旋转关节 \(\theta_4\)，专攻电子装配与平面抓取（Pick-and-Place）。其工作空间是一个<strong>空心圆柱环（annular cylinder）</strong>：
+            <div class="formula">\[x = l_1\cos\theta_1 + l_2\cos(\theta_1+\theta_2), \quad y = l_1\sin\theta_1 + l_2\sin(\theta_1+\theta_2), \quad z = h - d_3, \quad \varphi = \theta_1 + \theta_2 + \theta_4\]</div>
+          </li>
+          <li><strong>六轴工业臂（ABB/KUKA/FANUC 风格，6R · P15）</strong>：6 个旋转关节实现三维全 6-DOF 位姿：\({}^0_6 H = {}^0_1 H\,{}^1_2 H\,{}^2_3 H\,{}^3_4 H\,{}^4_5 H\,{}^5_6 H\)。它之所以能求出解析逆解，靠的是一个天才设计——<strong>运动学解耦（Kinematic Decoupling）</strong>：<strong>前 3 个大关节</strong>专门决定<strong>腕心（wrist centre）的位置</strong>，<strong>后 3 个轴线相交于一点的球形手腕（spherical wrist）</strong>专门决定<strong>末端姿态</strong>，把一个极难的 6D 耦合问题拆成了两个可解的 3D 问题！</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L04 P14</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec04/p14.jpg" alt="SCARA 4-DOF" loading="lazy"/>
+            </div>
+            <div class="slide-note">SCARA（RRPR）正运动学方程与环形圆柱工作空间。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L04 P15</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec04/p15.jpg" alt="Six-axis Industrial Robot" loading="lazy"/>
+            </div>
+            <div class="slide-note">6 轴工业臂通过“前 3 轴定位腕心 + 后 3 轴球形手腕定姿态”实现运动学解耦。</div>
+          </div>
+        </div>
+
+        <h2>3. 解析逆运动学（★ 2R 必考手算：余弦定理 + <code>atan2</code> 双解）</h2>
+        <p>做任何逆运动学题目，脑子里先过一遍 <strong>3 个核心问题</strong>：① <strong>存在性（Existence）</strong>：目标在工作空间和关节限位内吗？② <strong>唯一性（Uniqueness）</strong>：有几个解？③ <strong>求解法（Method）</strong>：解析闭式解还是数值迭代？</p>
+
+        <h3>3.1 2R 平面臂解析 IK 两步必杀公式</h3>
+        <p><strong>第一步：用余弦定理消去 \(\theta_1\)，直接解出 \(\theta_2\)（两解：肘下 vs 肘上）</strong><br/>
+        将 \(x = l_1 c_1 + l_2 c_{12}\) 和 \(y = l_1 s_1 + l_2 s_{12}\) 平方相加，利用 \(c_1 c_{12} + s_1 s_{12} = \cos\theta_2\)，立得：</p>
+        <div class="formula">\[\boxed{\cos\theta_2 = \frac{x^2 + y^2 - l_1^2 - l_2^2}{2 l_1 l_2} = \frac{r^2 - l_1^2 - l_2^2}{2 l_1 l_2}}\]</div>
+        <ul>
+          <li><strong>可达性检验</strong>：必须满足 \(|\cos\theta_2| \le 1\)（等价于 \(|l_1 - l_2| \le \sqrt{x^2+y^2} \le l_1 + l_2\)），否则目标超出可达范围，<strong>无解</strong>！</li>
+          <li><strong>双解分支</strong>：\(\theta_2 = \pm \arccos(\dots)\)：
+            <ul>
+              <li>取正号 \(\theta_2 \gt 0\)：<strong>Elbow-down（肘部向下）</strong></li>
+              <li>取负号 \(\theta_2 \lt 0\)：<strong>Elbow-up（肘部向上）</strong></li>
+            </ul>
+          </li>
+        </ul>
+
+        <p><strong>第二步：代入每个 \(\theta_2\)，用双参反正切 <code>atan2</code> 求对应的 \(\theta_1\)（严禁直接用普通 <code>atan</code>！）</strong></p>
+        <div class="formula">\[\boxed{\theta_1 = \operatorname{atan2}(y, x) - \operatorname{atan2}\!\left(l_2 \sin\theta_2,\; l_1 + l_2 \cos\theta_2\right)}\]</div>
+        <div class="callout-exam">
+          <div class="callout-title">★ 为什么必须用 <code>atan2(y, x)</code> 而不能用 <code>atan(y/x)</code>？并且注意配对！</div>
+          <p style="margin:5px 0 0">① <code>atan(y/x)</code> 只能返回 \((-90^\circ, 90^\circ)\)，丢掉了象限符号信息（比如 \((-1,-1)\) 和 \((1,1)\) 商相同，结果差 \(180^\circ\)！），且 \(x=0\) 会除零报错；而 <code>atan2(y,x)</code> 根据 \((x,y)\) 符号精确给出 \((-180^\circ, 180^\circ]\) 内的唯一象限角。<br/>
+          ② 每个 \(\theta_2\) 必须和<strong>由它自己算出来的 \(\theta_1\)</strong> 一一配对！肘上和肘下到达同一个 \((x,y)\)，但末端姿态 \(\varphi = \theta_1 + \theta_2\) 不同。</p>
+        </div>
+
+        <p><strong>课堂完整数值算例（P20）</strong>：已知 \(l_1=2,\; l_2=1.5\)，目标 \((x,y)=(2.12, 2.45)\)：</p>
+        <ol>
+          <li>\(r^2 = 2.12^2 + 2.45^2 = 10.4969 \implies \cos\theta_2 = \dfrac{10.4969 - 4 - 2.25}{2\times 2\times 1.5} = 0.7078 \implies \theta_2 = \pm 44.94^\circ\)。</li>
+          <li>目标极角 \(\theta_r = \operatorname{atan2}(2.45, 2.12) = 49.13^\circ\)。</li>
+          <li><strong>Elbow-down（\(\theta_2 = +44.94^\circ\)）</strong>：\(\beta = \operatorname{atan2}(1.5\sin 44.94^\circ,\; 2+1.5\cos 44.94^\circ) = \operatorname{atan2}(1.060,\; 3.062) = 19.09^\circ \implies \theta_1 = 49.13^\circ - 19.09^\circ = \mathbf{30.04^\circ}\)。</li>
+          <li><strong>Elbow-up（\(\theta_2 = -44.94^\circ\)）</strong>：\(\beta = -19.09^\circ \implies \theta_1 = 49.13^\circ - (-19.09^\circ) = \mathbf{68.22^\circ}\)。</li>
+        </ol>
+
+        <p><strong>常见构型的 IK 多解数与选解原则（P21）</strong>：2R 平面臂有 <strong>2 解</strong>（elbow-up/down）；SCARA 有 <strong>2 解</strong>（elbow-left/right）；6 轴工业臂最多有 <strong>8 解</strong>（\(2\text{ shoulder} \times 2\text{ elbow} \times 2\text{ wrist flip}\)）。工程上如何从多解中挑一个？① 满足关节限位与避障；② 尽量贴近当前关节角（保持运动连续性）；③ 关节总移动量最小。</p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L04 P18</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec04/p18.jpg" alt="2R IK Closed Form" loading="lazy"/>
+            </div>
+            <div class="slide-note">2R 闭式逆解公式与可达性判据 \(|\cos\theta_2|\le 1\)。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L04 P19</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec04/p19.jpg" alt="2R IK Geometry" loading="lazy"/>
+            </div>
+            <div class="slide-note">肘上与肘下两种构型的几何三角形关系（\(\theta_1 = \theta_r \pm \phi\)）。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L04 P20</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec04/p20.jpg" alt="2R IK Worked Example" loading="lazy"/>
+            </div>
+            <div class="slide-note">目标 \((2.12, 2.45)\) 的双解数值计算结果对照。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L04 P21</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec04/p21.jpg" alt="Multiple IK Solutions" loading="lazy"/>
+            </div>
+            <div class="slide-note">2R (2 解)、SCARA (2 解)、6-axis (最多 8 解) 及选解三原则。</div>
+          </div>
+        </div>
+
+        <h2>4. 微分运动学、雅可比矩阵与数值 IK（★ 高频计算）</h2>
+        <h3>4.1 雅可比矩阵（Jacobian Matrix）：速度世界的线性桥梁</h3>
+        <p>位置正运动学 \(\mathbf{x} = f(\mathbf{q})\) 是非线性的，但只要两边对时间求导（链式法则），<strong>关节速度 \(\dot{\mathbf{q}}\) 与末端速度 \(\dot{\mathbf{x}}\) 之间就是一个纯粹的线性矩阵乘法</strong>：</p>
+        <div class="formula">\[\boxed{\dot{\mathbf{x}} = J(\mathbf{q})\,\dot{\mathbf{q}}, \qquad \dot{\mathbf{q}} = J^{-1}(\mathbf{q})\,\dot{\mathbf{x}}\;\;(\text{当 }J\text{ 方阵且可逆})}\]</div>
+        <p><strong>求法一：解析偏导法（适合 2R 平面位置雅可比）</strong>——直接对 \(h_1(\theta_1,\theta_2)=l_1 c_1 + l_2 c_{12}\) 和 \(h_2(\theta_1,\theta_2)=l_1 s_1 + l_2 s_{12}\) 求偏导：</p>
+        <div class="formula">\[\boxed{J_{xy} = \begin{bmatrix} \dfrac{\partial x}{\partial \theta_1} &amp; \dfrac{\partial x}{\partial \theta_2} \\[8pt] \dfrac{\partial y}{\partial \theta_1} &amp; \dfrac{\partial y}{\partial \theta_2} \end{bmatrix} = \begin{bmatrix} -l_1 \sin\theta_1 - l_2 \sin(\theta_1+\theta_2) &amp; -l_2 \sin(\theta_1+\theta_2) \\ l_1 \cos\theta_1 + l_2 \cos(\theta_1+\theta_2) &amp; l_2 \cos(\theta_1+\theta_2) \end{bmatrix}}\]</div>
+
+        <div class="callout-exam">
+          <div class="callout-title">★ 必考速度逆解手算示范：已知末端期望速度 \(\dot{\mathbf{x}}\)，求关节角速度 \(\dot{\mathbf{q}} = J^{-1}\dot{\mathbf{x}}\)</div>
+          <p style="margin:6px 0"><strong>题目</strong>：2R 平面臂 \(l_1=1,\; l_2=1\)，当前在 \(\theta_1=0^\circ,\; \theta_2=90^\circ\)，希望末端速度为 \(\dot{\mathbf{x}} = [0,\; 1]^\top\,\text{m/s}\)，求所需关节角速度 \(\dot{\mathbf{q}} = [\dot{\theta}_1, \dot{\theta}_2]^\top\)。</p>
+          <p style="margin:6px 0"><strong>Step 1 代入角度算 \(J\)</strong>（\(\theta_1=0^\circ,\; \theta_1+\theta_2=90^\circ\)）：</p>
+          <div class="formula">\[J = \begin{bmatrix} -1\cdot 0 - 1\cdot 1 &amp; -1\cdot 1 \\ 1\cdot 1 + 1\cdot 0 &amp; 1\cdot 0 \end{bmatrix} = \begin{bmatrix} -1 &amp; -1 \\ 1 &amp; 0 \end{bmatrix}, \qquad \det(J) = (-1)(0) - (-1)(1) = +1 \neq 0\]</div>
+          <p style="margin:6px 0"><strong>Step 2 利用 \(2\times 2\) 矩阵求逆公式</strong> \(\begin{bmatrix}a&amp;b\\c&amp;d\end{bmatrix}^{-1} = \frac{1}{ad-bc}\begin{bmatrix}d&amp;-b\\-c&amp;a\end{bmatrix}\)：</p>
+          <div class="formula">\[J^{-1} = \frac{1}{1}\begin{bmatrix} 0 &amp; 1 \\ -1 &amp; -1 \end{bmatrix} \implies \dot{\mathbf{q}} = J^{-1}\dot{\mathbf{x}} = \begin{bmatrix} 0 &amp; 1 \\ -1 &amp; -1 \end{bmatrix}\begin{bmatrix} 0 \\ 1 \end{bmatrix} = \begin{bmatrix} 1 \\ -1 \end{bmatrix}\,\text{rad/s}\]</div>
+          <p style="margin:4px 0 0"><em>验算</em>：\(J\dot{\mathbf{q}} = [-1(1)+(-1)(-1),\; 1(1)+0(-1)]^\top = [0, 1]^\top\) ✓！</p>
+        </div>
+
+        <h3>4.2 数值逆运动学（Numerical IK：当没有闭式公式时）</h3>
+        <p>对于 7 自由度冗余臂或复杂结构，通常写不出解析 IK，只能靠雅可比矩阵局部线性化 \(\delta\mathbf{x} \approx J(\mathbf{q})\,\delta\mathbf{q}\) 一步步迭代逼近目标：</p>
+        <ol>
+          <li>选初值 \(\mathbf{q}_0\)；② 计算当前位置误差 \(\mathbf{e}_k = \mathbf{x}_d - f(\mathbf{q}_k)\)；③ 用伪逆计算步进 \(\Delta\mathbf{q}_k = J_k^+ \mathbf{e}_k\)，更新 \(\mathbf{q}_{k+1} = \mathbf{q}_k + \alpha\Delta\mathbf{q}_k\)；④ 重复直到误差足够小。</li>
+          <li><strong>阻尼最小二乘法（Damped Least Squares / Levenberg-Marquardt）</strong>：靠近奇异点时 \(J^+\) 会让关节速度爆炸，加一个阻尼项 \(\lambda^2 I\)（\(\lambda \gt 0\)）用一点点精度换取绝对数值稳定：
+            <div class="formula">\[\Delta\mathbf{q} = J_k^\top \left(J_k J_k^\top + \lambda^2 I\right)^{-1} \mathbf{e}_k\]</div>
+          </li>
+        </ol>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L04 P22</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec04/p22.jpg" alt="Numerical IK and Jacobian" loading="lazy"/>
+            </div>
+            <div class="slide-note">位置映射 vs 速度映射（微分运动学）以及 2R 位置雅可比。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L04 P23</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec04/p23.jpg" alt="Numerical IK Algorithm and DLS" loading="lazy"/>
+            </div>
+            <div class="slide-note">伪逆 \(J^+\)、迭代更新流程与阻尼最小二乘（DLS）防奇异公式。</div>
+          </div>
+        </div>
+
+        <h2>5. ★ 12 分大题核武器：标准 DH 参数法（Denavit-Hartenberg Convention）</h2>
+        <p>为什么需要 DH 法？2 根连杆可以靠画三角形写正运动学，但 6 轴机械臂在三维空间里扭来扭去，画图根本画不出来。<strong>标准 DH 参数法（Standard DH）</strong>用一套严格的建系规则，把任意相邻两个连杆之间的 6-DOF 变换压缩成<strong>仅仅 4 个参数</strong>（\(\theta_i, d_i, a_i, \alpha_i\)），代入同一个 \(4\times 4\) 模板矩阵连乘就完事！</p>
+
+        <h3>5.1 标准 DH 建系 4 步铁律（考场拿满分第一步！）</h3>
+        <ol>
+          <li><strong>定 \(z\) 轴（最关键！）</strong>：标出所有关节轴线，<strong>\(z_{i-1}\) 必须是第 \(i\) 个关节的运动轴</strong>（旋转轴或滑动轴），即 \(z_0\) 是关节 1 的轴，\(z_1\) 是关节 2 的轴……直到 \(z_{n-1}\) 是关节 \(n\) 的轴。</li>
+          <li><strong>定基座系 \(\{0\}\)</strong>：把原点 \(O_0\) 放在 \(z_0\) 上，按右手定则选方便计算的 \(x_0, y_0\)。</li>
+          <li><strong>依次定中间系 \(\{i\}\)（\(i=1,\dots,n-1\)）</strong>：
+            <ul>
+              <li>若 \(z_{i-1}\) 与 \(z_i\) <strong>异面（不平行不相交）</strong>：找它们唯一的<strong>公垂线（common normal）</strong>，令 \(x_i\) 沿公垂线指向 \(z_i\)，原点 \(O_i\) 放在公垂线与 \(z_i\) 的交点；</li>
+              <li>若 \(z_{i-1}\) 与 \(z_i\) <strong>相交</strong>：原点 \(O_i\) 放在交点，令 \(x_i\) 垂直于两轴所在平面；</li>
+              <li>若 \(z_{i-1} \parallel z_i\) <strong>平行</strong>：公垂线不唯一，挑最方便（让 \(d_i=0\)）的那条作为 \(x_i\)；</li>
+              <li>最后统一用右手定则定 \(\mathbf{y}_i = \mathbf{z}_i \times \mathbf{x}_i\)。</li>
+            </ul>
+          </li>
+          <li><strong>定末端系 \(\{n\}\)</strong>：选最顺手的坐标系（通常令 \(z_n\) 与 \(z_{n-1}\) 同向，\(x_n\) 垂直于 \(z_{n-1}\)）。</li>
+        </ol>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L04 P26</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec04/p26.jpg" alt="DH Rules 1" loading="lazy"/>
+            </div>
+            <div class="slide-note">标准 DH 建系规则（1）：\(z_{i-1}\) 对齐关节 \(i\)，\(x_i\) 沿公垂线。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L04 P27</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec04/p27.jpg" alt="DH Rules 2" loading="lazy"/>
+            </div>
+            <div class="slide-note">标准 DH 建系规则（2）：填表 → 构造 \({}^{i-1}_i H\) → 连乘得到 \({}^0_n H\)。</div>
+          </div>
+        </div>
+
+        <h3>5.2 四个 DH 参数的严格定义 &amp; 通用 \(4\times 4\) 矩阵（★ 必须一字不差背下来！）</h3>
+        <p>记住<strong>“先 \(z_{i-1}\) 后 \(x_i\)”</strong>的口诀（两个绕/沿旧 \(z\) 轴，两个沿/绕新 \(x\) 轴）：</p>
+        <table>
+          <thead>
+            <tr><th>参数</th><th>名称</th><th>严格几何定义（PPT P31）</th><th>谁是变量？</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>\(\theta_i\)</td><td>Joint angle（关节角）</td><td>绕 \(z_{i-1}\) 轴，从 \(x_{i-1}\) 转到 \(x_i\) 的角度（右手定则）</td><td><strong>R 关节变量</strong>；P 关节为常数</td></tr>
+            <tr><td>\(d_i\)</td><td>Link offset（连杆偏距）</td><td>沿 \(z_{i-1}\) 轴，从 \(O_{i-1}\) 到 \(x_i\) 交点的有符号距离</td><td><strong>P 关节变量</strong>；R 关节为常数</td></tr>
+            <tr><td>\(a_i\)</td><td>Link length（连杆长度）</td><td>沿 \(x_i\) 轴，从 \(z_{i-1}\) 到 \(z_i\)（即 \(O_i\)）的有符号距离</td><td>固定结构常数</td></tr>
+            <tr><td>\(\alpha_i\)</td><td>Link twist（连杆扭角）</td><td>绕 \(x_i\) 轴，从 \(z_{i-1}\) 转到 \(z_i\) 的角度（右手定则）</td><td>固定结构常数</td></tr>
+          </tbody>
+        </table>
+
+        <p><strong>通用标准 DH 变换矩阵</strong>由四步基本变换依次右乘得到：</p>
+        <div class="formula">\[
+        {}^{i-1}_i H = \operatorname{Rot}_z(\theta_i)\,\operatorname{Trans}_z(d_i)\,\operatorname{Trans}_x(a_i)\,\operatorname{Rot}_x(\alpha_i)
+        = \begin{bmatrix}
+        \cos\theta_i &amp; -\sin\theta_i\cos\alpha_i &amp; \sin\theta_i\sin\alpha_i &amp; a_i\cos\theta_i \\
+        \sin\theta_i &amp; \cos\theta_i\cos\alpha_i &amp; -\cos\theta_i\sin\alpha_i &amp; a_i\sin\theta_i \\
+        0 &amp; \sin\alpha_i &amp; \cos\alpha_i &amp; d_i \\
+        0 &amp; 0 &amp; 0 &amp; 1
+        \end{bmatrix}
+        \]</div>
+        <p><em>考场默写防错技巧</em>：前两行前两列就像绕 \(z\) 轴转 \(\theta_i\)，只是第 2 列多乘了 \(\cos\alpha_i\)，第 3 列是绕 \(x\) 轴转 \(\alpha_i\) 带来的 \(\sin\alpha_i\)（符号与第 2 列相反！）；第 4 列位置永远是 \([a_i c_{\theta_i},\; a_i s_{\theta_i},\; d_i,\; 1]^\top\)。</p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L04 P31</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec04/p31.jpg" alt="DH Summary 4 Parameters" loading="lazy"/>
+            </div>
+            <div class="slide-note">4 个 DH 参数的几何位置速查图（一定要看清哪两个在 \(z_{i-1}\) 上、哪两个在 \(x_i\) 上）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L04 P32</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec04/p32.jpg" alt="DH 4x4 Matrix" loading="lazy"/>
+            </div>
+            <div class="slide-note">标准 DH \(4\times 4\) 变换矩阵终极公式（12 分大题的核心武器）。</div>
+          </div>
+        </div>
+
+        <h3>5.3 三大 DH 实战例题全拆解（Planar RR · SCARA RRP · Cartesian PPP）</h3>
+        <p><strong>实战 1：Planar RR 平面臂（P33–P34）</strong><br/>
+        因为所有关节 \(z_0, z_1, z_2\) 全部垂直于纸面向外且平行，所以所有扭角 \(\alpha_i = 0\)、偏距 \(d_i = 0\)，DH 表为：Row 1 \((\alpha_1=0, a_1=l_1, \theta_1, d_1=0)\)，Row 2 \((\alpha_2=0, a_2=l_2, \theta_2, d_2=0)\)。代入矩阵并相乘 \({}^0_2 H = {}^0_1 H\,{}^1_2 H\)，利用和角公式 \(c_1 c_2 - s_1 s_2 = c_{12},\; s_1 c_2 + c_1 s_2 = s_{12}\)：</p>
+        <div class="formula">\[
+        {}^0_2 H = \begin{bmatrix} c_{12} &amp; -s_{12} &amp; 0 &amp; l_1 c_1 + l_2 c_{12} \\ s_{12} &amp; c_{12} &amp; 0 &amp; l_1 s_1 + l_2 s_{12} \\ 0 &amp; 0 &amp; 1 &amp; 0 \\ 0 &amp; 0 &amp; 0 &amp; 1 \end{bmatrix}
+        \]</div>
+        <p>看第 4 列——和前面几何法算出来的 \((l_1 c_1 + l_2 c_{12},\; l_1 s_1 + l_2 s_{12})\) 一模一样！</p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L04 P33</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec04/p33.jpg" alt="DH Example 1 RR Table" loading="lazy"/>
+            </div>
+            <div class="slide-note">例 1：Planar RR 建系与 DH 表。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L04 P34</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec04/p34.jpg" alt="DH Example 1 RR Matrices" loading="lazy"/>
+            </div>
+            <div class="slide-note">例 1：Planar RR 变换矩阵连乘结果。</div>
+          </div>
+        </div>
+
+        <p><strong>实战 2：SCARA RRP 机器人（P35–P36，重点看 \(\alpha_2 = 180^\circ\)！）</strong><br/>
+        关节 1 轴 \(z_0\) 向上、关节 2 轴 \(z_1\) 向上，但关节 3 是<strong>向下伸缩</strong>的移动关节，所以 \(z_2\) 朝下！从 \(z_1\)（上）绕 \(x_2\) 转到 \(z_2\)（下）刚好转了 \(\alpha_2 = 180^\circ\)（\(\cos 180^\circ = -1,\; \sin 180^\circ = 0\)）。连乘 \({}^0_3 H = {}^0_1 H\,{}^1_2 H\,{}^2_3 H\) 后，第 4 列自动给出 \((l_1 c_1 + l_2 c_{12},\; l_1 s_1 + l_2 s_{12},\; h_1 - d_3)^\top\)——精确自动推导出高度下降 \(h_1 - d_3\)！</p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L04 P35</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec04/p35.jpg" alt="DH Example 2 SCARA Table" loading="lazy"/>
+            </div>
+            <div class="slide-note">例 2：SCARA RRP 建系（注意 \(z_2\) 向下导致 \(\alpha_2=180^\circ\)）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L04 P36</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec04/p36.jpg" alt="DH Example 2 SCARA Matrices" loading="lazy"/>
+            </div>
+            <div class="slide-note">例 2：SCARA 三矩阵连乘展开全过程。</div>
+          </div>
+        </div>
+
+        <p><strong>实战 3：Cartesian PPP 三轴直角坐标机器人（P37–P38，练习 \(\alpha = -90^\circ\) 与 \(\theta = -90^\circ\)！）</strong><br/>
+        三个正交移动关节（\(d_1, d_2, d_3\) 为变量，所有 \(a_i=0\)）：为了把 \(z_0 \to z_1 \to z_2\) 依次扳转 \(90^\circ\) 指向三条正交轴，DH 表中出现 \(\alpha_1=-90^\circ, \alpha_2=-90^\circ\) 与固定角 \(\theta_2=-90^\circ, \theta_3=-90^\circ\)。连乘后第 4 列位置干净利落地变成 \([d_3, d_2, d_1]^\top\)！<em>这三道例题合在一起，几乎覆盖了考场 12 分 DH 大题的所有可能坑点（\(0^\circ, \pm 90^\circ, 180^\circ\)、R 与 P 混合）。</em></p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L04 P37</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec04/p37.jpg" alt="DH Example 3 PPP Table" loading="lazy"/>
+            </div>
+            <div class="slide-note">例 3：Cartesian PPP 建系与 DH 表。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L04 P38</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec04/p38.jpg" alt="DH Example 3 PPP Matrices" loading="lazy"/>
+            </div>
+            <div class="slide-note">例 3：Cartesian PPP 三矩阵连乘验证。</div>
+          </div>
+        </div>
+
+        <h3>5.4 从 DH 矩阵直接写 6×n 几何雅可比矩阵（Geometric Jacobian · P39–P43）</h3>
+        <p>一旦算完各节的基座变换 \({}^0_i H\)，根本不用求偏导，直接从矩阵的<strong>第 3 列前 3 个数读出 \(\mathbf{z}_i\)</strong>、从<strong>第 4 列前 3 个数读出原点 \(\mathbf{O}_i\)</strong>，按关节类型直接套用几何雅可比公式拼接每一列 \(J_i \in \mathbb{R}^{6\times 1}\)（上 3 行为线速度 \(\mathbf{v}\)，下 3 行为角速度 \(\boldsymbol{\omega}\)）：</p>
+        <div class="formula">\[\boxed{
+        \text{Revolute 旋转关节 } i:\quad J_i = \begin{bmatrix} \mathbf{z}_{i-1} \times (\mathbf{O}_n - \mathbf{O}_{i-1}) \\ \mathbf{z}_{i-1} \end{bmatrix}, \qquad
+        \text{Prismatic 移动关节 } i:\quad J_i = \begin{bmatrix} \mathbf{z}_{i-1} \\ \mathbf{0}_{3\times 1} \end{bmatrix}
+        }\]</div>
+        <p><em>物理直觉秒懂</em>：旋转关节转动时，角速度方向就是转轴 \(\mathbf{z}_{i-1}\)，给末端带来的线速度就是刚体公式 \(\mathbf{v} = \boldsymbol{\omega} \times \mathbf{r} = \mathbf{z}_{i-1} \times (\mathbf{O}_n - \mathbf{O}_{i-1})\)；移动关节平移时，只产生沿 \(\mathbf{z}_{i-1}\) 的线速度，不产生任何角速度（下 3 行为 0）！</p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L04 P39</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec04/p39.jpg" alt="Geometric Jacobian from DH" loading="lazy"/>
+            </div>
+            <div class="slide-note">从 DH 矩阵第 3 列（\(\mathbf{z}\)）与第 4 列（\(\mathbf{O}\)）构造几何雅可比。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L04 P41</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec04/p41.jpg" alt="DH Jacobian RR Cross Product" loading="lazy"/>
+            </div>
+            <div class="slide-note">Planar RR 叉乘展开：结果与前面偏导法求出的 \(J_{xy}\) 完全一致！</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L04 P42</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec04/p42.jpg" alt="DH Jacobian RR Result" loading="lazy"/>
+            </div>
+            <div class="slide-note">完整的 \(6\times 2\) 几何雅可比 \(J_g\) 与提取前两行得到的 \(2\times 2\) 位置雅可比 \(J_{xy}\)。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L04 P43</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec04/p43.jpg" alt="DH Jacobian PPP Result" loading="lazy"/>
+            </div>
+            <div class="slide-note">Cartesian PPP 的雅可比：全为移动关节，故下三行角速度全为 0。</div>
+          </div>
+        </div>
+
+        <h2>6. 工作空间、关节限位与奇异点（Workspace &amp; Singularities）</h2>
+        <ul>
+          <li><strong>两种工作空间对比（P45）</strong>：
+            <ul>
+              <li><strong>Reachable Workspace（可达工作空间）</strong>：末端只要能以<em>至少一种姿态</em>碰到的所有点（对 \(l_1\neq l_2\) 的 2R 臂是一个圆环 Annulus，内径 \(|l_1-l_2|\)、外径 \(l_1+l_2\)；若 \(l_1=l_2\) 则内径为 0，变成实心圆盘 Disc）。</li>
+              <li><strong>Dexterous Workspace（灵巧工作空间）</strong>：末端能以<em>任意姿态</em>到达的点集合（总是可达工作空间的子集）。</li>
+            </ul>
+          </li>
+          <li><strong>关节限位（Joint Limits · P46）</strong>：真实机械臂受机械限位块和线缆束缚，\(q_{i,\min} \le q_i \le q_{i,\max}\)，会切掉一部分工作空间，也常用来排除掉不可行的 IK 分支。记住：<strong>目标可达（reachable）不代表整条运动路径可行（feasible）</strong>，还要检查碰撞与速度/力矩限制！</li>
+          <li><strong>★ 奇异点（Singularities · P47，必考推导！）</strong>：当雅可比矩阵降秩（对方阵即 \(\det(J)=0\)）时发生奇异。对 2R 位置雅可比计算行列式：
+            <div class="formula">\[
+            \det(J_{xy}) = (-l_1 s_1 - l_2 s_{12})(l_2 c_{12}) - (-l_2 s_{12})(l_1 c_1 + l_2 c_{12})
+            = l_1 l_2 (s_{12} c_1 - c_{12} s_1) = \boxed{l_1 l_2 \sin\theta_2}
+            \]</div>
+            令 \(\det(J_{xy})=0 \implies \sin\theta_2 = 0 \implies \mathbf{\theta_2 = 0^\circ \text{（完全伸直，外边界）或 } \theta_2 = 180^\circ \text{（完全折叠，内边界）}}\)！<br/>
+            <strong>奇异点的 3 大物理危害</strong>：① 丢失瞬时运动自由度（伸直时末端只能沿切线方向动，根本无法沿连杆径向拉长！）；② 靠近奇异点时，微小的末端期望速度需要<strong>趋近无穷大的关节速度</strong>（\(\dot{\mathbf{q}} = J^{-1}\dot{\mathbf{x}}\) 爆炸）；③ 数值 IK 矩阵病态，极易发散。
+          </li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L04 P45</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec04/p45.jpg" alt="Reachability and Workspace" loading="lazy"/>
+            </div>
+            <div class="slide-note">2R 平面臂的可达工作空间圆环与灵巧工作空间定义。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L04 P47</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec04/p47.jpg" alt="Singularities of 2R Jacobian" loading="lazy"/>
+            </div>
+            <div class="slide-note">2R 雅可比行列式 \(\det(J)=l_1 l_2 \sin\theta_2\) 与 \(\theta_2=0^\circ/180^\circ\) 奇异构型。</div>
+          </div>
+        </div>
+
+        <h2>7. Tutorial 01 配套硬核习题精解（点击展开分步推导）</h2>
+        <div class="quiz-wrap">
+          <details class="quiz-item">
+            <summary>Q4.1 [Tutorial 01] 2R 臂 \(l_1=3, l_2=2\)，\((\theta_1,\theta_2)=(30^\circ,60^\circ)\)，求 \((x,y)\)、姿态 \(\psi\) 并验证可达性。</summary>
+            <div class="quiz-ans">
+              <p>(a) \(\theta_1+\theta_2 = 90^\circ\)，故：</p>
+              <div class="formula">\[x = 3\cos 30^\circ + 2\cos 90^\circ = 3(0.8660) + 0 = 2.598, \qquad y = 3\sin 30^\circ + 2\sin 90^\circ = 1.5 + 2 = 3.5\]</div>
+              <p>(b) 末端姿态 \(\psi = \theta_1 + \theta_2 = 90^\circ\)。<br/>
+              (c) 距原点距离 \(r = \sqrt{2.598^2 + 3.5^2} = \sqrt{6.75 + 12.25} = \sqrt{19} \approx 4.359\)；工作空间半径范围 \([|3-2|,\; 3+2] = [1,\; 5]\)，满足 \(1 \le 4.359 \le 5\)，在工作空间内 ✓。</p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Q4.2 [Tutorial 01] 2R 臂 \(l_1=l_2=1.5\)，目标 \((x,y)=(0, 2.5)\)。(a) 证可达；(b) 求肘上/肘下两解（保留 1 位小数）；(c) 若 \(\theta_1\in[0^\circ,90^\circ]\) 舍去哪解？</summary>
+            <div class="quiz-ans">
+              <p>(a) \(r = \sqrt{0^2+2.5^2} = 2.5\)，可达范围 \([|1.5-1.5|,\; 1.5+1.5] = [0,\; 3.0]\)，满足 \(0 \le 2.5 \le 3.0\)，可达 ✓。<br/>
+              (b) 先求 \(\theta_2\)：</p>
+              <div class="formula">\[\cos\theta_2 = \frac{2.5^2 - 1.5^2 - 1.5^2}{2\times 1.5\times 1.5} = \frac{6.25 - 4.5}{4.5} = \frac{1.75}{4.5} \approx 0.3889 \implies \theta_2 = \pm 67.1^\circ\]</div>
+              <p>目标极角 \(\theta_r = \operatorname{atan2}(2.5, 0) = 90^\circ\)（注意这里 \(x=0\)，只有 <code>atan2</code> 能正确给出 \(90^\circ\)！）。又因为等腰三角形 \(l_1=l_2\)，偏角 \(\beta = \frac{\theta_2}{2} = \pm 33.6^\circ\)（用公式 \(\operatorname{atan2}(1.5\sin 67.1^\circ,\; 1.5+1.5\cos 67.1^\circ)\) 算也一样！）：</p>
+              <ul>
+                <li><strong>Elbow-down</strong>：\(\theta_2 = +67.1^\circ,\;\; \theta_1 = 90^\circ - 33.6^\circ = \mathbf{56.4^\circ}\)</li>
+                <li><strong>Elbow-up</strong>：\(\theta_2 = -67.1^\circ,\;\; \theta_1 = 90^\circ + 33.6^\circ = \mathbf{123.6^\circ}\)</li>
+              </ul>
+              <p>(c) 若限位 \(\theta_1 \in [0^\circ, 90^\circ]\)，则 <strong>Elbow-up（\(\theta_1=123.6^\circ \gt 90^\circ\)）违背限位，必须舍去</strong>，仅保留 Elbow-down 解！</p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Q4.3 [Tutorial 01] 写出同一 2R 臂的 DH 表、\({}^0_1 H\)，并解释为什么平面臂的所有连杆扭角 \(\alpha_i\) 都为 0。</summary>
+            <div class="quiz-ans">
+              <p>(a) DH 表：Row 1 \((a_1=1.5,\;\alpha_1=0,\;d_1=0,\;\theta_1)\)；Row 2 \((a_2=1.5,\;\alpha_2=0,\;d_2=0,\;\theta_2)\)。<br/>
+              (b) \({}^0_1 H = \begin{bmatrix}c_1 &amp; -s_1 &amp; 0 &amp; 1.5c_1 \\ s_1 &amp; c_1 &amp; 0 &amp; 1.5s_1 \\ 0 &amp; 0 &amp; 1 &amp; 0 \\ 0 &amp; 0 &amp; 0 &amp; 1\end{bmatrix}\)，最终连乘矩阵 \({}^0_2 H\) 的<strong>第 4 列前 3 个元素</strong>（行 1–3，列 4）承载正运动学末端位置 \((x,y,z)\)。<br/>
+              (c) 因为平面机械臂的所有旋转关节轴 \(z_0, z_1, z_2\) 全部垂直于运动平面且<strong>相互平行</strong>，相邻 \(z\) 轴之间没有相对倾斜扭转，故 \(\alpha_i = \angle(z_{i-1}\to z_i) = 0\)。</p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Q5.1 [Tutorial 01] 2R 臂 \(l_1=2, l_2=1\)，在 \((\theta_1,\theta_2)=(45^\circ, 30^\circ)\) 处求 \(\det(J)\) 并评价此处的条件数/可操作性。</summary>
+            <div class="quiz-ans">
+              <div class="formula">\[\det(J) = l_1 l_2 \sin\theta_2 = 2 \times 1 \times \sin 30^\circ = 2 \times 0.5 = 1.0\]</div>
+              <p>相比最大行列式值 \(l_1 l_2 = 2.0\)（在 \(\theta_2 = 90^\circ\) 时取得），此处 \(\det(J) = 1.0\) 远离 0（处于最大值的一半），因此机械臂远离奇异点，<strong>条件良好（well-conditioned）</strong>，在各个平面方向上都能以有限的关节速度产生平稳的末端速度。</p>
+            </div>
+          </details>
+        </div>
+
+        <div class="source-list">
+          <div class="source-list-title">SLIDE MAP / 本讲已收录原页（29 页）</div>
+          <div class="source-item">P06–07 (FK/IK &amp; Joints) · P10, P12–15 (2R, SCARA, 6-Axis FK) · P18–21 (2R Analytical IK &amp; Multiple Solutions) · P22–23 (Numerical IK, Jacobian, DLS) · P26–27, P31–38 (Standard DH Rules, Matrix &amp; RR/SCARA/PPP Examples) · P39, P41–43 (Geometric Jacobian from DH) · P45, P47 (Workspace &amp; Singularities)</div>
+        </div>
+      </article>
+      <div class="chapter-actions">
+        <button class="mark-read">✓ 标记本讲已读</button>
+        <div>
+          <button class="prev-btn">← 上一讲</button>
+          <button class="next-btn">下一讲 →</button>
+        </div>
+      </div>
+    </section>
+
     <!-- LECTURES_CONTENT_END -->
   </main>
 
@@ -1642,7 +2227,8 @@
 const chapters = [
   { id: "lec01", heading: "Lecture 1｜认知机器人系统导论与包容性设计", short: "L01 认知机器人导论" },
   { id: "lec02", heading: "Lecture 2｜机器人中的人工智能与 Physical AI", short: "L02 AI in Robotics" },
-  { id: "lec03", heading: "Lecture 3｜机器人数学基础：坐标系、旋转矩阵与齐次变换", short: "L03 数学基础" }
+  { id: "lec03", heading: "Lecture 3｜机器人数学基础：坐标系、旋转矩阵与齐次变换", short: "L03 数学基础" },
+  { id: "lec04", heading: "Lecture 4｜串联机械臂正逆运动学、DH 参数法与雅可比矩阵", short: "L04 正逆运动学与 DH" }
   // LECTURES_DATA_END
 ];
 
