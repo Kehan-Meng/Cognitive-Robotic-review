@@ -1,0 +1,5 @@
+# Ignore all raw course PDFs and system files so only the web notebook is published
+*.pdf
+*.PDF
+.DS_Store
+*.code-workspace

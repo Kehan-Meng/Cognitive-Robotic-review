@@ -1,0 +1,1795 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <title>EBU6350 · 认知机器人课程精讲导航</title>
+  <meta name="description" content="EBU6350 Cognitive Robotic Systems 课程中文精讲笔记，含 PPT 原页截图、矢量图示、公式、中英考点对照与自测，按讲次动态维护。"/>
+  <style>
+    :root{
+      --bg:#f4f5f9;
+      --paper:#ffffff;
+      --text:#172033;
+      --muted:#586579;
+      --line:#dce2eb;
+      --soft:#f5f7fb;
+      --accent:#5e50c8;
+      --accent2:#0b8077;
+      --sidebar:#111b30;
+      --sidebartext:#d2dae8;
+      --formula:#f6f4ff;
+      --code:#162237;
+      --quote:#eef8f6;
+      --warn-bg:#fff8eb;
+      --warn-border:#e69b28;
+      --shadow:0 18px 55px rgba(20,30,55,.07);
+      --base:17px;
+      --svg-bg:#f8f9fd;
+      --svg-card:#ffffff;
+      --svg-stroke:#cfd8e6;
+      --svg-text:#172033;
+      --svg-muted:#586579;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;
+      background:var(--bg);
+      color:var(--text);
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+      -webkit-font-smoothing:antialiased;
+    }
+    button{font:inherit;cursor:pointer}
+    a{color:var(--accent);text-decoration:none}
+    a:hover{text-decoration:underline}
+    ::selection{background:#d8d2ff}
+
+    .layout{display:grid;grid-template-columns:275px minmax(0,1fr) 220px;min-height:100vh;}
+    .sidebar{
+      background:var(--sidebar);
+      color:var(--sidebartext);
+      height:100vh;
+      overflow:auto;
+      position:sticky;
+      top:0;
+      padding:24px 15px 26px;
+      display:flex;
+      flex-direction:column;
+      gap:16px;
+      scrollbar-width:thin;
+      scrollbar-color:#485272 transparent;
+    }
+    .brand{margin:4px 12px 2px}
+    .brand-kicker{display:block;color:#8b9abc;font-size:10px;letter-spacing:2px;font-weight:800}
+    .brand-title{font-weight:850;color:#fff;letter-spacing:.5px;font-size:24px;margin-top:8px;line-height:1.2}
+    .brand-sub{color:#a9b9d0;font-size:12px;line-height:1.65;margin-top:8px}
+    .sbar-line{height:1px;background:#2b3650;margin:0 10px}
+    .side-label{color:#8495b3;letter-spacing:1.4px;font-size:10px;font-weight:800;padding:0 12px;margin-top:4px}
+    .module-tag{
+      color:#6f82a6;
+      font-size:10px;
+      font-weight:750;
+      letter-spacing:.8px;
+      padding:10px 12px 4px;
+      text-transform:uppercase;
+    }
+    .chapter-link{
+      display:flex;gap:10px;align-items:center;text-align:left;
+      border:1px solid transparent;background:none;color:#b9c5d8;
+      width:100%;border-radius:10px;padding:10px 10px;line-height:1.35;
+      margin:3px 0;transition:.2s;font-size:12.5px;min-height:48px;
+    }
+    .chapter-link:hover{background:#263149;color:#fff}
+    .chapter-link.active{background:#313064;border-color:#625bd0;color:#fff}
+    .nav-num{font-weight:900;color:#9fa8e6;font-family:ui-monospace,monospace;min-width:26px;font-size:12px}
+    .nav-label{font-weight:600;flex:1}
+    .nav-check{color:#6ee3c3;display:none;font-size:14px}
+    .chapter-link.is-read .nav-check{display:inline}
+    .chapter-link.is-read .nav-num{color:#6ee3c3}
+    .side-bottom{
+      margin-top:auto;padding:14px 12px;font-size:11px;line-height:1.8;
+      color:#9eaac1;border-top:1px solid #24304a;
+    }
+    .side-bottom .badge{
+      display:inline-block;background:#22304d;color:#8eead1;
+      padding:2px 8px;border-radius:999px;font-weight:700;font-size:10px;margin-bottom:6px;
+    }
+
+    .main{min-width:0;padding:25px 38px 80px}
+    .toolbar{
+      display:flex;align-items:center;justify-content:space-between;gap:10px;
+      max-width:1040px;margin:0 auto 20px;
+    }
+    .toolbar .left{display:flex;align-items:center;gap:10px}
+    .eyebrow{color:var(--muted);letter-spacing:1.4px;font-weight:800;font-size:10px}
+    .tool-actions{display:flex;align-items:center;gap:8px}
+    .tool-btn{
+      background:var(--paper);border:1px solid var(--line);border-radius:9px;
+      color:var(--muted);padding:8px 11px;box-shadow:0 1px 2px rgba(0,0,0,.02);
+      font-size:12px;white-space:nowrap;
+    }
+    .tool-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+    .hero{
+      max-width:1040px;margin:0 auto 17px;
+      background:linear-gradient(110deg,#24214c,#34266f 55%,#264d65);
+      border-radius:19px;padding:29px 34px;color:#fff;
+      box-shadow:0 18px 38px rgba(26,20,68,.17);position:relative;overflow:hidden;
+    }
+    .hero:after{
+      content:'';width:260px;height:260px;position:absolute;right:-70px;top:-100px;
+      border:1px solid #ffffff38;border-radius:100%;
+      box-shadow:0 0 0 48px #ffffff09,0 0 0 96px #ffffff08;
+    }
+    .hero .mini{color:#aea3fe;font-weight:800;letter-spacing:2px;font-size:11px}
+    .hero h1{font-size:clamp(24px,2.9vw,35px);margin:9px 0 9px;letter-spacing:-.6px;line-height:1.25}
+    .hero p{font-size:13.5px;color:#d8d9f5;max-width:760px;line-height:1.85;margin:0}
+    .metrics{display:flex;gap:20px;flex-wrap:wrap;margin-top:20px}
+    .metric{padding-right:20px;border-right:1px solid #ffffff35}
+    .metric:last-child{border:none}
+    .metric strong{display:block;font-size:18px;letter-spacing:-.2px}
+    .metric span{display:block;color:#bfc2e1;font-size:10.5px;margin-top:3px}
+
+    .read-progress{
+      max-width:1040px;margin:0 auto 16px;display:flex;align-items:center;
+      gap:13px;color:var(--muted);font-size:12px;
+    }
+    .progress-bar{background:#e1e3ed;height:5px;border-radius:10px;flex:1;overflow:hidden}
+    .progress-inner{
+      background:linear-gradient(90deg,#5e50c8,#13a594);height:100%;
+      border-radius:10px;transition:width .25s;width:0;
+    }
+
+    .chapter-panel{
+      display:none;max-width:1040px;margin:0 auto;background:var(--paper);
+      border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow);overflow:hidden;
+    }
+    .chapter-panel.active{display:block}
+    .chapter-topline{
+      display:flex;align-items:center;justify-content:space-between;
+      gap:8px;padding:20px 43px 0;flex-wrap:wrap;
+    }
+    .chapter-index{font-size:11px;color:var(--accent);font-weight:850;letter-spacing:2px}
+    .paper-section{color:#9ca4b7;font-size:10.5px;letter-spacing:1px}
+
+    .paper{font-size:var(--base);line-height:1.9;padding:10px 43px 28px;overflow-wrap:break-word}
+    .paper h1{font-size:clamp(23px,2.5vw,31px);line-height:1.35;color:var(--text);letter-spacing:-.5px;margin:16px 0 20px}
+    .paper h2{
+      font-size:20.5px;line-height:1.45;color:var(--text);
+      margin:38px 0 14px;scroll-margin-top:24px;padding-bottom:9px;border-bottom:1px solid var(--line);
+    }
+    .paper h2::before{content:'◆';color:var(--accent);font-size:10px;vertical-align:3px;margin-right:10px}
+    .paper h3{font-size:16.5px;margin-top:26px;margin-bottom:8px;line-height:1.5;color:var(--text);scroll-margin-top:24px}
+    .paper p{margin:12px 0}
+    .paper strong{color:var(--text);font-weight:760}
+    .paper blockquote{
+      border-left:4px solid var(--accent2);background:var(--quote);
+      margin:16px 0;padding:10px 18px;border-radius:0 9px 9px 0;color:var(--text);
+    }
+    .paper blockquote p{margin:5px 0}
+    .callout-exam{
+      border-left:4px solid var(--warn-border);background:var(--warn-bg);
+      margin:18px 0;padding:12px 18px;border-radius:0 10px 10px 0;font-size:.94em;
+    }
+    .callout-exam .callout-title{
+      font-weight:800;color:#b86b00;font-size:.86em;letter-spacing:.6px;margin-bottom:5px;
+    }
+    .paper ul,.paper ol{padding-left:25px}
+    .paper li{margin:7px 0}
+    .paper li::marker{color:var(--accent)}
+
+    .paper table{
+      width:100%;border-collapse:collapse;margin:18px 0 22px;line-height:1.58;
+      font-size:.88em;display:block;overflow-x:auto;white-space:normal;
+    }
+    .paper thead th{
+      background:#f0efff;color:#373269;font-size:.9em;
+      border-bottom:2px solid #d7d3fa;font-weight:800;
+    }
+    .paper th,.paper td{
+      padding:11px 13px;border-bottom:1px solid var(--line);
+      text-align:left;vertical-align:top;min-width:90px;
+    }
+    .paper tbody tr:nth-child(even){background:var(--soft)}
+    .paper td:first-child{font-weight:650}
+    .paper code{
+      font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;
+      background:#f1f0f8;color:#5f4695;border-radius:5px;padding:2px 6px;font-size:.86em;
+    }
+    .formula{
+      background:var(--formula);border:1px solid #e2dfff;padding:14px 12px;
+      margin:16px 0;border-radius:10px;overflow-x:auto;text-align:center;line-height:1.45;
+    }
+
+    /* Cards Grid */
+    .card-grid{
+      display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+      gap:13px;margin:16px 0 20px;
+    }
+    .mini-card{
+      background:var(--soft);border:1px solid var(--line);border-radius:12px;
+      padding:14px 16px;
+    }
+    .mini-card .tag{
+      display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:1px;
+      color:var(--accent);background:#ece9ff;padding:2px 8px;border-radius:999px;margin-bottom:7px;
+    }
+    .mini-card .tag.teal{color:#0b6e66;background:#dff4f1}
+    .mini-card h4{margin:0 0 6px;font-size:15px;color:var(--text)}
+    .mini-card p{margin:0;font-size:13.5px;line-height:1.65;color:var(--muted)}
+
+    /* PPT Original Slide Embed Cards */
+    .slide-grid{
+      display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));
+      gap:16px;margin:18px 0 22px;
+    }
+    .slide-card{
+      border:1px solid var(--line);border-radius:13px;overflow:hidden;
+      background:var(--soft);margin:18px 0 22px;
+      box-shadow:0 6px 20px rgba(20,30,55,.05);
+      transition:transform .18s ease, box-shadow .18s ease;
+    }
+    .slide-grid .slide-card{margin:0}
+    .slide-card:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(20,30,55,.10)}
+    .slide-bar{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      padding:8px 14px;background:var(--paper);border-bottom:1px solid var(--line);
+      font-size:12px;color:var(--muted);
+    }
+    .slide-badge{
+      display:inline-flex;align-items:center;gap:6px;font-weight:800;
+      color:var(--accent);font-size:11px;letter-spacing:.6px;
+    }
+    .slide-zoom-hint{font-size:11px;color:var(--muted);opacity:.85}
+    .slide-img-wrap{
+      background:#fff;cursor:zoom-in;position:relative;overflow:hidden;
+    }
+    .slide-img-wrap img{
+      display:block;width:100%;height:auto;vertical-align:middle;
+    }
+    .slide-note{
+      padding:10px 14px;font-size:13.5px;line-height:1.65;color:var(--text);
+      border-top:1px solid var(--line);background:var(--soft);
+    }
+    .slide-note strong{color:var(--accent)}
+
+    /* Lightbox Modal */
+    .lightbox{
+      position:fixed;inset:0;z-index:9999;background:rgba(10,15,28,.88);
+      backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;
+      padding:24px;cursor:zoom-out;
+    }
+    .lightbox.open{display:flex}
+    .lightbox-inner{
+      max-width:min(1320px,96vw);max-height:92vh;display:flex;flex-direction:column;
+      align-items:center;gap:12px;cursor:default;
+    }
+    .lightbox-inner img{
+      max-width:100%;max-height:82vh;border-radius:10px;
+      box-shadow:0 24px 60px rgba(0,0,0,.5);background:#fff;
+    }
+    .lightbox-cap{
+      color:#e2e8f5;font-size:13.5px;text-align:center;max-width:900px;line-height:1.6;
+    }
+    .lightbox-close{
+      position:fixed;top:18px;right:22px;background:rgba(255,255,255,.14);
+      border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px;
+      padding:7px 14px;font-size:13px;font-weight:700;
+    }
+    .lightbox-close:hover{background:rgba(255,255,255,.25)}
+
+    /* SVG Figure Box */
+    .diagram-box{
+      background:var(--svg-bg);border:1px solid var(--line);border-radius:14px;
+      padding:18px 16px 14px;margin:20px 0 22px;overflow-x:auto;
+    }
+    .diagram-box svg{display:block;margin:0 auto;max-width:100%;height:auto}
+    .diagram-caption{
+      text-align:center;font-size:12.5px;color:var(--muted);margin-top:10px;line-height:1.5;
+    }
+
+    /* Interactive Quiz Accordion */
+    .quiz-wrap{margin-top:26px}
+    details.quiz-item{
+      border:1px solid var(--line);border-radius:11px;background:var(--soft);
+      margin:10px 0;padding:12px 16px;
+    }
+    details.quiz-item summary{
+      cursor:pointer;font-weight:700;font-size:15px;color:var(--text);
+      list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;
+    }
+    details.quiz-item summary::-webkit-details-marker{display:none}
+    details.quiz-item summary::after{
+      content:'展开参考答案 ▾';font-size:11.5px;font-weight:700;color:var(--accent);
+      white-space:nowrap;
+    }
+    details.quiz-item[open] summary::after{content:'收起答案 ▴'}
+    details.quiz-item .quiz-ans{
+      margin-top:11px;padding-top:10px;border-top:1px dashed var(--line);
+      font-size:14.5px;line-height:1.75;color:var(--text);
+    }
+
+    .source-list{border-top:1px dashed var(--line);margin-top:36px;padding-top:15px}
+    .source-list-title{font-size:10px;font-weight:800;letter-spacing:1.5px;color:var(--muted)}
+    .source-item{font-size:12.5px;margin:6px 0;color:var(--muted)}
+
+    .chapter-actions{
+      border-top:1px solid var(--line);padding:20px 43px 25px;
+      display:flex;gap:14px;justify-content:space-between;align-items:center;
+    }
+    .chapter-actions div{display:flex;gap:9px}
+    .chapter-actions button{
+      border:1px solid var(--line);border-radius:9px;padding:10px 14px;
+      font-size:12.5px;color:var(--text);background:var(--soft);font-weight:650;
+    }
+    .chapter-actions button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+    .chapter-actions button:disabled{opacity:.42;cursor:not-allowed}
+    .chapter-actions .mark-read{background:#edf6f4;color:#137c70;border-color:#badbd5}
+    .chapter-actions .mark-read.done{background:#147e73;color:#fff;border-color:#147e73}
+
+    .rail{
+      position:sticky;top:0;height:100vh;overflow:auto;
+      padding:30px 15px 30px 0;color:var(--muted);scrollbar-width:thin;
+    }
+    .rail-title{font-size:10px;font-weight:850;letter-spacing:1.7px;margin:9px 0 14px}
+    .toc-item{
+      display:block;text-decoration:none;font-size:11.5px;padding:7px 8px 7px 12px;
+      line-height:1.55;color:var(--muted);border-left:2px solid var(--line);cursor:pointer;
+    }
+    .toc-item:hover{color:var(--accent);border-left-color:var(--accent);text-decoration:none}
+    .toc-item.sub{padding-left:21px;font-size:10.8px}
+    .rail-note{
+      margin-top:26px;padding:13px;border:1px solid var(--line);border-radius:10px;
+      background:var(--paper);font-size:11.5px;line-height:1.75;
+    }
+
+    body.dark{
+      --bg:#111722;--paper:#1a2332;--text:#e8edf7;--muted:#aab7cd;
+      --line:#303b4d;--soft:#202d3e;--accent:#b1a5ff;--accent2:#51c9b8;
+      --formula:#24233d;--code:#0c1422;--quote:#1d3939;
+      --warn-bg:#2d2518;--warn-border:#e0a038;
+      --shadow:0 18px 48px rgba(0,0,0,.22);
+      --svg-bg:#151e2c;--svg-card:#1f2b3d;--svg-stroke:#3b4961;
+      --svg-text:#e8edf7;--svg-muted:#9eb0cc;
+    }
+    body.dark .paper thead th{background:#29284f;color:#d7d0ff;border-color:#514a82}
+    body.dark .paper code{background:#2d2946;color:#d6c7ff}
+    body.dark .mini-card .tag{background:#2e2b59;color:#cfc7ff}
+    body.dark .mini-card .tag.teal{background:#183e3d;color:#7ee6d0}
+    body.dark .callout-exam .callout-title{color:#f5c062}
+    body.dark .chapter-actions .mark-read{background:#183f3e;border-color:#356f66;color:#82e7d0}
+    body.dark .chapter-actions .mark-read.done{background:#137f73;color:#fff}
+    body.dark .progress-bar{background:#293346}
+
+    @media(max-width:1240px){
+      .layout{grid-template-columns:245px minmax(0,1fr)}
+      .rail{display:none}
+      .main{padding:24px 24px 70px}
+    }
+    @media(max-width:780px){
+      .layout{display:block}
+      .sidebar{position:relative;height:auto;max-height:260px;overflow:auto;padding:13px 12px 8px}
+      .brand{margin:0 8px}.brand-title{font-size:19px;margin-top:0}
+      .brand-sub,.side-label,.sbar-line,.side-bottom,.module-tag{display:none}
+      .chapter-links{display:flex;gap:4px;overflow-x:auto;padding-bottom:6px}
+      .chapter-link{flex:0 0 185px;font-size:11px;min-height:44px;margin:0;padding:8px}
+      .main{padding:14px 12px 55px}.hero{padding:21px;border-radius:12px}
+      .chapter-topline{padding:15px 20px 0}.paper{padding:9px 20px 22px;font-size:calc(var(--base) - 1px)}
+      .chapter-actions{padding:14px 18px;flex-wrap:wrap}
+      .slide-grid{grid-template-columns:1fr}
+    }
+    @media print{
+      .sidebar,.toolbar,.rail,.chapter-actions,.read-progress,.lightbox{display:none!important}
+      .layout{display:block}.main{padding:0}.hero{display:none}
+      .chapter-panel{display:block!important;box-shadow:none;border:none;break-after:page}
+      .paper{padding:8px 18px;color:#000}
+    }
+  </style>
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['\\(','\\)']],
+        displayMath: [['\\[','\\]']],
+        packages: {'[+]': ['ams']},
+        processEscapes: true
+      },
+      svg: { fontCache: 'global' },
+      options: { skipHtmlTags: ['script','noscript','style','textarea','pre','code'] },
+      startup: {
+        typeset: false,
+        ready: () => {
+          MathJax.startup.defaultReady();
+          if (typeof window.renderCurrentMath === 'function') window.renderCurrentMath();
+        }
+      }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+</head>
+<body>
+<div class="layout">
+  <!-- ================= LEFT SIDEBAR ================= -->
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-kicker">EBU6350 · BUPT &amp; QMUL</span>
+      <div class="brand-title">认知机器人<span style="color:#8f85ff">.</span></div>
+      <div class="brand-sub">Cognitive Robotic Systems<br/>PPT 原页 + 精讲 + 图示 + 公式</div>
+    </div>
+    <div class="sbar-line"></div>
+    <div class="side-label">课程章节 / LECTURES</div>
+    <nav class="chapter-links" id="chapter-links">
+      <div class="module-tag">Module 1 · Introduction</div>
+      <button class="chapter-link" data-chapter="lec01" title="Lecture 1｜认知机器人系统导论与包容性设计">
+        <span class="nav-num">L01</span>
+        <span class="nav-label">认知机器人导论 &amp; 包容性设计</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
+      <button class="chapter-link" data-chapter="lec02" title="Lecture 2｜机器人中的人工智能与 Physical AI">
+        <span class="nav-num">L02</span>
+        <span class="nav-label">AI in Robotics &amp; Physical AI</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
+      <div class="module-tag">Module 2 · Foundations &amp; Mechanics</div>
+      <button class="chapter-link" data-chapter="lec03" title="Lecture 3｜机器人数学基础：坐标系、旋转矩阵与齐次变换">
+        <span class="nav-num">L03</span>
+        <span class="nav-label">数学基础：坐标系、旋转与齐次变换</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
+      <!-- LECTURES_NAV_END -->
+    </nav>
+    <div class="side-bottom">
+      <div class="badge">动态更新中 · 已收录 3 / 20 讲</div>
+      <div>课程考核：Exam 75% · Coursework 25%</div>
+      <div style="margin-top:6px">提示：点击任意 <b>PPT 原页</b> 可全屏放大；<code>←</code> / <code>→</code> 切换讲次；<code>Esc</code> 退出放大。</div>
+    </div>
+  </aside>
+
+  <!-- ================= MAIN CONTENT ================= -->
+  <main class="main">
+    <div class="toolbar">
+      <div class="left">
+        <span class="eyebrow">COGNITIVE ROBOTICS NOTEBOOK</span>
+        <span class="eyebrow" style="opacity:.5">/</span>
+        <span id="current-part" class="eyebrow">LECTURE 01 / 02</span>
+      </div>
+      <div class="tool-actions">
+        <button class="tool-btn" id="font-btn" title="调整字号">字号 17</button>
+        <button class="tool-btn" id="theme-btn" title="切换深色与浅色">◐ 主题</button>
+        <button class="tool-btn" id="top-btn" title="回到顶部">↑ 顶部</button>
+      </div>
+    </div>
+
+    <header class="hero">
+      <div class="mini">EBU6350 · INTERACTIVE STUDY WORKSPACE</div>
+      <h1>从物理具身到认知智能<br/>Cognitive Robotic Systems 精讲</h1>
+      <p>将每讲最关键的 <strong>PPT 原页截图</strong> 与 <strong>深度中文拆解、矢量流程图、数学公式和英文考点</strong> 融为一体。在 VS Code 工作区中持续动态更新，一路覆盖 L01 → L20。</p>
+      <div class="metrics">
+        <div class="metric"><strong>L01 – L03</strong><span>当前已收录</span></div>
+        <div class="metric"><strong>53 Slides</strong><span>精选 PPT 原页嵌入</span></div>
+        <div class="metric"><strong>75% Exam</strong><span>标出英文与理科考点</span></div>
+        <div class="metric"><strong>LaTeX + Zoom</strong><span>公式渲染与点击放大</span></div>
+      </div>
+    </header>
+
+    <div class="read-progress">
+      <span id="progress-label">0/2 讲已读</span>
+      <div class="progress-bar"><div class="progress-inner"></div></div>
+      <span>← / → 切换讲次</span>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- LECTURE 01                                                -->
+    <!-- ========================================================= -->
+    <section class="chapter-panel" data-id="lec01" id="chapter-lec01" aria-label="Lecture 1｜认知机器人系统导论与包容性设计">
+      <div class="chapter-topline">
+        <span class="chapter-index">LECTURE 01 · MODULE 1</span>
+        <span class="paper-section">Lecture1_Cognitive_Robotic_Systems.pdf · 51 Pages · 精讲主线 + 14 页原图辅助</span>
+      </div>
+      <article class="paper">
+        <h1>Lecture 1｜认知机器人系统导论与包容性设计</h1>
+        <blockquote>
+          <p><strong>全讲核心主线</strong>：机器人与普通软件最大的本质区别在于——它不是在屏幕里算完数字就结束，而是在<strong>真实物理世界</strong>中不断执行“感知 → 决策 → 行动”闭环。只要一进入物理世界，就会遇到噪声、摩擦、延迟、碰撞和活生生的人。因此，<strong>具身性（Embodiment）、适应不确定性、安全、伦理与包容性设计</strong>都不是锦上添花的附加题，而是从工程第一天就必须写进架构里的硬约束。</p>
+        </blockquote>
+
+        <h2>0. 整门课学什么？全学期路线图（Module Roadmap）</h2>
+        <p>在进入具体概念之前，先建立全局视角。EBU6350 这门课一共 20 讲，本质上是在回答两个贯穿全学期的大问题：</p>
+        <ol>
+          <li><strong>技术主线</strong>：机器人如何感知环境、做出决策并执行物理动作？（<em>How does a robot perceive its environment, make decisions and act?</em>）</li>
+          <li><strong>工程责任主线</strong>：我们如何负责任地设计、评估和部署这些系统？（<em>How can we design, evaluate and deploy these systems responsibly?</em>）</li>
+        </ol>
+        <p>整门课从底层到高层分为 <strong>5 个递进模块</strong>：先用 <strong>L1–L2</strong> 建立认知与 AI 机器人的全局框架；再用 <strong>L3–L7</strong> 打牢机械臂数学基础（坐标变换、正逆运动学、并联/足式）并在 Webots 里写控制器；接着 <strong>L8–L12</strong> 转向移动机器人（轮式运动模型、贝叶斯/卡尔曼/粒子滤波、路径规划、SLAM）；随后 <strong>L13–L15</strong> 进入现代深度学习视觉、模仿学习与强化学习；最后 <strong>L16–L20</strong> 冲刺最前沿的 VLM、认知架构、安全鲁棒性与 VLA/世界模型。考核比例为 <strong>期末考试 75% + 课程项目/作业 25%</strong>。</p>
+
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 PPT 原页辅助 · L01 P02</span>
+            <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/slides/lec01/p02.jpg" alt="Lecture 1 Page 2 Module Roadmap" loading="lazy"/>
+          </div>
+          <div class="slide-note"><strong>对照原页看脉络</strong>：注意标有 <code>Coding Ex.</code> 的 L6、L7、L12、L20 是 Webots 编程实践课，与 25% 的 Coursework 直接挂钩。</div>
+        </div>
+
+        <h2>1. 什么是机器人？发展史、三定律与分类（Foundations）</h2>
+        <h3>1.1 机器人的工作定义与 S-C-A-E 四要素</h3>
+        <p>大白话说，什么东西才算“机器人”？一台微波炉有程序，一台挖土机有力气，ChatGPT 很聪明，但它们都不是严格意义上的认知机器人。课程给出的工作定义是：<strong>机器人是一种物理具身的机器（physically embodied machine），它能感知环境、计算决策，并在物理世界中行动以达成目标</strong>。</p>
+        <p>它最核心的标志是 <code>Sense – Think – Act</code>（感知-思考-行动）三元组，而且这个循环<strong>必须穿过真实物理世界闭合</strong>，而不是只在内存数据里打转。拆开看，任何一台机器人必定包含以下 4 个组件（记忆口诀 <strong>S-C-A-E</strong>）：</p>
+
+        <div class="card-grid">
+          <div class="mini-card">
+            <span class="tag">S · SENSORS</span>
+            <h4>传感器（感知输入）</h4>
+            <p>负责把物理量转成电信号/数据：相机、LiDAR、IMU、力/力矩传感器、轮子编码器等，用来估计自身和世界状态。</p>
+          </div>
+          <div class="mini-card">
+            <span class="tag">C · COMPUTATION</span>
+            <h4>机载计算（思考大脑）</h4>
+            <p>在有限算力和实时延迟约束下，完成推理（Reasoning）、学习（Learning）与控制（Control）计算。</p>
+          </div>
+          <div class="mini-card">
+            <span class="tag">A · ACTUATORS</span>
+            <h4>执行器（物理输出）</h4>
+            <p>电机、舵机、夹爪、轮子、机械腿等，把电信号转化为真实的力和位移，直接改变物理世界。</p>
+          </div>
+          <div class="mini-card">
+            <span class="tag teal">E · EMBODIMENT</span>
+            <h4>具身性（物理身体）</h4>
+            <p>不是可有可无的“外壳”，而是一个真实处在环境中、受重力/摩擦约束并与环境实时相互作用的身体。</p>
+          </div>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L01 P17</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec01/p17.jpg" alt="What is a robot" loading="lazy"/>
+            </div>
+            <div class="slide-note">对照课件对 S-C-A-E 的定义与 Sense-Think-Act 物理闭环表述。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L01 P20</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec01/p20.jpg" alt="Asimov Three Laws" loading="lazy"/>
+            </div>
+            <div class="slide-note">对照课件对阿西莫夫三定律（含第零定律）及工程落地瓶颈的总结。</div>
+          </div>
+        </div>
+
+        <h3>1.2 从科幻到现实：简史脉络与“为什么不能把三定律写进代码？”</h3>
+        <p>理解机器人历史不需要死背所有年份，但要抓住<strong>自主性如何一步步进化</strong>的这条主线：</p>
+        <ul>
+          <li><strong>概念萌芽期（1920–1948）</strong>：1920 年捷克剧作《R.U.R.》首次提出 <em>robot</em>（意为强迫劳动）；1942 年阿西莫夫在小说《Runaround》提出机器人三定律并创造了 <em>robotics</em> 一词；1948 年维纳创立控制论（Cybernetics），Grey Walter 造出最早能自主趋光避障的机械龟。</li>
+          <li><strong>工业自动化起步（1954–1961）</strong>：George Devol 申请可编程机械臂专利，1961 年 <strong>Unimate</strong> 正式上线通用汽车产线，标志着<strong>固定工业自动化</strong>的诞生。</li>
+          <li><strong>迈向自主与类人（1966–2005）</strong>：1966–72 年 SRI 的 <strong>Shakey</strong> 首次把“感知-规划-行动”整合在一台移动机器人上；1972 年早稻田大学推出首台全尺寸人形 <strong>WABOT-1</strong>；2004–05 年 <strong>DARPA Grand Challenge</strong> 让无人车穿越沙漠，直接引爆了现代传感、定位与运动规划研究。</li>
+          <li><strong>人机共融与自适应时代（2010s 至今）</strong>：机器人走出安全围栏，进入医院、仓库、家庭与人类协作，对安全、伦理与认知能力提出了前所未有的要求。</li>
+        </ul>
+        <p>很多外行会问：“既然怕机器人伤人，直接把阿西莫夫三定律写进 <code>if-else</code> 不就行了？”这恰恰是本讲第一个<strong>高频简答考点</strong>。从工程角度看，三定律在代码层面根本无法直接实现：</p>
+
+        <div class="callout-exam">
+          <div class="callout-title">★ 高频简答考点：Why can't engineers just 'Code The Laws'?（4 条必背理由）</div>
+          <ol style="margin:6px 0 0">
+            <li><strong>“伤害（Harm）”无法被机器定义或度量</strong>：什么算伤害？是物理撞击、心理惊吓、还是耽误吃药？缺乏可计算的数学指标（not machine-definable or measurable）。</li>
+            <li><strong>感知具有不确定性（Uncertain perception）</strong>：摄像头有盲区和噪声，机器人可能根本没认出前方是人，或者误判了距离与力度。</li>
+            <li><strong>定律之间必然冲突（Laws conflict）</strong>：比如为了执行人类指令（第二定律）可能带来轻微碰撞风险（第一定律），现实世界需要复杂的风险权衡推理（trade-off reasoning），而不是简单的优先级排序。</li>
+            <li><strong>没有追责与修复机制（No accountability or repair）</strong>：规则一旦失效，无法界定谁来担责、系统该如何安全降级或恢复。</li>
+          </ol>
+          <p style="margin:8px 0 0">👉 <strong>工程结论</strong>：真正的机器人安全不是靠写几句“道德口号”，而是靠<strong>工程安全标准（Standards）、形式化与实测验证（Verification）以及系统级安全设计（Design）</strong>。</p>
+        </div>
+
+        <h3>1.3 机器人的分类：重点掌握“自主性光谱（Autonomy Spectrum）”</h3>
+        <p>课程从三个维度给机器人分类：<strong>按应用领域</strong>（工业、专业服务、个人家庭、医疗康复、特种探索、防务安全）、<strong>按形态与移动方式</strong>（固定臂、轮式/履带、足式双足/四足、无人机/水下 AUV、人形、集群/软体），以及<strong>最核心的——按自主性分级</strong>：</p>
+        <ol>
+          <li><strong>Teleoperated（遥操作）</strong>：人类实时控制每一个动作（如排爆机器人、达芬奇主从遥操作手术臂）。</li>
+          <li><strong>Assisted（辅助型）</strong>：人在环中（Human-in-the-loop），机器人提供助力或纠偏（如康复外骨骼、汽车车道保持）。</li>
+          <li><strong>Semi-autonomous（半自主）</strong>：机器人自主完成大部分子任务，人类负责监督与异常接管（如协作机械臂、L2+/L3 智驾）。</li>
+          <li><strong>Fully autonomous（全自主）</strong>：机器人独立完成感知、决策与行动闭环（如火星探测车、无人配送车）。</li>
+        </ol>
+        <p><strong>千万不要陷入“自主性越高越好”的误区！</strong> 课件特别强调：自主性是一个连续光谱，<strong>高度依赖应用场景（context-dependent）</strong>，更是一个<strong>安全决策（a safety decision）</strong>——比如在高精度外科手术中，保留人类医生的实时控制权（Teleoperated / Assisted）往往比盲目追求全自主更安全。</p>
+
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 PPT 原页辅助 · L01 P22</span>
+            <span class="slide-zoom-hint">🔍 点击放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/slides/lec01/p22.jpg" alt="Classifying Robots by Autonomy" loading="lazy"/>
+          </div>
+          <div class="slide-note">注意底部总结：认知机器人位于光谱右侧，但自主性等级的选择本质是安全与信任的权衡。</div>
+        </div>
+
+        <h3>1.4 全学期必背基础词汇表（Shared Vocabulary，L01 P24）</h3>
+        <p>下面这 9 个词是后面 19 讲的“通用语言”，尤其要注意 <strong>Proprioceptive vs Exteroceptive</strong> 和 <strong>Kinematics vs Dynamics</strong> 这两组高频辨析：</p>
+        <table>
+          <thead>
+            <tr><th>英文术语</th><th>中文含义</th><th>直觉理解与考试要点</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Degrees of Freedom (DOF)</td><td>自由度</td><td>机械结构能够独立运动的参数个数。例如：平面 2R 机械臂有 2 DOF；三维空间中一个刚体的完整位姿需要 6 DOF（3 个平移 + 3 个旋转）。</td></tr>
+            <tr><td>End Effector</td><td>末端执行器</td><td>装在机械臂最末端的工具（夹爪 gripper、灵巧手、吸盘、焊枪、探针），是直接与世界交互的部位。</td></tr>
+            <tr><td>Actuator</td><td>执行器</td><td>产生力/力矩与运动的部件（直流电机、舵机、液压/气动缸）。</td></tr>
+            <tr><td>Proprioceptive Sensor</td><td>本体感知传感器</td><td>只测<strong>机器人自己内部</strong>的状态（如轮子编码器测转角、IMU 测自身加速度/角速度、关节电流/力矩传感器）。优点：不受外部光照影响；缺点：积分容易漂移。</td></tr>
+            <tr><td>Exteroceptive Sensor</td><td>外部感知传感器</td><td>探测<strong>外部环境</strong>的信息（如 RGB 相机、深度相机、LiDAR、声呐）。用来看清障碍物和目标物体，但易受遮挡、反光和噪声干扰。</td></tr>
+            <tr><td>Kinematics vs Dynamics</td><td>运动学 vs 动力学</td><td><strong>Kinematics</strong> 只管几何与运动关系（关节转多少度 → 末端到哪，不管多重多大力，L3–L5 重点）；<strong>Dynamics</strong> 研究引起运动的力、力矩、质量与惯量。</td></tr>
+            <tr><td>Configuration Space (C-space)</td><td>构型空间</td><td>把机器人所有关节角（或位姿）拼成一个向量，它所在的高维空间就是 C-space。L10 的路径规划（RRT/A*）本质上是在 C-space 里找无碰撞路径。</td></tr>
+            <tr><td>Workspace &amp; Payload</td><td>工作空间与负载</td><td>Workspace 是末端能触达的三维可达区域；Payload 是机械臂在保证精度下能搬运的最大质量。</td></tr>
+            <tr><td>Embodiment</td><td>具身性</td><td>拥有物理身体并与环境实时耦合，是认知机器人区别于纯软件 AI 的根本属性。</td></tr>
+          </tbody>
+        </table>
+
+        <h2>2. 具身感知-决策-行动闭环（Embodied PDA Loop）</h2>
+        <h3>2.1 什么是“认知机器人”？具身性为什么如此重要？</h3>
+        <p>课程对<strong>认知机器人（Cognitive Robotics）</strong>的定义非常精炼：研究如何让机器人<strong>获取并利用关于自身与世界的知识</strong>，在<strong>不确定且动态变化的环境</strong>中，自适应地进行感知（Perception）、推理决策（Reasoning &amp; Decision）、学习（Learning）与安全交互（Action &amp; Interaction）。你可以把它理解成：把你之前学过的《推理与智能体》《机器学习》《计算机视觉》全部塞进一个真实会动的身体里。</p>
+        <p>一旦塞进身体，“<strong>具身性（Embodiment）</strong>”就会带来 3 个深刻后果，彻底改变你写算法的方式：</p>
+        <ol>
+          <li><strong>身体形态本身就在做“计算”（Morphological Computation）</strong>：智能不只存在于 CPU 代码里。比如一个设计巧妙的柔性欠驱动夹爪，碰到不规则杯子时会靠机械结构自己贴合包络，省去了算法去算每个手指关节精确角度的麻烦。</li>
+          <li><strong>物理世界会累积误差，且没有 Reset 键</strong>：写普通代码跑崩了重启就行；机器人动作偏了 2 厘米，可能把水杯撞翻在电路板上，产生不可逆的物理后果。</li>
+          <li><strong>Sim-to-Real Gap（仿真到现实的鸿沟）</strong>：仿真器里的光照、摩擦系数、传感延迟都是理想化的，所以仿真里 100% 成功的策略搬到真机上经常直接翻车（L18 会专门讲怎么跨过这个鸿沟）。</li>
+        </ol>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L01 P27</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec01/p27.jpg" alt="Core Principle Embodiment" loading="lazy"/>
+            </div>
+            <div class="slide-note">Agent ⇄ Environment 耦合图：实时延迟（latency）、噪声与物理定律是第一设计考量。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L01 P28</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec01/p28.jpg" alt="The PDA Loop" loading="lazy"/>
+            </div>
+            <div class="slide-note">PDA 闭环：Sense → Estimate state under uncertainty → Decide → Act &amp; change world → Sense again。</div>
+          </div>
+        </div>
+
+        <h3>2.2 逐层拆解 PDA 闭环的三个阶段</h3>
+        <p><strong>Stage 1 · Perception（感知：从原始噪声信号构建“信念 Belief”）</strong><br/>
+        传感器吐出来的只是一堆带噪像素或点云。感知阶段要完成 <code>Signal → Features → Objects → Scene Understanding</code>，并通过<strong>状态估计与多传感器融合（L9）</strong>，在不确定性下给出一个可供决策模块使用的内部状态估计（Belief）。它的 4 大工程难点是：</p>
+        <ul>
+          <li><strong>Noise &amp; Occlusion（噪声与遮挡）</strong>：传感器读数总有抖动，而且物体之间互相遮挡。</li>
+          <li><strong>Ambiguity（歧义性）</strong>：同一张二维图像可能对应多种截然不同的三维场景（比如近处的小模型 vs 远处的真实物体）。</li>
+          <li><strong>Latency &amp; Bandwidth（延迟与带宽）</strong>：视觉模型如果算一帧要 2 秒，机械臂早就撞墙了——感知必须跟得上控制回路的实时频率。</li>
+          <li><strong>Domain Shift（域偏移）</strong>：训练时是晴天实验室，部署时换了暗光客厅，模型性能可能断崖式下跌。</li>
+        </ul>
+
+        <p><strong>Stage 2 · Decision（决策：在质量、速度、安全与可解释性之间做权衡）</strong><br/>
+        有了当前对世界的估计，机器人要决定下一步干什么。决策永远在四个指标间走钢丝：<strong>决策质量（Decision quality）、响应时间（Response time）、安全性（Safety）、可解释性（Explainability）</strong>。课程对比了 4 种主流决策范式：</p>
+        <ul>
+          <li><strong>Deliberative（慎思式架构）</strong>：<code>Sense → Update Model → Plan → Act</code>。先维护一个内部世界模型，再用搜索、MDP/POMDP 认真规划出最优路径再动手。优点是深思熟虑、能完成复杂长程目标；缺点是<strong>算得慢</strong>，遇到突然冲出来的行人来不及反应。</li>
+          <li><strong>Reactive（反应式/基于行为架构）</strong>：<code>Sense → Select/Combine Behaviour → Act</code>。不建复杂世界模型，传感器一触发直接映射动作（如超声波测到障碍物立刻停或转向）。优点是<strong>极快、鲁棒</strong>；缺点是短视，容易陷入局部死胡同。</li>
+          <li><strong>Hybrid（混合架构 — 现实系统的黄金标准）</strong>：把两者结合！上层用慎思式做目标规划，<strong>底层压一个高优先级的反应式安全层（Safety layer）</strong>——平时按规划走，一旦检测到快撞人了，底层安全层直接接管急停。</li>
+          <li><strong>Learned Policies（学习策略）</strong>：通过强化学习（RL）或模仿学习（IL）直接从数据里学“观测 → 动作”的映射。</li>
+        </ul>
+
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 PPT 原页辅助 · L01 P30</span>
+            <span class="slide-zoom-hint">🔍 点击放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/slides/lec01/p30.jpg" alt="Stage 2 Decision Architectures" loading="lazy"/>
+          </div>
+          <div class="slide-note">重点看右侧两张架构图：Deliberative 多了 <code>Update Model</code> 和 <code>Plan</code> 两步，而现实认知系统是两者的 Hybrid。</div>
+        </div>
+
+        <p><strong>Stage 3 · Action（行动：物理世界会“反推”你）</strong><br/>
+        规划出的只是一条理想轨迹，执行层必须用电机和控制器（如 PID、模型控制、柔顺/力控）把它变成真实运动。请记住课件里非常精辟的一句话：<strong>“The world pushes back … Nothing is open-loop for long.”</strong>（世界会通过摩擦、打滑和外力扰动反推你，没有任何物理动作能长时间开环执行）。行动层的 4 大难点是：<strong>欠驱动与硬件限制（Under-actuation，控制量少于自由度）</strong>、<strong>接触不确定性（抓取打滑、柔性形变物体）</strong>、<strong>人机共处安全（限速/限力/柔顺停机）</strong>以及<strong>能耗与硬件磨损发热</strong>。</p>
+
+        <h3>2.3 两个经典案例：如何把 PDA 框架套进真实场景？</h3>
+        <p>考试很喜欢给一个具体机器人场景让你分析它的 P-D-A 闭环，课件给了两个标准示范模板：</p>
+        <ul>
+          <li><strong>案例 A：机械臂抓握未知软硬的物体</strong> — <code>Perceive</code>：用 RGB-D 相机看清物体的形状和位姿，配合指尖触觉传感器感受刚度（软还是硬）；<code>Decide</code>：计算既稳定不滑落、又不会把物体捏碎（如纸杯/番茄）的抓取点与目标夹紧力；<code>Act</code>：在力控模式下闭合夹爪，一旦触觉检测到微小滑动（slip），立刻在毫秒级增大握力。</li>
+          <li><strong>案例 B：无人机穿越杂乱森林/室内</strong> — <code>Perceive</code>：结合视觉惯性里程计（VIO）与深度图实时建图并估计自身高速运动下的位姿；<code>Decide</code>：在障碍物间规划平滑无碰撞轨迹，前方突然出现新障碍时立刻局部重规划；<code>Act</code>：高速调节四个旋翼转速跟踪轨迹，并靠反馈控制器抵抗阵风扰动。</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L01 P32</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec01/p32.jpg" alt="Worked Example Robotic Arm" loading="lazy"/>
+            </div>
+            <div class="slide-note">案例 A：机械臂自适应抓握的 P-D-A 闭环拆解。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L01 P33</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec01/p33.jpg" alt="Worked Example Drone" loading="lazy"/>
+            </div>
+            <div class="slide-note">案例 B：无人机杂乱环境避障导航的 P-D-A 闭环拆解。</div>
+          </div>
+        </div>
+
+        <h2>3. 认知机器人 vs 固定自动化（Fixed Automation）</h2>
+        <p>这一节是 <strong>Lecture 1 最核心的对比大题考点</strong>。很多人误以为“认知机器人全面吊打传统固定自动化”，这是错的！我们先拆清两者的底层逻辑：</p>
+        <ul>
+          <li><strong>Fixed Automation（固定自动化）</strong>：像汽车厂里的点焊机械臂、饮料灌装线。它工作在<strong>严格结构化、已知、隔离人类</strong>的环境里，执行写死的固定动作序列，几乎不感知上下文。只要零件放得严丝合缝，它的<strong>速度、精度、重复性和稼动率（Uptime）</strong>无与伦比。但它极度脆弱——零件哪怕歪了 3 厘米，或者突然闯进一个人，它没有应对机制，会<strong>静默地继续做错动作（Silent wrong action）</strong>。想换个新任务？只能停线重新编程甚至换硬件工装。</li>
+          <li><strong>Cognitive Robotics（认知机器人）</strong>：像医院/养老院的辅助看护机器人。它工作在<strong>非结构化、动态变化、与人近距离接触</strong>的环境里，靠实时感知和学习（RL、深度神经网络、模仿学习、生成式世界模型）去自适应调整速度、力度和沟通方式，成功的标准不再是“每分钟焊多少个点”，而是<strong>安全、信任和用户福祉（Safety, trust &amp; wellbeing）</strong>。</li>
+        </ul>
+
+        <div class="callout-exam">
+          <div class="callout-title">★ 辩证看待认知机器人的“代价”（Strengths &amp; Trade-offs · L01 P37 &amp; P40）</div>
+          <p style="margin:5px 0 0">考试问认知机器人的局限性时，千万别只写“贵”，要写出课件强调的 <strong>5 个硬核权衡</strong>：① 灵活性高，但<strong>行为更难预测</strong>；② 能应付陌生场景，但<strong>极难进行形式化验证和测试（harder to verify and test）</strong>；③ 能做复杂判断，但<strong>决策黑盒难以解释</strong>；④ 能个性化服务，但<strong>可能引入数据偏见（bias）或行为不一致</strong>；⑤ 引入机器学习后，机器人的行为逻辑<strong>从“可读的代码”转移到了“训练数据”里</strong>，数据质量直接决定安全底线！</p>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L01 P39</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec01/p39.jpg" alt="Fixed Automation vs Cognitive Robotics" loading="lazy"/>
+            </div>
+            <div class="slide-note">6 维度标准对比表（建议背熟 Failure mode 和底部工程选型金句）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L01 P41</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec01/p41.jpg" alt="Two Robots Two Worlds" loading="lazy"/>
+            </div>
+            <div class="slide-note">工业焊接臂 vs 医疗辅助机器人的四维度实战对比。</div>
+          </div>
+        </div>
+
+        <blockquote>
+          <p><strong>答题必写金句</strong>：<em>“Neither is inherently better; they address different problems. Good engineering means choosing the simplest system that safely meets the requirements.”</em>（两者没有天生优劣，好的工程是选择能安全满足需求的最简单系统。）</p>
+        </blockquote>
+
+        <h2>4. 安全、伦理与社会责任（Safety, Ethics &amp; Society）</h2>
+        <h3>4.1 安全工程：Safety is a process, not a feature</h3>
+        <p>不要以为给机器人装个红色急停按钮就叫“安全”。工程上的安全是一个贯穿全生命周期的四步闭环流程：<code>Identify hazards（识别潜在危险）→ Assess risk（评估风险概率与严重度）→ Reduce risk（通过结构/限速限力/隔离降低风险）→ Verify safety（验证安全措施有效）</code>。</p>
+        <p>你需要掌握 3 个核心安全理念与 4 个必背标准：</p>
+        <ul>
+          <li><strong>Functional Safety（功能安全）</strong>：就算某个传感器坏了、软件卡死了，系统也能退回到安全状态（fail-safe），而不会失控暴走。</li>
+          <li><strong>Safe HRI（安全人机交互）</strong>：通过限速、限力、安全监控区域、碰撞检测与柔顺停机保护身边的人。</li>
+          <li><strong>Progressive Testing（渐进式测试）</strong>：严格遵循 <code>仿真测试 → 受控环境实验 → 真实世界部署</code>，并且由于自主性更高，必须专门测试“未曾见过的异常情况（unfamiliar situations）”。</li>
+          <li><strong>四大安全标准</strong>：<code>ISO 10218-1/-2:2025</code>（工业机器人及应用单元安全）、<code>ISO/TS 15066:2016</code>（协作机器人 Cobot 安全指南）、<code>ISO 13482:2014</code>（个人护理机器人安全）、<code>HSE (UK)</code>（英国职场风险评估与法定职责）。</li>
+        </ul>
+
+        <h3>4.2 伦理设计 4 支柱（P-A-A-T）与英国法规框架</h3>
+        <p>当机器人进入家庭、医院和公共空间，伦理问题会直接变成工程与法律问题，用 <strong>P-A-A-T</strong> 四个字母记忆：</p>
+        <div class="card-grid">
+          <div class="mini-card">
+            <span class="tag">P · PRIVACY</span>
+            <h4>隐私保护</h4>
+            <p>机器人全身是摄像头和麦克风。必须遵循<strong>数据最小化原则</strong>（只采集必要数据），明确存储/共享边界，并获得用户知情同意（informed consent）。</p>
+          </div>
+          <div class="mini-card">
+            <span class="tag">A · AUTONOMY</span>
+            <h4>用户自主与同意</h4>
+            <p>尊重人的决定权：机器人绝不能施压、操纵或强行覆盖用户意愿；用户必须随时能轻松拒绝或中止交互。</p>
+          </div>
+          <div class="mini-card">
+            <span class="tag">A · ACCOUNTABILITY</span>
+            <h4>权责清晰</h4>
+            <p>自主机器人伤人了谁负责？设计者、制造商、运营商还是所有者？工程与法律必须界定清晰，<strong>避免“责任真空（Responsibility gap）”</strong>。</p>
+          </div>
+          <div class="mini-card">
+            <span class="tag teal">T · TRANSPARENCY</span>
+            <h4>透明与可解释</h4>
+            <p>用户有权知道机器人在做什么、为什么做这个决定。清晰的可解释性是建立信任、质疑错误和及时纠偏的前提。</p>
+          </div>
+        </div>
+        <p><strong>QMUL 英国法规框架速记（P45）</strong>：① <code>Health &amp; Safety at Work Act / HSE</code>（识别控制职场风险）；② <code>UK GDPR &amp; Data Protection Act 2018</code>（合法安全处理个人数据）；③ <code>Equality Act 2010</code>（反歧视与无障碍合理调整）；④ <code>UK Principles-based AI Framework</code>（四大原则：安全稳健、透明可解释、公平、由行业监管机构追责）。社会层面还要关注<strong>就业结构变化（替代部分岗位并催生新技能培训）、无障碍包容性、以及通过让利益相关方参与设计来建立公众信任</strong>。</p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L01 P43</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec01/p43.jpg" alt="Safety Engineering and ISO Standards" loading="lazy"/>
+            </div>
+            <div class="slide-note">安全工程流程与 4 个必背标准对照页。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L01 P44</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec01/p44.jpg" alt="Ethics by Design PAAT" loading="lazy"/>
+            </div>
+            <div class="slide-note">Ethics by Design：P-A-A-T 四支柱原页。</div>
+          </div>
+        </div>
+
+        <h2>5. 包容性设计（Inclusive Design）</h2>
+        <p>很多工程师写产品时默认用户是“25 岁、视力听力完美、双手灵活、懂科技的年轻人”——这种虚构的“平均用户（average user）”会把大量老年人、残障人士、康复患者甚至疲劳/分心的普通人排除在外。<strong>包容性设计的核心就是：面向全谱系的人类身体与认知能力，从源头减少排斥（reducing exclusion by design）</strong>。</p>
+        <ul>
+          <li><strong>4 条落地原则</strong>：① <strong>多通道交互</strong>：同时提供视觉、听觉（语音/提示音）和触觉（震动/力反馈）方式接收信息与控制；② <strong>降低负担</strong>：最小化体力消耗与认知复杂度；③ <strong>容错与恢复</strong>：让用户容易察觉错误、纠正并安全恢复；④ <strong>共同设计（Co-design）</strong>：不要闭门造车替用户假设，从第一天就让多元用户参与设计。</li>
+          <li><strong>为什么它是工程硬需求？（4 大驱动力）</strong>：<strong>法律</strong>（Equality Act 2010 要求合理调整）、<strong>伦理</strong>（科技应赋能参与而非制造壁垒）、<strong>实用</strong>（为特殊人群做的无障碍设计往往让<strong>所有人</strong>更顺手，比如语音控制和清晰反馈）、<strong>商业</strong>（覆盖更广用户群）。</li>
+          <li><strong>典型实践场景（P48）</strong>：养老辅助机器人（按老人体能自适应调速调力，维护尊严与选择权）、视障导航机器人（语音+音频+触觉替代屏幕）、康复与假肢机器人（检测用户意图并随康复进度动态调减助力）、认知友好交互（界面简洁一致可预测，留足反应时间）。</li>
+          <li><strong>核心挑战与迭代 5 步（P49）</strong>：权衡“功能强 vs 易用性”、不同用户需求冲突、成本可维护性；通过 <code>① 多元 Co-design → ② 早期低成本原型 → ③ 真实多元用户测试 → ④ 多维评估（不止看准确率，还看安全/出错/费力程度/体验）→ ⑤ 基于证据迭代改进</code> 来落地。</li>
+        </ul>
+
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 PPT 原页辅助 · L01 P47</span>
+            <span class="slide-zoom-hint">🔍 点击放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/slides/lec01/p47.jpg" alt="Inclusive Design Principles" loading="lazy"/>
+          </div>
+          <div class="slide-note">包容性设计的核心原则与四重工程动因（Legal / Ethical / Practical / Commercial）。</div>
+        </div>
+
+        <h2>6. 本讲互动自测（点击展开参考答案）</h2>
+        <div class="quiz-wrap">
+          <details class="quiz-item">
+            <summary>Q1. 为什么在封闭汽车产线上做点焊，用 Fixed Automation 反而比 Cognitive Robotics 更合适？</summary>
+            <div class="quiz-ans">
+              因为产线环境高度结构化、任务重复、人员隔离，Fixed Automation 拥有极高的速度、重复精度与可验证性；而 Cognitive Robotics 行为更难形式化验证，在不需要自适应的场景下反而增加成本与不可预测风险。<em>（考点：choose the simplest system that safely meets the requirements）</em>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Q2. 扫地机器人同时装了轮子编码器、IMU 和激光雷达（LiDAR），哪些是 Proprioceptive，哪些是 Exteroceptive？</summary>
+            <div class="quiz-ans">
+              <strong>Proprioceptive（本体感知）</strong>：轮子编码器、IMU（测量机器人自身的轮速与姿态/加速度）。<br/>
+              <strong>Exteroceptive（外部感知）</strong>：LiDAR（测量外部障碍物与房间几何）。
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Q3. 为视障人士设计导盲机器人，如何体现 Inclusive Design 的原则？</summary>
+            <div class="quiz-ans">
+              ① 用语音、音频提示和触觉反馈（haptic feedback）替代纯视觉屏幕；② 降低认知负荷，反馈清晰且留出反应时间；③ 允许用户随时纠错或接管控制；④ 从早期原型阶段就邀请视障用户 Co-design 并测试真实体验与安全性。
+            </div>
+          </details>
+        </div>
+
+        <div class="source-list">
+          <div class="source-list-title">SLIDE MAP / 本讲已收录原页</div>
+          <div class="source-item">P02 (Roadmap) · P17 (What is a Robot) · P20 (Three Laws) · P22 (Autonomy) · P27 (Embodiment) · P28 (PDA Loop) · P30 (Decision Architectures) · P32–33 (Worked Examples) · P39 &amp; P41 (Fixed vs Cognitive) · P43 (Safety ISO) · P44 (Ethics PAAT) · P47 (Inclusive Design)</div>
+        </div>
+      </article>
+      <div class="chapter-actions">
+        <button class="mark-read">✓ 标记本讲已读</button>
+        <div>
+          <button class="prev-btn">← 上一讲</button>
+          <button class="next-btn">下一讲 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- LECTURE 02                                                -->
+    <!-- ========================================================= -->
+    <section class="chapter-panel" data-id="lec02" id="chapter-lec02" aria-label="Lecture 2｜机器人中的人工智能与 Physical AI">
+      <div class="chapter-topline">
+        <span class="chapter-index">LECTURE 02 · MODULE 1</span>
+        <span class="paper-section">Lecture2_AI in Robotics.pdf · 67 Pages · Dr. Changjae Oh · 精讲主线 + 17 页原图辅助</span>
+      </div>
+      <article class="paper">
+        <h1>Lecture 2｜机器人中的人工智能与 Physical AI</h1>
+        <blockquote>
+          <p><strong>全讲核心主线</strong>：如果说 Lecture 1 讲的是“机器人作为一个物理系统意味着什么”，那么 Lecture 2（Dr. Changjae Oh 主讲）讲的就是<strong>“当现代 AI 装进机器人里，系统架构、感知、学习范式会发生什么变革，以及为什么经典机器人学依然不可替代”</strong>。记住最终结论：AI 只是机器人系统里的一个组件，它提出的动作必须放进经典机器人学的闭环反馈里才能安全落地。</p>
+        </blockquote>
+
+        <h2>1. 机器人的两大基础任务：导航与操作</h2>
+        <p>现代机器人由三层能力构成：<strong>机械能力（物理部件） + 可编程性（软件部件） + 灵活性（智能部件）</strong>，工作定义是“在感知与行动之间建立智能连接的物理智能体”。无论机器人长成车、无人机还是人形，它干的活几乎都可以归结为两大基础任务（或者二者的结合——移动操作 Mobile Manipulation）：</p>
+        <ul>
+          <li><strong>导航（Navigation）</strong>：解决“我去哪、怎么去”——① 确定机器人当前位置（定位）；② 确定目标点并规划无碰撞轨迹；③ 安全移动到达目标。这是我们后面 <strong>L8–L11</strong> 的主战场。</li>
+          <li><strong>操作（Manipulation）</strong>：解决“怎么与物体交互”——① 估计外部物体的空间位姿（尤其是 6D Pose）；② 规划一系列接近、抓取、移动的动作；③ 在不碰倒、不捏碎物体的前提下完成物理执行。这是 <strong>L3–L7</strong> 与 <strong>L13–L19</strong> 的核心。</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L02 P15</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec02/p15.jpg" alt="Robot Tasks Navigation" loading="lazy"/>
+            </div>
+            <div class="slide-note">导航任务三步曲：定位自身 → 规划路径 → 安全到达。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L02 P16</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec02/p16.jpg" alt="Robot Tasks Manipulation" loading="lazy"/>
+            </div>
+            <div class="slide-note">操作任务三步曲：估计物体位姿 → 规划动作序列 → 不损坏物体地执行。</div>
+          </div>
+        </div>
+
+        <h2>2. 机器人系统架构演进：经典管线 vs 端到端 AI 管线</h2>
+        <p>这一组对比（P18 vs P30）非常直观地揭示了传统机器人学与现代端到端 AI 机器人的核心架构差异：</p>
+        <ul>
+          <li><strong>Classical Pipeline（经典 5 步模块化管线 · P18）</strong>：把整个过程严丝合缝地拆成 5 个独立模块——<code>01 Observation</code>（传感器采集图像、深度、力）→ <code>02 Perception</code>（做状态估计，比如算出物体的 6DOF 位姿和机器人自身位姿）→ <code>03 Planning</code>（基于位姿算一条无碰撞抓取轨迹）→ <code>04 Control</code>（把期望轨迹转成电机的力矩或速度指令）→ <code>05 Action</code>（产生真实物理运动）。<br/>
+          <em>优缺点</em>：模块边界清晰、每一环都能单独调试与形式化验证；但缺点是误差会逐级传递（一旦位姿估偏了，后面全偏），而且遇到毛巾、食物等难以建模的物体时，显式规划非常吃力。</li>
+          <li><strong>AI-based Pipeline（端到端学习管线 · P30）</strong>：直接用一个神经网络（<strong>Learned Policy / AI model</strong>）把中间的 <code>Perception · Planning · Control</code> 全部吃进去，从传感器原始观测一步映射到机器人控制命令。<br/>
+          <em>关键洞察</em>：虽然中间变“黑盒”了，但请一定看 P30 最底下的蓝色方块——<strong><code>World: the closed loop remains</code></strong>！不管 AI 模型有多强，物理世界的感知-行动闭环永远不会消失。</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L02 P18</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec02/p18.jpg" alt="Classical Pipeline" loading="lazy"/>
+            </div>
+            <div class="slide-note">经典 5 步流水线：注意底部抓取例子的中间产物（Observed Images → 6DOF Pose → Grasp Motion Planning → 机械臂执行）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L02 P30</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec02/p30.jpg" alt="AI Based Pipeline" loading="lazy"/>
+            </div>
+            <div class="slide-note">端到端 AI 管线：一个 Learned Policy 融合了感知、规划与控制，但仍必须通过 World 闭合反馈环。</div>
+          </div>
+        </div>
+
+        <h2>3. 为什么机器人感知（Robot Perception）和普通 CV 不一样？</h2>
+        <p>做过图像分类的同学可能会想：拿个 ResNet/YOLO 识别一下物体不就行了吗？Lecture 2 专门指出，机器人感知有两个普通计算机视觉没有的特质：</p>
+        <ol>
+          <li><strong>Embodied（具身性）</strong>：传感器长在机器人身体上，机器人的每一次移动都在直接改变下一帧看到的画面。</li>
+          <li><strong>Active（主动性）</strong>：普通 CV 只能被动接收数据集里的固定照片；机器人是<strong>主动感知者（active perceiver）</strong>——它知道自己<strong>为什么</strong>要看，可以主动决定看哪里、何时看，甚至<strong>挪动机械臂或身体去绕开遮挡、看得更清楚（move and see better）</strong>。</li>
+        </ol>
+        <p>面对现实世界的三大感知杀手（P25）：<strong>物体高度多样与杂乱堆叠（object variation）</strong>、<strong>不可预测的动态环境（environment uncertainty，比如四处乱爬的幼儿）</strong>、以及<strong>任务过程中的实时形态变化（adaptation，比如翻动煎饼）</strong>，理想的机器人感知必须同时满足 <strong>R-E-A-V</strong> 四个标准：</p>
+
+        <div class="callout-exam">
+          <div class="callout-title">★ 高频考点：Ideal Robot Perception 的 4 大要求（R-E-A-V · L02 P24）</div>
+          <ul style="margin:6px 0 0">
+            <li><strong>Robust（鲁棒）</strong>：能扛住未知物体、遮挡和传感噪声；</li>
+            <li><strong>Efficient（高效）</strong>：能在算力受限的机载设备上实时运行（real-time）；</li>
+            <li><strong>Active（主动）</strong>：紧扣行动目标，能主动改变视角改善感知；</li>
+            <li><strong>Verifiable（可验证）</strong>：具备一定可靠性保证，更关键的是——<strong>能知道自己什么时候不确定或失败了（can tell when it failed / uncertain）</strong>，而不是自信地胡说八道。</li>
+          </ul>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L02 P25</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec02/p25.jpg" alt="Why Robot Perception is Difficult" loading="lazy"/>
+            </div>
+            <div class="slide-note">Yuke Zhu 经典三图：杂乱物体变化、环境不确定性、实时适应。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L02 P28</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec02/p28.jpg" alt="The Perception-Action Loop" loading="lazy"/>
+            </div>
+            <div class="slide-note">感知与行动在物理世界中的持续耦合闭环。</div>
+          </div>
+        </div>
+
+        <h2>4. 从 Digital AI 到 Physical AI：走出屏幕意味着什么？</h2>
+        <p>我们每天都在和 AI 打交道：人脸解锁、B站/抖音推荐、翻译纠错、地图路况预测、ChatGPT。理清一个基础层级关系：<code>Artificial Intelligence（最宽）⊃ Machine Learning（从数据学模式）⊃ Deep Learning（多层神经网络）⊃ Generative AI（生成新内容，如 ChatGPT）</code>。现代 AI 虽强，但数字 AI 经常<strong>一本正经地胡说八道（hallucinate）</strong>，好在数字世界里出错的代价很低——无非是一段错字、一张错图，删掉重来就行。</p>
+        <p>而 <strong>Physical AI（物理 AI）</strong>是让 AI 走出屏幕、接管真实身体，去感知、理解、行动并从物理世界中学习。它把数据驱动的智能和<strong>身体、传感器、电机、力、不确定性与安全</strong>绑在了一起。同样叫 AI，两者的生存环境天差地别：</p>
+
+        <table>
+          <thead>
+            <tr><th>对比维度</th><th>Digital AI（数字 AI）</th><th>Physical AI（物理 AI）</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>输入模态</td><td>文本、静态图像、音频、代码文件</td><td>实时多模态物理流：相机、深度、触觉、力/力矩、位置、声音</td></tr>
+            <tr><td>输出形式</td><td>文字、图片、代码、推荐排序</td><td>驱动真实机器人或车辆的物理运动与接触力</td></tr>
+            <tr><td>底层法则</td><td>纯信息空间，无物理约束</td><td><strong>必须服从物理定律</strong>：重力、摩擦、碰撞、执行延迟、传感噪声</td></tr>
+            <tr><td>试错代价</td><td>说错话只是“尴尬”（embarrassing），随时重来</td><td><strong>动错了会撞碎东西甚至伤人（No reset button）</strong></td></tr>
+          </tbody>
+        </table>
+
+        <p><strong>为什么 Physical AI 难得多？（记住 5 个关键词）</strong>：① <code>No reset button</code>（无法一键回档）；② <code>Limited sensing</code>（局部视野与遮挡）；③ <code>Real-time decisions</code>（必须毫秒级决策）；④ <code>Safety matters</code>（人身与财产安全红线）；⑤ <code>Objects move</code>（环境物体持续动态变化）。另外注意：Physical AI <strong>不只是人形机器人</strong>，自动驾驶汽车（完全符合“感知-决策-物理行动”，所以<strong>自动驾驶汽车也是机器人</strong>！）、无人机、仓储机器人、医疗手术机器人、家用和太空机器人都属于 Physical AI。</p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L02 P33</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec02/p33.jpg" alt="AI is not one thing" loading="lazy"/>
+            </div>
+            <div class="slide-note">AI ⊃ ML ⊃ DL ⊃ GenAI 嵌套关系。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L02 P38</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec02/p38.jpg" alt="Digital AI vs Physical AI" loading="lazy"/>
+            </div>
+            <div class="slide-note">Digital AI 与 Physical AI 的输入输出及物理定律约束对比。</div>
+          </div>
+        </div>
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 PPT 原页辅助 · L02 P39</span>
+            <span class="slide-zoom-hint">🔍 点击放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/slides/lec02/p39.jpg" alt="Why Physical AI is Harder" loading="lazy"/>
+          </div>
+          <div class="slide-note">五大核心难题与金句：<em>“A wrong sentence is embarrassing. A wrong movement can break something.”</em></div>
+        </div>
+
+        <h2>5. 机器人如何学习？（从规则编程到 IL、RL、VLA 与世界模型）</h2>
+        <p>想一想：<strong>如果要教机器人做一份三明治，你怎么教？</strong><br/>
+        老办法是把每一步写死成规则：<code>Move 10 cm → Rotate wrist → Close gripper → Lift</code>。只要面包片挪动了 3 厘米或者换了一块厚一点的芝士，硬编码规则立刻失效。为了应对真实世界的变化，现代机器人学习演化出了三大主线（也正是本课程后半学期 L14–L19 的剧透）：</p>
+
+        <h3>5.1 模仿学习（Imitation Learning：看示范学 · L14 精讲）</h3>
+        <p>既然规则写不完，不如人手把手做几遍示范（demonstrations），让机器人跟着学（Teach by showing）。这里 Dr. Oh 提前抛出两个关键问题供你带着思考进入 L14：<strong>① 为什么模仿学习不等同于普通的监督学习？</strong>（剧透：因为机器人每一步动作会改变下一步的状态，微小误差不断滚雪球导致“分布偏移 / Covariate Shift”）；<strong>② 如何设计高效且数据利用率高的模仿学习算法？</strong></p>
+
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 PPT 原页辅助 · L02 P47</span>
+            <span class="slide-zoom-hint">🔍 点击放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/slides/lec02/p47.jpg" alt="Imitation Learning" loading="lazy"/>
+          </div>
+          <div class="slide-note">模仿学习的核心问题引入（L14 将深入讲解行为克隆 BC、DAgger 与逆强化学习）。</div>
+        </div>
+
+        <h3>5.2 强化学习（Reinforcement Learning：试错与奖励 · L15 精讲）</h3>
+        <p>如果连人类示范也很难采集，或者希望机器人自己摸索出超越人类的动作，就用强化学习——靠不断试错和奖励信号（reward）自我进化。课件清晰区分了三种 RL 路线：</p>
+        <ul>
+          <li><strong>Model-free RL（无模型强化学习 · P50）</strong>：不显式建环境物理模型，直接与环境大量交互试错来学策略或价值函数。简单直接，但样本效率低。</li>
+          <li><strong>Model-based RL（基于模型的强化学习 · P51）</strong>：先学一个环境转移模型（transition dynamics，也就是“世界模型”），再借助这个模型去规划或训练控制器，大幅减少真实交互次数。</li>
+          <li><strong>Offline RL（离线强化学习 · P52）</strong>：<strong>核心动机</strong>在于——在线 RL 必须反复在真实世界里试错，对真机来说既<strong>昂贵又危险</strong>（摔坏机械臂太贵了）。Offline RL 试图直接从预先收集好的离线数据集里学习策略。留给 L15 的思考题：<em>Offline RL 怎么学？它和模仿学习（IL）有什么本质区别？</em>（剧透：IL 假设示范都是最优的，直接模仿；Offline RL 能从包含次优甚至失败轨迹的数据中结合 reward 筛选并拼出更优策略！）</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L02 P50</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec02/p50.jpg" alt="Model-free RL" loading="lazy"/>
+            </div>
+            <div class="slide-note">Model-free RL：直接和环境交互，从试错中学习。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L02 P51</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec02/p51.jpg" alt="Model-based RL" loading="lazy"/>
+            </div>
+            <div class="slide-note">Model-based RL：先学环境动力学/世界模型，再做控制与规划。</div>
+          </div>
+        </div>
+
+        <h3>5.3 基础模型遇见机器人：VLM → VLA → World Model（L16 &amp; L19 精讲）</h3>
+        <p>近两年机器人领域最火的突破，就是把大模型引入具身智能，把<strong>视觉、语言、动作和物理预测</strong>打通。下面三个概念是期末必考辨析，一定要分清它们的输入、输出和回答的问题：</p>
+        <div class="card-grid">
+          <div class="mini-card">
+            <span class="tag">VLM · L16</span>
+            <h4>Vision-Language Model</h4>
+            <p><strong>输入</strong>：图像 + 问题 → <strong>输出</strong>：文本/语义推理。回答 <em>“What is this?”</em>（看图理解，但不直接输出底层电机动作）。</p>
+          </div>
+          <div class="mini-card">
+            <span class="tag">VLA · L19</span>
+            <h4>Vision-Language-Action</h4>
+            <p><strong>输入</strong>：图像 + 语言指令 → <strong>输出</strong>：机器人动作（如 OpenVLA、π0.5）。回答 <em>“What should I do next?”</em>。前沿方向之一是给 VLA 注入 3D 几何先验（P57）。</p>
+          </div>
+          <div class="mini-card">
+            <span class="tag teal">WORLD MODEL · L19</span>
+            <h4>World Model / WAM</h4>
+            <p><strong>输入</strong>：当前状态 + 候选动作 → <strong>输出</strong>：未来世界会怎样。回答 <em>“What will happen next?”</em>，让机器人像人一样在动手前做“脑内推演”。</p>
+          </div>
+        </div>
+        <p><strong>World Model 的三步心智推演</strong>：<code>Before acting</code>（如果我推这个杯子会怎样？）→ <code>Prediction</code>（它会倒、会撞、会洒，还是安全滑过去？）→ <code>Decision</code>（挑出预测结果最安全的那个动作再真正执行）。课件里列举了 NVIDIA Cosmos、Seoul World Model（自动驾驶）以及 DreamZero（World Action Model，WAM）作为前沿代表——核心哲学是：<strong>好的 Physical AI 不应只会被动反应，更要能提前预判（anticipate）</strong>。</p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L02 P54</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec02/p54.jpg" alt="Foundation models meet robotics" loading="lazy"/>
+            </div>
+            <div class="slide-note">VLM / VLA / World Model 三者分工一目了然。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L02 P56</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec02/p56.jpg" alt="VLA OpenVLA" loading="lazy"/>
+            </div>
+            <div class="slide-note">代表性 VLA 架构（OpenVLA, Kim CoRL'24）：视觉编码 + LLM 主干直接输出动作 Token。</div>
+          </div>
+        </div>
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 PPT 原页辅助 · L02 P58</span>
+            <span class="slide-zoom-hint">🔍 点击放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/slides/lec02/p58.jpg" alt="World Models imagine before acting" loading="lazy"/>
+          </div>
+          <div class="slide-note">World Models：行动前先预测未来，再做安全决策。</div>
+        </div>
+
+        <h2>6. 压轴思考：既然有了大模型，为什么还要学经典机器人基础？</h2>
+        <p>很多同学学到这里会产生一个很真实的疑问：“既然 VLA 都能看图直接输出动作了，我们为什么下节课还要去啃旋转矩阵、DH 参数、卡尔曼滤波和 PID 控制？”Lecture 2 的最后 4 页（P62–P65）给出了极其深刻的回答——这也是<strong>极容易出论述题的压轴考点</strong>：</p>
+        <ol>
+          <li><strong>AI 只是机器人系统里的一个组件（AI is one component of a robotic system）</strong>：大模型可以<strong>提议（propose）</strong>一个动作，但动作是在残酷的物理世界里<strong>执行（execute）</strong>的——<strong>几何学</strong>决定了机器人和物体到底在哪；<strong>动力学与控制</strong>决定了运动会不会抖动失稳；<strong>感知与状态估计</strong>负责在执行过程中实时发现偏差并纠正。</li>
+          <li><strong>AI 预测只有在闭环反馈里才有意义（Open Loop vs Closed Loop）</strong>：如果把 AI 吐出的动作序列直接开环（Open Loop）喂给电机，哪怕一开始只差了 1 度，车轮打滑、通信延迟和模型误差会不断累加，几秒钟后就偏到十万八千里；只有放进闭环（Closed Loop），靠状态估计与反馈控制不断刷新误差，AI 策略才能稳定跑起来。</li>
+          <li><strong>支撑 AI 机器人的 5 大经典地基是紧密耦合（coupled）的</strong>：
+            <ul>
+              <li><strong>Geometry &amp; Kinematics</strong>（坐标系、正逆运动学、雅可比矩阵）</li>
+              <li><strong>Sensing &amp; Estimation</strong>（标定、滤波、定位与建图）</li>
+              <li><strong>Planning &amp; Optimisation</strong>（搜索、轨迹规划、避障与约束）</li>
+              <li><strong>Dynamics &amp; Control</strong>（力、力矩、反馈、稳定性与柔顺控制）</li>
+              <li><strong>Interaction &amp; Safety</strong>（人类意图、不确定性、验证与故障恢复）</li>
+            </ul>
+            只要机器人的位姿（pose）稍微变一点，它的相机视野、重力力矩、碰撞风险和所需控制力矩就会<strong>全部联动变化</strong>。这也是为什么下一讲（Lecture 3）我们要正式从<strong>机器人数学基础（坐标系与齐次变换）</strong>开始，一步步把这 5 块地基亲手搭起来！
+          </li>
+        </ol>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L02 P64</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec02/p64.jpg" alt="Open Loop vs Closed Loop" loading="lazy"/>
+            </div>
+            <div class="slide-note">开环（误差累积）vs 闭环（状态估计与控制持续纠偏）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L02 P65</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec02/p65.jpg" alt="Classical Foundations" loading="lazy"/>
+            </div>
+            <div class="slide-note">5 大经典理论如何共同托起 AI-enabled Robotics。</div>
+          </div>
+        </div>
+
+        <h2>7. 本讲互动自测（点击展开参考答案）</h2>
+        <div class="quiz-wrap">
+          <details class="quiz-item">
+            <summary>Q1. Classical Pipeline（P18）与 AI-based Pipeline（P30）的核心区别是什么？各自有什么优缺点？</summary>
+            <div class="quiz-ans">
+              • <strong>Classical Pipeline</strong> 将系统显式拆为 Observation → Perception（如 6D Pose）→ Planning → Control → Action，优点是模块清晰、可解释、可验证、易排错；缺点是模块间误差会逐级传递，且面对复杂非结构化物体时手工建模困难。<br/>
+              • <strong>AI-based Pipeline</strong> 用一个端到端 Learned Policy 直接从观测映射到控制命令，优点是能直接从数据拟合复杂技能；缺点是可解释性差、难验证安全边界、强依赖数据分布——但无论哪种管线，都必须工作在物理闭环（Closed Loop）内。
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Q2. VLM、VLA 和 World Model 三者在机器人中的分工有什么区别？</summary>
+            <div class="quiz-ans">
+              • <strong>VLM</strong>（Vision-Language Model）：看图理解与语义问答（“What is this?”）。<br/>
+              • <strong>VLA</strong>（Vision-Language-Action Model）：结合视觉与语言指令，直接输出机器人动作（“What should I do next?”）。<br/>
+              • <strong>World Model</strong>：在真正执行动作前预测环境的未来变化（“What will happen if I do this?”），帮助选择最安全合理的动作。
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Q3. 既然端到端大模型可以直接输出动作，为什么还需要学习经典机器人学（运动学、滤波、控制）？</summary>
+            <div class="quiz-ans">
+              因为 AI 模型只是提议动作的一个组件，动作必须在物理世界中执行：几何与运动学定义空间位置关系，动力学与控制确保运动稳定与安全接触，感知与状态估计提供闭环反馈以纠正打滑、延迟和模型失配——离开闭环反馈的开环执行会不断累积误差。
+            </div>
+          </details>
+        </div>
+
+        <div class="source-list">
+          <div class="source-list-title">SLIDE MAP / 本讲已收录原页</div>
+          <div class="source-item">P15–16 (Navigation &amp; Manipulation) · P18 &amp; P30 (Classical vs AI Pipeline) · P25 (Perception Difficulties) · P28 (PA Loop) · P33 (AI Hierarchy) · P38–39 (Physical AI) · P47 (IL) · P50–51 (Model-Free/Based RL) · P54 &amp; P56 &amp; P58 (VLM/VLA/World Model) · P64–65 (Closed Loop &amp; 5 Classical Foundations)</div>
+        </div>
+      </article>
+      <div class="chapter-actions">
+        <button class="mark-read">✓ 标记本讲已读</button>
+        <div>
+          <button class="prev-btn">← 上一讲</button>
+          <button class="next-btn">下一讲 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- LECTURE 03                                                -->
+    <!-- ========================================================= -->
+    <section class="chapter-panel" data-id="lec03" id="chapter-lec03" aria-label="Lecture 3｜机器人数学基础：坐标系、旋转矩阵与齐次变换">
+      <div class="chapter-topline">
+        <span class="chapter-index">LECTURE 03 · MODULE 2 (IMPORTANT)</span>
+        <span class="paper-section">Lecture_03_Mathematical Foundations.pdf · 37 Pages · 精选 21 页原图</span>
+      </div>
+      <article class="paper">
+        <h1>Lecture 3｜机器人数学基础：坐标系、旋转矩阵与齐次变换</h1>
+        <blockquote>
+          <p><strong>全讲核心问题（P02）</strong>：“一个物体在坐标系 \(\{B\}\) 里已知位置/姿态，那它在坐标系 \(\{A\}\) 里在哪里？”——答案就是<strong>齐次变换矩阵 \({}^A_B H\)</strong>。这一讲是后面运动学（L4–L5）、移动机器人（L8–L11）和手眼标定（L7/L13）的<strong>全部几何地基</strong>，务必把每个公式和符号吃透！</p>
+        </blockquote>
+
+        <h2>1. 坐标系与本课程的记号约定（Coordinate Frames &amp; Notation）</h2>
+        <p>一个坐标系（Coordinate Frame）不是随便画三个箭头，而是由<strong>原点 \(O\)</strong>（定“在哪里”）和一组满足右手定则（\(\mathbf e_x \times \mathbf e_y = \mathbf e_z\)）的<strong>标准正交基 \(\{\mathbf e_x,\mathbf e_y,\mathbf e_z\}\)</strong>（定“朝哪边”）构成，满足 \(\mathbf e_i^\top \mathbf e_j = \delta_{ij}\)。</p>
+        <p><strong>核心认知</strong>：坐标不是物理点本身的属性，而是它相对于某个参考系（Frame）的描述。<strong>不说清楚在哪个坐标系下，坐标就毫无意义！</strong></p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页 · L03 P07</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec03/p07.jpg" alt="What is a coordinate frame" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>右手坐标系</strong>：四指从 \(x\) 弯向 \(y\)，大拇指指向 \(z\)。同一物理点在不同坐标系下有不同的坐标数值。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页 · L03 P08</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec03/p08.jpg" alt="Frames on a robot" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>机器人身上的 6 类常见坐标系</strong>：世界系 \(\{W\}\)、基座系 \(\{0\}\)、连杆/关节系 \(\{i\}\)、末端工具系 \(\{T\}\) (TCP)、目标物体 \(\{P\}\)、传感器/相机系 \(\{C\}\)。</div>
+          </div>
+        </div>
+
+        <h3>1.1 本课程统一记号（House Notation · 务必死记！）</h3>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页 · L03 P09</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec03/p09.jpg" alt="House Notation" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>左上标 = 观察视角（在哪个系下表达）；左下标 = 被描述的对象</strong>。例如 \({}^A_B H\) 读作“\(\{B\}\) 在 \(\{A\}\) 中的位姿”，同时也把坐标从 \(\{B\}\) 映射到 \(\{A\}\)。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页 · L03 P10</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec03/p10.jpg" alt="Frames on 6-axis industrial arm" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>六轴机械臂的坐标系链</strong>：正运动学就是把相邻连杆变换从 \(\{0\}\) 一路串乘到 \(\{T\}\)；相机外参标定把 \(\{C\}\) 接进这条链里。</div>
+          </div>
+        </div>
+
+        <div class="callout-exam">
+          <div class="callout-title">★ 防错神技：相邻上下标“抵消法则”（Inner-Index Cancellation）</div>
+          <div class="formula">\[{}^A_C R = {}^A_B R \, {}^B_C R, \qquad {}^A P = {}^A_B R \, {}^B P, \qquad {}^B_A R = \left({}^A_B R\right)^{-1}\]</div>
+          <p style="margin:6px 0 0">写矩阵乘法时，只要检查<strong>左边矩阵的下标</strong>和<strong>右边矩阵/向量的上标</strong>是不是同一个字母（比如这里的 \(B\)），相同才能“碰头抵消”！这个检查能帮你挡掉 80% 的考试低级错误。</p>
+        </div>
+
+        <h2>2. 位置向量与旋转矩阵（Position &amp; Rotation Matrix \(SO(3)\)）</h2>
+        <p>在三维空间中，一个无约束刚体有 <strong>6 个自由度（6 DOF）</strong>：3 个平移自由度（\(x,y,z\)，用列向量 \({}^A P = [{}^A p_x, {}^A p_y, {}^A p_z]^\top\) 表示，单位统一用米 m）+ 3 个旋转自由度（用 \(3\times 3\) 旋转矩阵 \({}^A_B R\) 表示）。</p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L03 P14</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec03/p14.jpg" alt="Orientation with rotation matrix" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>旋转矩阵的几何本质</strong>：\({}^A_B R = \begin{bmatrix} {}^A\hat{\mathbf x}_B &amp; {}^A\hat{\mathbf y}_B &amp; {}^A\hat{\mathbf z}_B \end{bmatrix}\)，它的<strong>三列</strong>就是 \(\{B\}\) 的三个单位坐标轴在 \(\{A\}\) 中的投影坐标！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L03 P15</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec03/p15.jpg" alt="Properties of SO(3)" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>特殊正交群 \(SO(3)\)</strong>：“Special” 精确指代 \(\det(R) = +1\)（排除镜像翻转 \(\det=-1\)）。</div>
+          </div>
+        </div>
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 PPT 原页辅助 · L03 P16</span>
+            <span class="slide-zoom-hint">🔍 点击放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/slides/lec03/p16.jpg" alt="Position and Orientation in 3D 6 DOF" loading="lazy"/>
+          </div>
+          <div class="slide-note"><strong>三维刚体 6-DOF 位姿</strong>：3 个平移自由度 \({}^0\mathbf p\) + 3 个旋转自由度 \({}^0_T R\) 完整确定末端工具在基座系中的状态。</div>
+        </div>
+
+        <h3>2.1 旋转矩阵 \(R \in SO(3)\) 必背性质（计算与证明高频考点）</h3>
+        <div class="formula">\[R^\top R = I_3 \implies R^{-1} = R^\top, \qquad \det(R) = +1, \qquad \|R\mathbf v\| = \|\mathbf v\|\]</div>
+        <ul>
+          <li><strong>求逆免费</strong>：因为列向量两两正交且为单位长度，所以<strong>逆矩阵等于转置矩阵</strong>（\(R^{-1} = R^\top\)），计算极快！</li>
+          <li><strong>保长保角</strong>：旋转只改方向，绝不拉伸或压缩向量长度。</li>
+          <li><strong>3D 旋转不可交换（Non-commutative）</strong>：一般而言 \(R_1 R_2 \ne R_2 R_1\)（但绕同一轴的旋转可交换）。</li>
+          <li><strong>迹与总旋转角公式（仅限 3D，\(R\in SO(3)\)）</strong>：
+            <div class="formula">\[\operatorname{tr}(R) = r_{11} + r_{22} + r_{33} = 1 + 2\cos\theta \implies \theta = \arccos\!\left(\frac{\operatorname{tr}(R)-1}{2}\right)\]</div>
+          </li>
+        </ul>
+
+        <h2>3. 二维与三维旋转、顺序与欧拉角（2D/3D Rotations &amp; Euler Angles）</h2>
+
+        <h3>3.1 2D 旋转与算例</h3>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页 · L03 P18</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec03/p18.jpg" alt="2D Rotation between frames" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>2D 旋转推导</strong>：\(\{B\}\) 相对 \(\{A\}\) 逆时针转 \(\theta\)，则 \(\hat{\mathbf x}_B\) 在 \(\{A\}\) 中为 \((\cos\theta,\sin\theta)^\top\)，\(\hat{\mathbf y}_B\) 为 \((-\sin\theta,\cos\theta)^\top\)，拼成两列即得 \(R(\theta)\)。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页 · L03 P19</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec03/p19.jpg" alt="Worked Example 2D rotation" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>2D 算例</strong>：点 \(\mathbf p=(2,1)^\top\) 逆时针转 \(90^\circ\)，\(R(90^\circ)=\begin{bmatrix}0&amp;-1\\1&amp;0\end{bmatrix}\)，得 \(\mathbf p'=(-1,2)^\top\)。验算：长度旋转前后均为 \(\sqrt{5}\) ✓。</div>
+          </div>
+        </div>
+
+        <h3>3.2 三维基本旋转矩阵（Roll · Pitch · Yaw）</h3>
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 PPT 原页 · L03 P20</span>
+            <span class="slide-zoom-hint">🔍 点击放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/slides/lec03/p20.jpg" alt="Elementary 3D rotations" loading="lazy"/>
+          </div>
+          <div class="slide-note"><strong>记忆小技巧</strong>：绕哪个轴转，哪一行哪一列就是 <code>1</code> 和 <code>0</code>；唯独注意 <strong>\(R_y(\theta)\) 的负号在左下角</strong>（因为右手系循环顺序是 \(x\to y\to z\to x\)，\(z\times x = y\)）！</div>
+        </div>
+        <div class="formula">\[R_x(\phi)=\begin{bmatrix}1&amp;0&amp;0\\0&amp;\cos\phi&amp;-\sin\phi\\0&amp;\sin\phi&amp;\cos\phi\end{bmatrix},\quad R_y(\theta)=\begin{bmatrix}\cos\theta&amp;0&amp;\sin\theta\\0&amp;1&amp;0\\-\sin\theta&amp;0&amp;\cos\theta\end{bmatrix},\quad R_z(\psi)=\begin{bmatrix}\cos\psi&amp;-\sin\psi&amp;0\\\sin\psi&amp;\cos\psi&amp;0\\0&amp;0&amp;1\end{bmatrix}\]</div>
+
+        <h3>3.3 顺序至关重要 &amp; Intrinsic vs Extrinsic &amp; 旋转矩阵的三种角色</h3>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页 · L03 P21</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec03/p21.jpg" alt="3D Rotations Order Matters" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>拿一本书亲自试试</strong>：先绕房间固定 \(x\) 轴转 \(90^\circ\) 再绕固定 \(z\) 轴转 \(90^\circ\)（\(R=R_z R_x\)），与先 \(z\) 后 \(x\)（\(R=R_x R_z\)），书的最终朝向完全不同！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页 · L03 P22</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec03/p22.jpg" alt="Euler Angles Intrinsic vs Extrinsic" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>本课程 RPY 约定</strong>：\(R = R_z(\psi)\,R_y(\theta)\,R_x(\phi)\)（\(\phi\) roll, \(\theta\) pitch, \(\psi\) yaw）。欧拉角的致命局限是存在奇异构型——<strong>万向锁（Gimbal Lock）</strong>。</div>
+          </div>
+        </div>
+
+        <div class="callout-exam">
+          <div class="callout-title">★ 必考易错点：Intrinsic（右乘）vs Extrinsic（左乘）与非交换性手算验证</div>
+          <ul style="margin:6px 0 0">
+            <li><strong>Intrinsic（内旋 / Body / Current 动轴）→ 右乘（Post-multiply）</strong>：\(R_{\text{new}} = R \, Q_{\text{body}}\)</li>
+            <li><strong>Extrinsic（外旋 / Fixed / World 定轴）→ 左乘（Pre-multiply）</strong>：\(R_{\text{new}} = Q_{\text{ref}} \, R\)</li>
+          </ul>
+          <p style="margin:8px 0 4px"><strong>手算验证 3D 旋转不可交换</strong>（同样绕 \(x, z\) 各转 \(90^\circ\)，调换顺序结果完全不同）：</p>
+          <div class="formula">\[
+          R_z(90^\circ) R_x(90^\circ) = \begin{bmatrix}0 &amp; -1 &amp; 0 \\ 1 &amp; 0 &amp; 0 \\ 0 &amp; 0 &amp; 1\end{bmatrix}\begin{bmatrix}1 &amp; 0 &amp; 0 \\ 0 &amp; 0 &amp; -1 \\ 0 &amp; 1 &amp; 0\end{bmatrix} = \begin{bmatrix}0 &amp; 0 &amp; 1 \\ 1 &amp; 0 &amp; 0 \\ 0 &amp; 1 &amp; 0\end{bmatrix}
+          \;\neq\;
+          R_x(90^\circ) R_z(90^\circ) = \begin{bmatrix}0 &amp; -1 &amp; 0 \\ 0 &amp; 0 &amp; -1 \\ 1 &amp; 0 &amp; 0\end{bmatrix}
+          \]</div>
+          <p style="margin:6px 0 0">👉 只给三个欧拉角是不完整的，必须同时指明<strong>轴顺序（axis sequence）</strong>和<strong>内旋/外旋（intrinsic/extrinsic）</strong>！</p>
+        </div>
+
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 PPT 原页 · L03 P23</span>
+            <span class="slide-zoom-hint">🔍 点击放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/slides/lec03/p23.jpg" alt="One matrix three jobs" loading="lazy"/>
+          </div>
+          <div class="slide-note"><strong>同一个矩阵 \(R\)，三种解读（理解这个就不会搞混左乘右乘）</strong>：① <strong>Describe（描述）</strong>：\(\{B\}\) 相对 \(\{A\}\) 的姿态快照；② <strong>Map（映射）</strong>：同一个点换坐标系表示（\({}^A P = {}^A_B R\, {}^B P\)）；③ <strong>Operate（算子）</strong>：在同一个坐标系里把向量主动旋转到一个新方向。</div>
+        </div>
+
+        <h2>4. 齐次变换矩阵与解析求逆（Homogeneous Transformations）</h2>
+        <p>刚体一般变换同时包含旋转和平移：\({}^A P = {}^A_B R \, {}^B P + {}^A P_{B\text{org}}\)。旋转是矩阵乘法，平移是向量加法，不方便连乘。解决方案：给点坐标末尾补一个 <code>1</code>（齐次坐标），就能把旋转和平移打包进<strong>同一个矩阵乘法</strong>！</p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页 · L03 P25</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec03/p25.jpg" alt="Combining Rotation and Translation" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>超级重要细节</strong>：<strong>点（Point）</strong>末尾补 <code>1</code>：\([x, y, z, 1]^\top\)（既受旋转又受平移）；<strong>方向向量（Direction vector）</strong>末尾补 <code>0</code>：\([v_x, v_y, v_z, 0]^\top\)（只受旋转块影响，不受平移影响！）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页 · L03 P26</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec03/p26.jpg" alt="2D Homogeneous Matrix" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>2D 齐次变换矩阵（\(3\times 3\)）</strong>：左上 \(2\times 2\) 是旋转，右上 \(2\times 1\) 是平移，底行 <code>[0 0 1]</code> 保持齐次性。注：本课记作 \({}^A_B H\)，教材常用 \({}^A_B T\)，含义完全相同。</div>
+          </div>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页 · L03 P27</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec03/p27.jpg" alt="3D Homogeneous Matrix and Chaining" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>3D 齐次矩阵（\(4\times 4\)）与链式相乘</strong>：\({}^0_n H = {}^0_1 H \, {}^1_2 H \cdots {}^{n-1}_n H\)，这就是下一讲正运动学（Forward Kinematics）的核心公式！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页 · L03 P28</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec03/p28.jpg" alt="Inverse of Homogeneous Transformation" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>必背闭式求逆公式</strong>：千万别直接对 \(4\times 4\) 矩阵做高斯消元！直接利用刚体结构秒算逆矩阵。</div>
+          </div>
+        </div>
+
+        <div class="callout-exam">
+          <div class="callout-title">★ 考试第一大坑：齐次变换矩阵的逆（22级真题高频考点！）</div>
+          <div class="formula">\[\boxed{{}^B_A H = \left({}^A_B H\right)^{-1} = \begin{bmatrix} \left({}^A_B R\right)^\top &amp; -\left({}^A_B R\right)^\top \, {}^A P_{B\text{org}} \\ \mathbf 0^\top &amp; 1 \end{bmatrix}}\]</div>
+          <p style="margin:6px 0"><strong>代数推导</strong>：由 \({}^A P = R\,{}^B P + d\) 移项并左乘 \(R^\top\)，得 \({}^B P = R^\top({}^A P - d) = R^\top {}^A P - R^\top d\)。所以右上角平移块绝对不是 \(-d\)，而是 \(-R^\top d\)（因为必须先把原点偏移投影到新坐标系 \(\{B\}\) 下再取反）！</p>
+          <p style="margin:6px 0"><strong>分块验证</strong>：\(\begin{bmatrix}R&amp;d\\\mathbf 0^\top&amp;1\end{bmatrix}\begin{bmatrix}R^\top&amp;-R^\top d\\\mathbf 0^\top&amp;1\end{bmatrix}=\begin{bmatrix}R R^\top &amp; -R R^\top d + d\\\mathbf 0^\top&amp;1\end{bmatrix}=\begin{bmatrix}I_3&amp;\mathbf 0\\\mathbf 0^\top&amp;1\end{bmatrix}\) ✓</p>
+          <p style="margin:10px 0 4px"><strong>★ 硬核符号手算示范</strong>：已知 \({}^A_B H\) 绕 \(z\) 轴转 \(\theta\) 且平移 \(d=[9,8,7]^\top\)（简记 \(c_\theta=\cos\theta,\;s_\theta=\sin\theta\)），求 \({}^B_A H\)：</p>
+          <div class="formula">\[
+          {}^A_B H = \begin{bmatrix} c_\theta &amp; -s_\theta &amp; 0 &amp; 9 \\ s_\theta &amp; c_\theta &amp; 0 &amp; 8 \\ 0 &amp; 0 &amp; 1 &amp; 7 \\ 0 &amp; 0 &amp; 0 &amp; 1 \end{bmatrix}
+          \implies
+          -R^\top d = -\begin{bmatrix} c_\theta &amp; s_\theta &amp; 0 \\ -s_\theta &amp; c_\theta &amp; 0 \\ 0 &amp; 0 &amp; 1 \end{bmatrix}\begin{bmatrix} 9 \\ 8 \\ 7 \end{bmatrix}
+          = \begin{bmatrix} -9c_\theta - 8s_\theta \\ 9s_\theta - 8c_\theta \\ -7 \end{bmatrix}
+          \]</div>
+          <div class="formula">\[
+          \therefore\quad {}^B_A H = \begin{bmatrix} c_\theta &amp; s_\theta &amp; 0 &amp; -9c_\theta - 8s_\theta \\ -s_\theta &amp; c_\theta &amp; 0 &amp; 9s_\theta - 8c_\theta \\ 0 &amp; 0 &amp; 1 &amp; -7 \\ 0 &amp; 0 &amp; 0 &amp; 1 \end{bmatrix}
+          \]</div>
+        </div>
+
+        <h2>5. 课堂核心算例实战（Worked Examples · 必会手算）</h2>
+        <h3>5.1 正向变换：Tool \(\{T\}\) → Base \(\{0\}\)（P29–P30）</h3>
+        <p><strong>题目</strong>：工具系 \(\{T\}\) 绕 \(z\) 轴逆时针转了 \(+90^\circ\)，原点在基座系 \(\{0\}\) 的 \((5, 2)\) 处。工具尖端在工具系内坐标为 \({}^T P = (0, 3)\)，求它在基座系 \(\{0\}\) 下的坐标 \({}^0 P\)。</p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页 · L03 P29</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec03/p29.jpg" alt="Worked Example Forward Rotation Translation" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>方法 A（先旋后加）</strong>：\({}^0 P = R(90^\circ)\,{}^T P + p = (-3,0)^\top + (5,2)^\top = (2,2)^\top\)。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页 · L03 P30</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec03/p30.jpg" alt="Worked Example Forward Homogeneous" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>方法 B（齐次矩阵一步到位）</strong>：构造 \({}^0_T H = \begin{bmatrix}0&amp;-1&amp;5\\1&amp;0&amp;2\\0&amp;0&amp;1\end{bmatrix}\)，乘以 \(\begin{bmatrix}0\\3\\1\end{bmatrix}\) 直接得 \(\begin{bmatrix}2\\2\\1\end{bmatrix}\)。</div>
+          </div>
+        </div>
+
+        <h3>5.2 逆向变换：Base \(\{0\}\) → Tool \(\{T\}\)（P32–P33）</h3>
+        <p><strong>题目</strong>：还是同一个工具系 \(\{T\}\)（转 \(+90^\circ\)，原点在 \((5,2)\)）。现在基座系里测到一个特征点 \({}^0 P = (2, 2)\)，求它在工具系 \(\{T\}\) 里的坐标 \({}^T P\)。</p>
+        <div class="formula">\[{}^T_0 R = ({}^0_T R)^\top = \begin{bmatrix}0&amp;1\\-1&amp;0\end{bmatrix}, \qquad -{}^T_0 R \, {}^0 P_{T\text{org}} = -\begin{bmatrix}0&amp;1\\-1&amp;0\end{bmatrix}\begin{bmatrix}5\\2\end{bmatrix} = \begin{bmatrix}-2\\5\end{bmatrix}\]</div>
+        <div class="formula">\[{}^T \tilde{P} = {}^T_0 H \, {}^0 \tilde{P} = \begin{bmatrix}0&amp;1&amp;-2\\-1&amp;0&amp;5\\0&amp;0&amp;1\end{bmatrix}\begin{bmatrix}2\\2\\1\end{bmatrix} = \begin{bmatrix}0\\3\\1\end{bmatrix} \implies {}^T P = (0,3)\]</div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页 · L03 P32</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec03/p32.jpg" alt="Chaining and Base Tool mapping" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>双向桥梁</strong>：\({}^B \tilde P = {}^B_T H \, {}^T \tilde P \;\Longleftrightarrow\; {}^T \tilde P = ({}^B_T H)^{-1} {}^B \tilde P\)。方向向量只用旋转块变换。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页 · L03 P33</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec03/p33.jpg" alt="Worked Example Inverse Frame Change" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>3D 逆变换验算</strong>：往返检查（Round-trip）把 \((0,3)\) 映回 \((2,2)\) ✓；点到工具原点的欧氏距离 \(\sqrt{(2-5)^2+(2-2)^2}=3\) 保持不变 ✓！</div>
+          </div>
+        </div>
+
+        <h2>6. 常见错误与工程验算清单（P35）</h2>
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 PPT 原页 · L03 P35</span>
+            <span class="slide-zoom-hint">🔍 点击放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/slides/lec03/p35.jpg" alt="Where transforms go wrong and how to check" loading="lazy"/>
+          </div>
+          <div class="slide-note"><strong>写代码和做题必查项</strong>：避免乘法顺序搞反、混用角度/弧度、把方向向量末尾写成 <code>1</code>、以及多次连乘后的浮点正交漂移（numerical drift）。<strong>注意底部红字提醒</strong>：通过数值检查（\(R^\top R\approx I, \det R\approx 1\)）只能证明它是合法刚体变换，不能证明你的坐标系标签或乘法顺序没写反！</div>
+        </div>
+
+        <h2>7. 本讲互动自测（含 PPT P37 课后思考题）</h2>
+        <div class="quiz-wrap">
+          <details class="quiz-item">
+            <summary>Q1. [PPT P37 原题] 构造工具系 \({}^0_T H\)：相对基座系有 \(+30^\circ\) yaw（roll=0, pitch=0），原点位于 \((1, 0, 0.5)\text{ m}\)。</summary>
+            <div class="quiz-ans">
+              因为只有 yaw（绕 \(z\) 轴转 \(\psi = 30^\circ\)），\(\cos 30^\circ = \frac{\sqrt{3}}{2}\approx 0.866\)，\(\sin 30^\circ = 0.5\)，所以：
+              <div class="formula">\[{}^0_T H = \begin{bmatrix} \frac{\sqrt{3}}{2} &amp; -\frac{1}{2} &amp; 0 &amp; 1 \\ \frac{1}{2} &amp; \frac{\sqrt{3}}{2} &amp; 0 &amp; 0 \\ 0 &amp; 0 &amp; 1 &amp; 0.5 \\ 0 &amp; 0 &amp; 0 &amp; 1 \end{bmatrix}\]</div>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Q2. [PPT P37 原题] 用 \(R\) 的标准正交列向量证明 \(R^\top R = I\)，从而得出 \(R^{-1} = R^\top\)。</summary>
+            <div class="quiz-ans">
+              记 \(R = [\mathbf c_1, \mathbf c_2, \mathbf c_3]\)，其中列向量为标准正交基，满足 \(\mathbf c_i^\top \mathbf c_j = \delta_{ij}\)（\(i=j\) 时为 \(1\)，\(i\ne j\) 时为 \(0\)）。则：
+              <div class="formula">\[(R^\top R)_{ij} = \mathbf c_i^\top \mathbf c_j = \delta_{ij} \implies R^\top R = I_3\]</div>
+              因为 \(R\) 是方阵且左逆等于 \(R^\top\)，故 \(R^{-1} = R^\top\)。
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Q3. 已知点 \({}^B P = (1, 0, 0)^\top\) 与方向向量 \({}^B \mathbf v = (1, 0, 0)^\top\)，用同一个平移不为零的 \({}^A_B H\) 变换它们，齐次坐标写法有何区别？</summary>
+            <div class="quiz-ans">
+              点写成 \({}^B \tilde P = [1, 0, 0, 1]^\top\)，变换后既旋转又加上原点平移 \({}^A P_{B\text{org}}\)；<br/>
+              方向向量写成 \({}^B \tilde{\mathbf v} = [1, 0, 0, 0]^\top\)，因为末尾为 <code>0</code>，乘完后平移项被乘以 0 消掉，只受旋转矩阵 \({}^A_B R\) 作用（方向不随平移改变）。
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Q4. 已知某 3D 旋转矩阵 \(R = \begin{bmatrix} 0 &amp; 0 &amp; 1 \\ 1 &amp; 0 &amp; 0 \\ 0 &amp; 1 &amp; 0 \end{bmatrix}\)，用迹公式求它对应的等效旋转角 \(\theta\)。</summary>
+            <div class="quiz-ans">
+              先算对角线之和 \(\operatorname{tr}(R) = 0 + 0 + 0 = 0\)。代入 \(SO(3)\) 迹公式 \(\operatorname{tr}(R) = 1 + 2\cos\theta\)：
+              <div class="formula">\[0 = 1 + 2\cos\theta \implies \cos\theta = -\frac{1}{2} \implies \theta = 120^\circ \;\left(\frac{2\pi}{3}\,\text{rad}\right)\]</div>
+              （直觉：它把 \(x\to y\to z\to x\) 轮换了一圈，刚好是绕体对角线 \((1,1,1)\) 转了 \(120^\circ\)！）
+            </div>
+          </details>
+        </div>
+
+        <div class="source-list">
+          <div class="source-list-title">SLIDE MAP / 本讲已收录原页（22 页）</div>
+          <div class="source-item">P07–10 (Frames &amp; House Notation) · P14–16 (Rotation Matrix, SO(3), 6-DOF Pose) · P18–23 (2D/3D Rotations, Order, Euler Angles, 3 Jobs) · P25–30 (Homogeneous Matrix, Inverse, Forward Worked Example) · P32–33 (Chaining &amp; Inverse Worked Example) · P35 (Failure Modes &amp; Verification)</div>
+        </div>
+      </article>
+      <div class="chapter-actions">
+        <button class="mark-read">✓ 标记本讲已读</button>
+        <div>
+          <button class="prev-btn">← 上一讲</button>
+          <button class="next-btn">下一讲 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- LECTURES_CONTENT_END -->
+  </main>
+
+  <!-- ================= RIGHT TOC RAIL ================= -->
+  <aside class="rail">
+    <div class="rail-title">ON THIS PAGE</div>
+    <div id="toc"></div>
+    <div class="rail-note">
+      <b>工作区学习建议</b><br/>
+      1. 边看 <b>PPT 原页</b> 边读下方中文精讲，点图可全屏放大；<br/>
+      2. 重点背诵 <b>黄色考点框</b> 里的英文关键词；<br/>
+      3. 做完底部自测后点击“标记已读”。
+    </div>
+  </aside>
+</div>
+
+<!-- ================= LIGHTBOX MODAL ================= -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="PPT 原页放大预览">
+  <button class="lightbox-close" id="lightbox-close">✕ 关闭 (Esc)</button>
+  <div class="lightbox-inner">
+    <img id="lightbox-img" src="" alt=""/>
+    <div class="lightbox-cap" id="lightbox-cap"></div>
+  </div>
+</div>
+
+<script>
+const chapters = [
+  { id: "lec01", heading: "Lecture 1｜认知机器人系统导论与包容性设计", short: "L01 认知机器人导论" },
+  { id: "lec02", heading: "Lecture 2｜机器人中的人工智能与 Physical AI", short: "L02 AI in Robotics" },
+  { id: "lec03", heading: "Lecture 3｜机器人数学基础：坐标系、旋转矩阵与齐次变换", short: "L03 数学基础" }
+  // LECTURES_DATA_END
+];
+
+let current = 0;
+const panels = [...document.querySelectorAll('.chapter-panel')];
+const navs = [...document.querySelectorAll('.chapter-link')];
+const toc = document.getElementById('toc');
+const STORAGE_KEY = 'ebu6350-cogrob-read-v1';
+const LAST_KEY = 'ebu6350-cogrob-last-v1';
+const DARK_KEY = 'ebu6350-cogrob-dark-v1';
+
+const savedRead = (() => {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+  catch (e) { return []; }
+})();
+const read = new Set(savedRead);
+
+function store() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([...read]));
+    localStorage.setItem(LAST_KEY, chapters[current].id);
+  } catch (e) {}
+}
+
+function updateProgress() {
+  navs.forEach(n => n.classList.toggle('is-read', read.has(n.dataset.chapter)));
+  document.querySelectorAll('.mark-read').forEach((b, i) => {
+    const yes = read.has(chapters[i].id);
+    b.classList.toggle('done', yes);
+    b.textContent = yes ? '✓ 已完成本讲' : '✓ 标记本讲已读';
+  });
+  document.querySelector('.progress-inner').style.width = (100 * read.size / chapters.length) + '%';
+  document.getElementById('progress-label').textContent = read.size + '/' + chapters.length + ' 讲已读';
+}
+
+function rebuildToc() {
+  toc.innerHTML = '';
+  const headers = [...panels[current].querySelectorAll('.paper h2, .paper h3')];
+  headers.forEach((h, i) => {
+    const id = 'heading-' + chapters[current].id + '-' + i;
+    h.id = id;
+    const a = document.createElement('a');
+    a.href = '#' + id;
+    a.className = 'toc-item' + (h.tagName === 'H3' ? ' sub' : '');
+    a.textContent = h.textContent;
+    toc.appendChild(a);
+  });
+}
+
+window.renderCurrentMath = function renderCurrentMath() {
+  if (window.MathJax && typeof MathJax.typesetPromise === 'function' && panels[current].dataset.typeset !== 'true') {
+    panels[current].dataset.typeset = 'true';
+    MathJax.typesetPromise([panels[current]]).catch(e => {
+      console.warn('Math rendering failed:', e);
+      panels[current].dataset.typeset = 'false';
+    });
+  }
+};
+
+function go(index, updateHash = true) {
+  current = Math.max(0, Math.min(chapters.length - 1, index));
+  panels.forEach((e, i) => e.classList.toggle('active', i === current));
+  navs.forEach((e, i) => {
+    e.classList.toggle('active', i === current);
+    e.setAttribute('aria-current', i === current ? 'page' : 'false');
+  });
+  rebuildToc();
+  document.getElementById('current-part').textContent =
+    'LECTURE ' + String(current + 1).padStart(2, '0') + ' / ' + String(chapters.length).padStart(2, '0');
+  document.title = chapters[current].short + ' · EBU6350 认知机器人精讲';
+  panels[current].querySelector('.prev-btn').disabled = (current === 0);
+  panels[current].querySelector('.next-btn').disabled = (current === chapters.length - 1);
+  if (updateHash) history.replaceState(null, '', '#' + chapters[current].id);
+  store();
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  renderCurrentMath();
+}
+
+navs.forEach((b, i) => b.addEventListener('click', () => go(i)));
+document.querySelectorAll('.chapter-actions').forEach((actions, i) => {
+  actions.querySelector('.prev-btn').addEventListener('click', () => go(i - 1));
+  actions.querySelector('.next-btn').addEventListener('click', () => go(i + 1));
+  actions.querySelector('.mark-read').addEventListener('click', () => {
+    read.has(chapters[i].id) ? read.delete(chapters[i].id) : read.add(chapters[i].id);
+    updateProgress();
+    store();
+  });
+});
+
+document.getElementById('theme-btn').addEventListener('click', () => {
+  document.body.classList.toggle('dark');
+  try { localStorage.setItem(DARK_KEY, document.body.classList.contains('dark') ? '1' : '0'); } catch (e) {}
+});
+
+let font = 17;
+document.getElementById('font-btn').addEventListener('click', () => {
+  font = font >= 20 ? 15 : font + 1;
+  document.documentElement.style.setProperty('--base', font + 'px');
+  document.getElementById('font-btn').textContent = '字号 ' + font;
+});
+
+document.getElementById('top-btn').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+// Lightbox for PPT Slide Zoom
+const lb = document.getElementById('lightbox');
+const lbImg = document.getElementById('lightbox-img');
+const lbCap = document.getElementById('lightbox-cap');
+function closeLightbox() { lb.classList.remove('open'); }
+document.addEventListener('click', e => {
+  const wrap = e.target.closest('.slide-img-wrap');
+  if (wrap) {
+    const img = wrap.querySelector('img');
+    const card = wrap.closest('.slide-card');
+    const badge = card ? (card.querySelector('.slide-badge')?.textContent || '') : '';
+    const note = card ? (card.querySelector('.slide-note')?.textContent || '') : '';
+    lbImg.src = img.src;
+    lbImg.alt = img.alt;
+    lbCap.textContent = badge + (note ? ' — ' + note : '');
+    lb.classList.add('open');
+  }
+});
+lb.addEventListener('click', e => { if (e.target === lb) closeLightbox(); });
+document.getElementById('lightbox-close').addEventListener('click', closeLightbox);
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && lb.classList.contains('open')) { closeLightbox(); return; }
+  if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName) || e.altKey || e.ctrlKey || e.metaKey || lb.classList.contains('open')) return;
+  if (e.key === 'ArrowRight') go(current + 1);
+  if (e.key === 'ArrowLeft') go(current - 1);
+});
+
+try { if (localStorage.getItem(DARK_KEY) === '1') document.body.classList.add('dark'); } catch (e) {}
+
+const target = decodeURIComponent(location.hash.slice(1));
+let ix = chapters.findIndex(x => x.id === target);
+if (ix < 0) {
+  try { ix = chapters.findIndex(x => x.id === localStorage.getItem(LAST_KEY)); } catch (e) {}
+}
+go(ix < 0 ? 0 : ix, false);
+updateProgress();
+
+window.addEventListener('load', renderCurrentMath);
+window.addEventListener('hashchange', () => {
+  const s = decodeURIComponent(location.hash.slice(1));
+  const i = chapters.findIndex(x => x.id === s);
+  if (i >= 0 && i !== current) go(i, false);
+});
+</script>
+</body>
+</html>
