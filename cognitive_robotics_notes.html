@@ -493,10 +493,20 @@
         <span class="nav-label">深度学习机器人视觉与视觉伺服</span>
         <span class="nav-check" aria-hidden="true">✓</span>
       </button>
+      <button class="chapter-link" data-chapter="lec14" title="Lecture 14｜机器人模仿学习（Imitation Learning）：行为克隆、复合误差、DAgger 与逆强化学习">
+        <span class="nav-num">L14</span>
+        <span class="nav-label">模仿学习：BC / DAgger / IRL</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
+      <button class="chapter-link" data-chapter="lec15" title="Lecture 15｜机器人强化学习（Reinforcement Learning）：MDP、价值函数、Actor-Critic 与样本效率">
+        <span class="nav-num">L15</span>
+        <span class="nav-label">强化学习：MDP / Q函数 / Actor-Critic</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
       <!-- LECTURES_NAV_END -->
     </nav>
     <div class="side-bottom">
-      <div class="badge">动态更新中 · 已收录 13 / 20 讲</div>
+      <div class="badge">动态更新中 · 已收录 15 / 20 讲</div>
       <div>课程考核：Exam 75% · Coursework 25%</div>
       <div style="margin-top:6px">提示：点击任意 <b>PPT 原页</b> 可全屏放大；<code>←</code> / <code>→</code> 切换讲次；<code>Esc</code> 退出放大。</div>
     </div>
@@ -522,8 +532,8 @@
       <h1>从物理具身到认知智能<br/>Cognitive Robotic Systems 精讲</h1>
       <p>将每讲最关键的 <strong>PPT 原页截图</strong> 与 <strong>深度中文拆解、矢量流程图、数学公式和英文考点</strong> 融为一体。在 VS Code 工作区中持续动态更新，一路覆盖 L01 → L20。</p>
       <div class="metrics">
-        <div class="metric"><strong>L01 – L13</strong><span>当前已收录</span></div>
-        <div class="metric"><strong>243 Slides</strong><span>精选 PPT 原页嵌入</span></div>
+        <div class="metric"><strong>L01 – L15</strong><span>当前已收录</span></div>
+        <div class="metric"><strong>272 Slides</strong><span>精选 PPT 原页嵌入</span></div>
         <div class="metric"><strong>75% Exam</strong><span>标出英文与理科考点</span></div>
         <div class="metric"><strong>LaTeX + Code</strong><span>公式推导与手算全覆盖</span></div>
       </div>
@@ -5744,6 +5754,672 @@ while robot.step(TIME_STEP) != -1:
       </div>
     </section>
 
+    <!-- ========================================================= -->
+    <!-- LECTURE 14                                                -->
+    <!-- ========================================================= -->
+    <section class="chapter-panel" data-id="lec14" id="chapter-lec14" aria-label="Lecture 14｜机器人模仿学习（Imitation Learning）：行为克隆、复合误差、DAgger 与逆强化学习">
+      <div class="chapter-topline">
+        <span class="chapter-index">LECTURE 14 · MODULE 4</span>
+        <span class="paper-section">Lecture14_Imitation Learning for Robotics.pdf · 63 Pages · Dr Changjae Oh · 精讲主线 + 15 页原图</span>
+      </div>
+      <article class="paper">
+        <h1>Lecture 14｜机器人模仿学习（Imitation Learning）：示教采集、行为克隆、复合误差、DAgger 与逆强化学习</h1>
+        <blockquote>
+          <p><strong>全讲核心主线</strong>：当手工设计奖励函数极其困难、手写控制规则漏洞百出，且真实物理环境绝不允许机器人像强化学习那样通过“成千上万次撞车试错”来探索时，最自然的路线就是向专家学习——<strong>模仿学习（Imitation Learning / Learning from Demonstrations, LfD）</strong>。本讲围绕五大递进核心展开：<strong>① 什么时候该采集专家示教？ → ② 四种示教采集方式与身体对应问题（Correspondence Problem） → ③ 直接策略拟合：行为克隆（Behaviour Cloning）为何会遭遇协变量偏移（Covariate Shift）与 \(O(\varepsilon T^2)\) 二次复合误差爆炸？ → ④ 离线增强（ALVINN / NVIDIA 三相机）与在线交互聚合 DAgger 如何把误差压回线性 \(O(\varepsilon T)\)？ → ⑤ 超越动作照抄：逆强化学习（IRL、Apprenticeship Learning、MaxEnt IRL）与生成对抗模仿学习（GAIL）如何恢复专家背后的真实意图（Reward）</strong>。</p>
+        </blockquote>
+
+        <h2>1. 示教能教给机器人什么？何时该用模仿学习？（What Does a Demonstration Teach?）</h2>
+        <h3>1.1 两大根本追问与四个适用判据（P04–P12）</h3>
+        <p>整个专家示教学习领域本质上在回答两个层次的问题（P05）：</p>
+        <ol>
+          <li><strong>直接学动作（Direct — Learning a Policy）</strong>：机器人如何把专家的决策直接融入自己的控制器？（对应 <em>Imitation Learning / Behaviour Cloning / DAgger</em>）</li>
+          <li><strong>间接学目标（Indirect — Learning Objectives）</strong>：机器人如何从专家的动作轨迹中反推出专家真正想优化的潜在目标函数？（对应 <em>Inverse Reinforcement Learning, IRL / Inverse Optimal Control, IOC / Reward Learning</em>）</li>
+        </ol>
+        <p>相比纯试错强化学习（RL）或手工编程，<strong>在以下四种工程场景下采集专家示教最具性价比（P06–P07 必背简答要点）</strong>：</p>
+        <ul>
+          <li><strong>难以写出合理的代价/奖励函数</strong>（例如“像老司机一样平稳礼貌地变道”或“把衬衫叠得美观”，手工凑奖励极易被策略钻空子）；</li>
+          <li>任务存在复杂的<strong>分层决策结构（hierarchy of decision-making）</strong>；</li>
+          <li>手工编写的规则控制器（engineered solution）难以覆盖现实世界的所有长尾边缘情况；</li>
+          <li><strong>无约束探索在真实物理世界中既极其缓慢又极其危险</strong>（真实硬件只能按 \(1\times\) 物理时间交互，且手术机器人、自动驾驶或昂贵机械臂根本承受不起“撞坏几百次再学会”的试错代价！）。</li>
+        </ul>
+        <p>数学形式上，一条<strong>专家示教轨迹（Demonstration，P10–P11）</strong>是按时间有序排列的观测-专家动作对序列 \(\tau^E = \bigl\{(o_1, a_1^E),\, (o_2, a_2^E),\, \dots,\, (o_T, a_T^E)\bigr\}\)，其中 \(o_t\) 为执行时机器人可获得的观测（如相机图像、关节角、夹爪开合度），上标 \(E\) 标记该时刻配对的专家指令 \(a_t^E\)；我们要学习的<strong>策略（Policy）</strong>则是从当前观测（及可选任务目标 \(g\)）到机器人动作空间指令（或指令概率分布）的映射 \(\pi_\theta(a_t \mid o_t, g)\)。</p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L14 P02</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec14/p02.jpg" alt="L14 Content Overview" loading="lazy"/></div>
+            <div class="slide-note">Lecture 14 五大章节脉络：从示教定义与采集，到 BC、DAgger，再到逆强化学习 IRL。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L14 P06 &amp; P10</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec14/p06.jpg" alt="L14 When is demonstration worth collecting" loading="lazy"/></div>
+            <div class="slide-note">采集示教的四大工程判据：奖励难写、分层决策、规则难全覆盖、真实世界探索慢或危险。</div>
+          </div>
+        </div>
+
+        <h2>2. 示教数据如何采集？对应问题与四大采集范式（Data Collection &amp; Correspondence）</h2>
+        <h3>2.1 身体差异引发的“对应问题”（The Correspondence Problem，P14）</h3>
+        <p>人类老师长着人眼和五指人手（20+ 自由度肌腱驱动），而学生机器人可能只装了腕部 RGB-D 相机和二指平行夹爪（6 自由度电机驱动）。这种传感器与执行器的异构鸿沟被称为<strong>对应问题（Correspondence Problem）</strong>，课程将其严格拆解为两步映射（P14 必考术语）：</p>
+        <ul>
+          <li><strong>记录映射（Record Mapping）</strong>：老师真实的物理动作 \(\longrightarrow\) 数据集中实际被传感器记录下来的信号之间的对应关系；</li>
+          <li><strong>具身映射（Embodiment Mapping）</strong>：数据集中记录下来的数据 \(\longrightarrow\) 学习者机器人在自身物理结构上真正能执行的控制指令之间的对应关系。</li>
+        </ul>
+
+        <h3>2.2 四大示教采集方法全方位对比表（P15–P22）</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>采集方式（Method）</th>
+              <th>工作原理与典型示例</th>
+              <th>记录内容 vs. 机器人动作标签转换</th>
+              <th>优缺点与对应鸿沟大小</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. 遥操作 / 动觉示教</strong><br/>（Teleoperation &amp; Kinesthetic Teaching，P16–P17）</td>
+              <td>人类通过摇杆/VR 手柄直接控制机器人，或手扶机械臂导引运动（动觉示教）。</td>
+              <td>直接记录机器人自身相机视角与发给电机的控制指令（需同时记录控制模式、缩放比例与指令坐标系！）。<br/><em>注</em>：动觉示教可直接供位置控制器跟踪位姿，若要做力矩模仿还需额外力传感器信息。</td>
+              <td><strong>几乎无具身对应鸿沟！</strong>数据直接处于机器人观测与动作空间；但采集费时、对操作员熟练度要求高，动觉示教中人手可能入镜遮挡相机。</td>
+            </tr>
+            <tr>
+              <td><strong>2. 实时镜像跟随</strong><br/>（Shadowing，P18）</td>
+              <td>机器人实时模仿镜像老师的动作，但<strong>只记录学习者机器人自己实际做出的观测与动作</strong>。</td>
+              <td>学习者自身的传感器流与自身跟踪执行器指令。</td>
+              <td>保证动作物理可行，但实时跟踪控制器本身延迟与形态差异会限制复杂灵巧操作。</td>
+            </tr>
+            <tr>
+              <td><strong>3. 老师穿戴式传感</strong><br/>（Wearable Sensors on Teacher，P19）</td>
+              <td>老师穿戴动捕服（MoCap suit）或数据手套（Data glove）自然完成任务。</td>
+              <td>记录人体手臂/躯干关节与被相机遮挡的手指精细运动，部署前需将人体坐标<strong>重定向（retarget）</strong>到机械臂/夹爪坐标系。</td>
+              <td>人做动作最自然，且手套能暴露视觉被遮挡的手指运动；但硬件穿戴繁琐，存在显著<strong>具身映射（Embodiment mapping）</strong>难题。</td>
+            </tr>
+            <tr>
+              <td><strong>4. 外部第三方观测</strong><br/>（External Observation，P20–P21）</td>
+              <td>仅用外部普通相机拍摄人手抓杯子视频（无需任何穿戴设备，甚至可用互联网海量人类视频）。</td>
+              <td>记录的是人手与物体的第三视角视频，没有现成电机标签！必须先从视频估计抓取位姿，再映射到机器人夹爪指令。</td>
+              <td><strong>部署成本最低、最易大规模扩展</strong>；但受遮挡影响精度与可靠性最低，同时面临最严峻的记录映射与具身映射双重挑战。</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L14 P10 &amp; P14</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec14/p14.jpg" alt="L14 Correspondence problem" loading="lazy"/></div>
+            <div class="slide-note">Correspondence Problem 两大子问题：Record mapping（动作→记录）与 Embodiment mapping（记录→机器人执行）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L14 P22</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec14/p22.jpg" alt="L14 Summary of 4 demonstration collection methods" loading="lazy"/></div>
+            <div class="slide-note">四大示教采集方式官方汇总表：Teleoperation · Shadowing · Sensors on Teacher · External Observation。</div>
+          </div>
+        </div>
+
+        <h2>3. 行为克隆（Behaviour Cloning）：损失函数陷阱、多模态与 \(O(\varepsilon T^2)\) 复合误差</h2>
+        <h3>3.1 行为克隆（BC）的监督学习建模、均方误差陷阱与多峰动作分布（P24–P31 + Block 3 Tutorial）</h3>
+        <p><strong>行为克隆（Behaviour Cloning, BC）</strong>是最直接的模仿学习：把专家轨迹拆成一堆独立的观测-动作对 \(\mathcal{D}_{\pi^*} = \{(o_i, a_i^E)\}_{i=1}^N\)，直接用监督学习训练神经网络 \(\pi_\theta(a \mid o)\) 去拟合专家动作。这里有两个极常考的建模细节：</p>
+        <ol>
+          <li><strong>连续动作回归为什么必须对误差取平方（MSE）而不能直接求有符号均值？（Block 3 Tutorial P18–P20 必考代码纠错！）</strong><br/>
+          设单步预测误差为 \(e_i = \hat{a}_i - a_i^E\)。如果错误地把损失写成有符号均值 <code>loss = torch.mean(predicted - expert_actions)</code>，一方面正误差（\(+2^\circ\)）和负误差（\(-2^\circ\)）会<strong>正负抵消成 \(0^\circ\)</strong>，另一方面优化器甚至会把预测推向 \(-\infty\) 让损失无限变负！必须使用<strong>均方误差（Mean Squared Error, MSE）</strong>（PyTorch 写法：<code>loss = torch.mean((predicted - expert_actions) ** 2)</code>）：
+            <div class="formula">\[
+            \mathcal{L}_{\text{MSE}}(\theta) = \frac{1}{N}\sum_{i=1}^{N} \bigl\|\hat{a}_i - a_i^E\bigr\|_2^2
+            \]</div>
+            使正偏与负偏都贡献正梯度（如 \(\frac{(+2)^2 + (-2)^2}{2} = 4\,\text{deg}^2\)）。
+          </li>
+          <li><strong>多模态动作冲突（Action Multimodality，P31）</strong>：面对路中央一块石头，专家有时向左绕（\(+15^\circ\)），有时向右绕（\(-15^\circ\)），两者都完全合理。若强行用单峰 MSE 回归，网络会输出两者的条件均值 \(\frac{+15^\circ + (-15^\circ)}{2} = 0^\circ\)——<strong>笔直撞上石头！</strong>因此实用 BC 策略网络通常不做成简单单值回归器，而采用三类多峰建模（P31）：
+            <ul>
+              <li><strong>离散化分类器（Classifier）</strong>：将动作空间离散成 \(K\) 个档位，输出 Softmax 概率并用交叉熵损失训练：
+                <div class="formula">\[
+                J(\theta) = -\sum_{i=1}^{m}\sum_{k=1}^{K} \mathbf{1}\bigl\{y^{(i)} = k\bigr\}\log P\bigl(y^{(i)} = k \mid x^{(i)};\, \theta\bigr)
+                \]</div>
+              </li>
+              <li><strong>高斯混合密度网络（GMM / MDN）</strong>：网络同时输出多个高斯分量的权重、均值与方差；</li>
+              <li><strong>随机生成式策略（Stochastic / Diffusion / Flow Networks）</strong>：从隐变量采样生成多模态连续动作轨迹（这正是 L19 前沿 VLA 的核心底座！）。</li>
+            </ul>
+          </li>
+        </ol>
+
+        <h3>3.2 核心定理：为什么 Imitation Learning \(\neq\) Supervised Learning？（协变量偏移与 \(O(\varepsilon T^2)\) 复合误差，P32–P35）</h3>
+        <p>这是整讲<strong>最核心的必考理论题</strong>（Ross &amp; Bagnell, 2010）：</p>
+        <ul>
+          <li><strong>普通监督学习（i.i.d. 独立同分布假设）</strong>：你的预测结果不会改变下一张测试图片是什么（\(p_{\text{test}}(o) = p_{\text{train}}(o)\)）。若单步期望泛化错误率为 \(\varepsilon\)，连续做 \(T\) 次独立决策，总期望错误数仅仅是<strong>线性增长</strong>：
+            <div class="formula">\[
+            \mathbb{E}\bigl[\text{Total errors}_{\text{i.i.d.}}\bigr] \;\lesssim\; \varepsilon\,T
+            \]</div>
+          </li>
+          <li><strong>序列决策中的行为克隆（非 i.i.d. 级联崩溃！）</strong>：在闭环控制中，<strong>机器人上一刻的动作 \(u_t\) 直接决定了下一刻它将看到什么观测 \(o_{t+1}\)！</strong>人类专家驾驶时始终稳稳走再车道正中央，因此训练集分布 \(p_{\pi^*}(o_t)\) 只覆盖了“车道中心完美状态”，<strong>完全不包含“快要压线偏出路肩时该如何往回救车”的数据</strong>！<br/>
+          一旦策略在时刻 \(t=1\) 以小概率 \(\varepsilon\) 犯了一点转向微偏，车子就会滑向专家从未去过的边缘陌生状态——发生<strong>数据分布失配 / 协变量偏移（Data Distribution Mismatch / Covariate Shift）：\(p_{\pi_\theta}(o_t) \neq p_{\pi^*}(o_t)\)</strong>！在完全没见过的分布外（OOD）状态下，网络不知如何纠偏，导致后续剩余步步出错（在 \(t=1\) 走偏会毁掉全部 \(T\) 步，在 \(t=2\) 走偏会毁掉剩余 \(T-1\) 步……），总期望错误数发生<strong>二次方爆炸（Compounding Errors）</strong>：
+            <div class="formula">\[
+            \mathbb{E}\bigl[\text{Total errors}_{\text{BC}}\bigr] \;\lesssim\; \varepsilon\Bigl(T + (T-1) + (T-2) + \dots + 1\Bigr) = \varepsilon\,\frac{T(T+1)}{2} \;=\; O\bigl(\varepsilon\,T^2\bigr)
+            \]</div>
+            这意味着就算单步准确率高达 \(99\%\)（\(\varepsilon = 0.01\)），只要轨迹长到 \(T = 100\) 步，\(\varepsilon T^2 = 100\)，闭环成功率也会暴跌至崩溃！
+          </li>
+        </ul>
+
+        <h3>3.3 离线工程补救：示教数据增强（ALVINN 1989 与 NVIDIA DAVE-2 三相机架构，P36–P38）</h3>
+        <p>我们总不能让人类司机真在高速公路上故意蛇行撞护栏来采集“纠偏数据”。两代自动驾驶先驱发明了极巧妙的<strong>免危险纠偏增强法</strong>：</p>
+        <ul>
+          <li><strong>ALVINN（Pomerleau, 1989，P37）</strong>：早期的 3 层全连接道路跟随网络，专门用图形仿真器对采集到的正常道路图像做虚拟平移和旋转，自动合成“偏离路中心 → 对应回正方向盘角”的纠偏样本。</li>
+          <li><strong>NVIDIA DAVE-2（Bojarski et al., 2016，P38）</strong>：在车头同时安装<strong>左、中、右三个摄像头（Left / Center / Right cameras）</strong>！人类司机只需正常平稳开在车道中心：中相机配原始方向盘角；<strong>左相机拍到的画面天然等价于“车身偏左了”，系统自动给左相机画面加上向右回正的角度补偿作为真值标签（右相机同理加向左补偿）</strong>，不冒任何碰撞风险就教会了 CNN 如何从偏航中自我恢复！</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L14 P24 &amp; P31</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec14/p31.jpg" alt="L14 Classifier or regressor multimodality" loading="lazy"/></div>
+            <div class="slide-note">多可行动作下为何不用简单单值回归：离散 Softmax 交叉熵、GMM 混合高斯或随机策略网络。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L14 P33 &amp; P34</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec14/p34.jpg" alt="L14 Data distribution mismatch covariate shift" loading="lazy"/></div>
+            <div class="slide-note">\(p_{\pi^*}(o_t) \neq p_{\pi_\theta}(o_t)\) 分布失配：一旦偏离专家轨迹，训练集中没有任何“如何救回来”的样本！</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L14 P35</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec14/p35.jpg" alt="L14 Imitation learning is not supervised learning T squared epsilon" loading="lazy"/></div>
+            <div class="slide-note">必背对比卡：普通监督学习误差独立 \(O(T\varepsilon)\)，模仿学习协变量偏移导致复合误差 \(O(T^2\varepsilon)\)！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L14 P38</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec14/p38.jpg" alt="L14 NVIDIA DAVE-2 three camera augmentation" loading="lazy"/></div>
+            <div class="slide-note">NVIDIA 2016 端到端驾驶：左/中/右三相机 + 平移旋转方向盘自动补偿，安全合成纠偏训练数据。</div>
+          </div>
+        </div>
+
+        <h2>4. 在线交互式模仿学习：DAgger（Dataset Aggregation）算法与真机局限</h2>
+        <h3>4.1 DAgger 标准循环与 \(O(\varepsilon T)\) 理论降阶保证（Ross, Gordon &amp; Bagnell 2011，P40–P48）</h3>
+        <p>多相机几何合成只适用于简单平面驾驶，对于高维机械臂灵巧操作我们没法凭空合成图像。<strong>DAgger（数据集聚合）</strong>的核心思想非常犀利：<strong>与其猜学习者策略会漂移到哪里，不如直接把当前学习者策略放到环境里跑一圈，看看它实际踩进了哪些状态，再请人类专家专门给这些状态补标正确救车动作，并把新旧数据合并重训！</strong></p>
+
+        <pre><code>Algorithm: DAgger (Dataset AGGregation — Ross, Gordon &amp; Bagnell, 2011)
+1. 初始化：用初始专家示教集 D = {(s, a^E)} 监督训练第一代策略 π_{θ_1}
+2. For i = 1 ... N do:
+     (a) 执行当前学习者策略 π_{θ_i}（跑在真实环境或仿真中），记录它实际访问到的状态序列 S_{θ_i} = {s_0, ..., s_T}
+     (b) 询问专家（Query the expert π^E）：针对上述每个状态 s_t ∈ S_{θ_i}，标注“要是专家处在这个状态下会怎么做” a_t^E = π^E(s_t)
+     (c) 数据集并集聚合（Aggregate）：D ← D ∪ { (s_t, a_t^E) }_{t=0}^T   【保留全部历史数据 + 新增纠偏数据！】
+     (d) 在聚合后的完整数据集 D 上重新监督训练下一代策略 π_{θ_{i+1}}
+3. 返回在验证集（validation rollouts）上闭环表现最好的那一代策略 π_{θ_i}</code></pre>
+
+        <div class="callout-exam">
+          <div class="callout-title">🔥 DAgger 两大高频必考陷阱（Block 3 Tutorial P15–P17 &amp; L14 P43, P47）</div>
+          <p>1. <strong>聚合进数据集 \(\mathcal{D}\) 的究竟是谁的动作？（填空/选择必考！）</strong><br/>
+          状态 \(s_t\) 是<strong>学习者策略 \(\pi_{\theta_i}\) 跑出来的（visited by learner）</strong>，但配对存入 \(\mathcal{D}\) 的动作标签<strong>必须是同一时刻专家给出的纠正动作 \(a_t^E = \pi^E(s_t)\)</strong>，绝不是学习者自己当时执行的错误动作！（例如小车向左偏，学习者打了 \(-2^\circ\)，专家认为该向右回正打 \(+5^\circ\)，则并入 \(\mathcal{D} \leftarrow \mathcal{D} \cup \{(s_0, +5^\circ)\}\)，且旧数据集必须完整保留不能丢弃！）。<br/>
+          2. <strong>理论误差界改变</strong>：通过在线无悔学习（no-regret online learning）在聚合分布上训练，如果策略在聚合数据集上的训练误差为 \(\varepsilon\)，DAgger 成功消除了误差的级联放大，将 \(T\) 步期望测试误差从 \(O(T^2\varepsilon)\) 重新压回<strong>线性阶 \(O(T\varepsilon)\)（Errors do not compound! P47）</strong>！</p>
+        </div>
+
+        <h3>4.2 DAgger 在真实机器人平台上的三大痛点与工程对策（无人机丛林避障案例 Ross et al. 2013，P41–P43, P49）</h3>
+        <p>为什么现实中大家不无脑在每台真机上跑 DAgger？P42–P43 以单目无人机树林穿行实验揭示了三大硬伤：</p>
+        <ol>
+          <li><strong>人类专家缺乏实时控制闭环反馈，很难标准动作幅度</strong>：看着无人机自己在飞，人类只在旁边空摇手柄打标签而不真正接管飞机，很难凭空拿捏“到底该打 \(12^\circ\) 还是 \(25^\circ\)” → <em>对策</em>：给专家界面叠加实时视觉转向指示反馈。</li>
+          <li><strong>人类反应延迟（Reaction time latency）污染标签</strong>：飞机快撞树时人脑反应慢半拍，标出的转向动作时间轴滞后 → <em>对策</em>：<strong>离线慢动作回放（slow-motion offline playback）</strong>学习者第一视角录像，让专家从容精准打标！</li>
+          <li><strong>安全风险与人力成本高昂</strong>：在迭代早期直接运行半生不熟的策略 \(\pi_{\theta_i}\) 极易撞树炸机，且每轮都要烦劳人类专家反复标注 → <em>对策</em>：加装安全护栏/人工接管机制（虽然会让训练与测试分布匹配略微不完美，但足以在保证硬件安全的前提下学会高鲁棒避障）。</li>
+        </ol>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L14 P40 &amp; P43</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec14/p43.jpg" alt="L14 DAgger real platform UAV caveats" loading="lazy"/></div>
+            <div class="slide-note">真机运行 DAgger 的三大工程痛点与解决方案（视觉反馈、离线慢放标注、防撞安全接管）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L14 P46 &amp; P47</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec14/p46.jpg" alt="L14 Algorithm 1 DAgger pseudocode" loading="lazy"/></div>
+            <div class="slide-note">Algorithm 1 DAgger 标准伪代码：跑 \(\pi_{\theta_i}\) 采状态 \(S_{\theta_i}\) → 问专家拿 \(A^E\) → 并集聚合重训。</div>
+          </div>
+        </div>
+        <div class="slide-card">
+          <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L14 P47</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+          <div class="slide-img-wrap"><img src="assets/slides/lec14/p47.jpg" alt="L14 DAgger O(T epsilon) linear error bound" loading="lazy"/></div>
+          <div class="slide-note">DAgger 核心理论突破：在聚合分布上将 \(T\) 步测试误差从二次 \(O(T^2\varepsilon)\) 降回线性 \(O(T\varepsilon)\)。</div>
+        </div>
+
+        <h2>5. 超越动作照抄：逆强化学习（IRL）、最大熵 IRL 与对抗模仿学习（GAIL）</h2>
+        <h3>5.1 逆强化学习（IRL）问题设定、奖励歧义性与特征期望匹配（Abbeel &amp; Ng 2004，P51–P56）</h3>
+        <p>正向强化学习/最优控制是“已知动力学 \(T\) 和奖励 \(R\)，求最优策略 \(\pi^*\)”；<strong>逆强化学习（Inverse Reinforcement Learning, IRL，P52–P53）</strong>恰好反过来：<strong>给定状态/动作空间、转移模型 \(T(s_{t+1}\mid s_t,a_t)\) 以及专家示教轨迹 \(\tau^E \sim \pi^*\)（没有奖励函数！），反推专家心中潜藏的奖励函数 \(R^*(s)\)，再在该奖励下规划/训练出机器人策略！</strong>学奖励比死抄动作好在哪？当环境障碍物变了或机器人动力学微调时，照抄的动作立刻失效，而“到达目标且远离障碍”的<strong>奖励意图可跨场景迁移</strong>！</p>
+        <p><strong>核心难点：奖励函数固有的严重歧义性（Reward Ambiguity，P55）</strong>——能够让专家策略 \(\pi^*\) 成为最优策略的奖励函数有无穷多个（例如最荒谬的常值零奖励 \(R(s) \equiv 0\) 下任何策略都是最优的！）。<strong>Apprenticeship Learning（学徒学习，Abbeel &amp; Ng 2004，P55–P56）</strong>通过线性特征假设优雅化解了这一难题：</p>
+        <ol>
+          <li>假设奖励是固定状态特征映射 \(\phi: \mathcal{S} \to \mathbb{R}^n\) 的线性组合：\(R_w(s) = w^\top \phi(s)\)（满足 \(\|w\|_2 \le 1\)）。</li>
+          <li>任一策略 \(\pi\) 的期望累计折扣回报可把权重 \(w^\top\) 提到期望外面，化为权重与该策略<strong>特征期望向量（Feature Expectations \(\mu(\pi) \in \mathbb{R}^n\)）</strong>的内积：
+            <div class="formula">\[
+            V^\pi = \mathbb{E}\!\left[\sum_{t=0}^{\infty} \gamma^t R_w(s_t) \;\middle|\; \pi\right]
+            = w^\top \underbrace{\mathbb{E}\!\left[\sum_{t=0}^{\infty} \gamma^t \phi(s_t) \;\middle|\; \pi\right]}_{\mu(\pi)\;\text{（特征期望）}}
+            = w^\top \mu(\pi)
+            \]</div>
+            （重要推论：只要学习者策略的特征期望满足 \(\|\mu(\pi) - \mu(\pi^*)\|_2 \le \varepsilon\)，那么无论真实权重 \(w^*\) 是什么，两者的真实回报差距都不会超过 \(\varepsilon\)！）
+          </li>
+          <li><strong>最大间隔迭代算法（P56）</strong>：维护历史候选策略集合 \(\{\pi_0, \pi_1, \dots, \pi_{i-1}\}\)。每轮先解类似 SVM 的最大间隔优化问题“猜奖励权重 \(w\)”，使专家 \(\mu(\pi^*)\) 尽可能大幅领先所有已找到的旧策略：
+            <div class="formula">\[
+            \max_{\gamma_{\text{m}},\, w:\,\|w\|_2 \le 1} \;\gamma_{\text{m}} \qquad \text{s.t.}\quad w^\top \mu(\pi^*) \ge w^\top \mu(\pi) + \gamma_{\text{m}}, \quad \forall \pi \in \{\pi_0, \dots, \pi_{i-1}\}
+            \]</div>
+            再用当前猜出的 \(R_w\) 求解最优控制得到新策略 \(\pi_i\) 加入集合；一旦最大间隔 \(\gamma_{\text{m}} \le \varepsilon/2\)，说明已找到特征期望逼近专家的优秀策略，算法终止！
+          </li>
+        </ol>
+
+        <h3>5.2 最大熵逆强化学习（MaxEnt IRL，Ziebart et al. 2008）与生成对抗模仿（GAIL，Ho &amp; Ermon 2016）</h3>
+        <ul>
+          <li><strong>最大熵逆最优控制（MaxEnt IRL，P57–P59）</strong>：满足经验特征匹配约束 \(\sum_{\tau_i} P(\tau_i) f_{\tau_i} = \tilde{f}\)（例如出租车司机一个月平均走 136.3 英里高速、过 12 座桥，模型生成的路径分布期望也必须恰好匹配这些统计特征 P58）的路径概率分布仍有许多种。根据 Jaynes（1957）<strong>最大熵原理</strong>，在不引入任何额外主观偏见的前提下最大化路径分布的信息熵，等价于在如下指数族玻尔兹曼分布下最大化观测示教数据的对数似然：
+            <div class="formula">\[
+            P(\tau_i \mid \theta) = \frac{1}{Z(\theta)}\exp\bigl(\theta^\top f_{\tau_i}\bigr) = \frac{1}{Z(\theta)}\exp\!\left(\sum_{s_j \in \tau_i} \theta^\top f_{s_j}\right), \qquad Z(\theta) = \sum_{\tau} \exp\bigl(\theta^\top f_\tau\bigr)
+            \]</div>
+            该分布具备两条极优美的性质：<strong>① 对低代价（高回报）路径呈指数级强偏好；② 总代价相同的不同路径被赋予完全相等的概率（优雅容纳人类示教的次优随机性与多路径选择）！</strong>
+          </li>
+          <li><strong>生成对抗模仿学习（GAIL，P27, P60–P61）</strong>：经典 IRL 每改一次奖励参数 \(\theta\) 都要在内层完整重跑一遍昂贵的 RL/规划求配分函数 \(Z(\theta)\)，在高维连续机器人（如多足 Ant、Humanoid）上算不动。<strong>GAIL</strong> 借用 GAN（生成对抗网络）框架绕开了显式内层规划：让<strong>判别器 \(D_\psi(s, a)\)</strong> 努力分辨状态-动作对究竟来自人类专家还是学习者策略（充当自适应塑形奖励），同时让<strong>生成器策略 \(\pi_\theta\)</strong> 用 TRPO/PPO 优化策略以骗过判别器，从而仅凭极少数几条专家轨迹就能在高维连续控制任务上逼近专家水平（P61）！</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L14 P52 &amp; P55</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec14/p52.jpg" alt="L14 Inverse Reinforcement Learning diagram" loading="lazy"/></div>
+            <div class="slide-note">IRL 范式反转：不直接学 \(s\to a\)，而是给定动力学 \(T\) 与专家轨迹反推潜在奖励函数 \(R\)。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L14 P56</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec14/p56.jpg" alt="L14 Apprenticeship Learning Abbeel and Ng 2004" loading="lazy"/></div>
+            <div class="slide-note">Abbeel &amp; Ng (2004) 学徒学习：在线性特征期望空间最大化专家相对历史策略集的优势间隔 \(\gamma\)。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L14 P59</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec14/p59.jpg" alt="L14 Maximum Entropy Principle formula" loading="lazy"/></div>
+            <div class="slide-note">MaxEnt IRL 轨迹指数族分布 \(P(\tau_i\mid\theta) = \frac{1}{Z(\theta)}e^{\theta^\top f_{\tau_i}}\)：强偏好低代价路径，等代价路径等概率。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L14 P61</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec14/p61.jpg" alt="L14 GAIL benchmark curves" loading="lazy"/></div>
+            <div class="slide-note">GAIL 在高维连续控制（HalfCheetah / Walker / Ant / Humanoid）上显著超越纯行为克隆（BC）的样本效率。</div>
+          </div>
+        </div>
+
+        <h2>6. 本讲必考真题与 Block 3 Tutorial 实战自测（点击展开分步解析）</h2>
+        <div class="quiz-wrap">
+          <details class="quiz-item">
+            <summary>Q1 [Block 3 Tutorial P13–P14 · 高频论述题] 为什么在固定专家驾驶数据集上用行为克隆（BC）训练出的转向策略，在闭环测试时不能再满足标准监督学习的 i.i.d. 假设？请结合小车转向过程解释 Distribution Shift（分布偏移）与 Compounding Errors（复合误差 \(O(\varepsilon T^2)\)）。</summary>
+            <div class="quiz-ans">
+              <p><strong>1. 为何违反 i.i.d. 假设</strong>：标准监督学习假设测试样本独立抽取自与训练集相同的固定分布；而在闭环驾驶中，模仿学习是<strong>序列决策问题（sequential decision-making）</strong>，当前时刻策略预测的转向角会直接驱动车辆移动，从而<strong>改变下一时刻相机看到的图像观测</strong>，前后帧观测高度相互依赖。<br/>
+              <strong>2. 分布偏移与复合误差机制</strong>：专家总在车道中心附近平稳行驶，因此训练集 \(p_{\pi^*}(o)\) 几乎只包含车道中心视角。一旦学习者策略产生微小转向误差，车辆就会偏向车道边缘，进入专家数据中罕见甚至未出现过的状态（即<strong>分布偏移 \(p_{\pi_\theta}(o_t) \neq p_{\pi^*}(o_t)\)</strong>）。由于训练集中缺乏“从车道边缘往回纠偏”的示教样本，策略在陌生视角下更容易做出更大的错误转向，使车辆进一步偏离直至冲出车道——单步误差率 \(\varepsilon\) 在 \(T\) 步决策中逐级累加放大至 <strong>\(O(\varepsilon T^2)\)</strong>。</p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Q2 [Block 3 Tutorial P16–P17 · DAgger 配对与填空必考题] 小车在当前学习者策略 \(\pi_i\) 控制下向左漂移（规定正转向角为向右打方向）：在访问状态 \(s_0\) 时学习者实际输出了 \(-2^\circ\)（专家认为此时应打 \(+5^\circ\)）；在随后的状态 \(s_1\) 学习者实际输出了 \(0^\circ\)（专家认为此时应打 \(+8^\circ\)）。写出本轮 DAgger 更新后的数据集 \(\mathcal{D}\) 表达式，并指出下一代策略 \(\pi_{i+1}\) 在什么数据集上训练！</summary>
+            <div class="quiz-ans">
+              <p><strong>核心规则</strong>：必须保留全部原有示教数据 \(\mathcal{D}\)，并将<strong>学习者实际访问的状态 \(s_t\)</strong> 与<strong>同一时刻专家给出的纠正动作 \(a_t^E = \pi^E(s_t)\)</strong> 配对并入（丢弃学习者自己执行的错误动作 \(-2^\circ, 0^\circ\)）：</p>
+              <div class="formula">\[
+              \mathcal{D} \;\leftarrow\; \mathcal{D} \;\cup\; \bigl\{\,(s_0,\; +5^\circ),\;\; (s_1,\; +8^\circ)\,\bigr\}
+              \]</div>
+              <p>随后在合并了历史示教与新纠偏样本的<strong>完整聚合数据集 \(\mathcal{D}\)</strong> 上监督训练下一代策略 \(\pi_{i+1}\)；全部迭代结束后，挑选在验证集闭环测试中表现最佳的策略。</p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Q3 [Block 3 Tutorial P19–P20 · 代码纠错题] 某同学写连续转向角行为克隆训练代码时写了 <code>loss = torch.mean(predicted - expert_actions)</code>。解释为什么这行损失函数完全不可用，并写出正确的 PyTorch 均方误差（MSE）表达式！</summary>
+            <div class="quiz-ans">
+              <p><strong>不可用的两个原因</strong>：<br/>
+              ① <strong>正负误差相互抵消（Error cancellation）</strong>：例如两帧分别偏大 \(+2^\circ\) 和偏小 \(-2^\circ\)，有符号均值 \((+2 - 2)/2 = 0^\circ\)，尽管每帧都错了 \(2^\circ\) 损失却显示为 0；<br/>
+              ② <strong>无下界发散</strong>：<code>predicted - expert_actions</code> 没有下界，梯度下降会把 <code>predicted</code> 推向 \(-\infty\) 以获得无限小的负数“损失”，彻底摧毁策略。<br/>
+              <strong>正确 PyTorch 替换代码</strong>：<code>loss = torch.mean((predicted - expert_actions) ** 2)</code>（或 <code>torch.nn.functional.mse_loss(predicted, expert_actions)</code>）。</p>
+            </div>
+          </details>
+        </div>
+
+        <div class="source-list">
+          <div class="source-list-title">SLIDE MAP / 本讲已收录原页（15 页）</div>
+          <div class="source-item">P02, P06, P14, P22 (When to Collect Demonstrations, Record &amp; Embodiment Correspondence, 4 Collection Methods Summary) · P31, P34–35, P38 (Multimodal Policy Outputs, Covariate Shift, \(O(\varepsilon T^2)\) Compounding Errors &amp; NVIDIA DAVE-2 3-Camera Augmentation) · P43, P46–47 (DAgger Real-Robot UAV Caveats, Algorithm 1 Pseudocode &amp; \(O(\varepsilon T)\) Bound) · P52, P56, P59, P61 (IRL Formulation, Abbeel &amp; Ng Feature-Expectation Apprenticeship Learning, MaxEnt IRL &amp; GAIL)</div>
+        </div>
+      </article>
+      <div class="chapter-actions">
+        <button class="mark-read">✓ 标记本讲已读</button>
+        <div>
+          <button class="prev-btn">← 上一讲</button>
+          <button class="next-btn">下一讲 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- LECTURE 15                                                -->
+    <!-- ========================================================= -->
+    <section class="chapter-panel" data-id="lec15" id="chapter-lec15" aria-label="Lecture 15｜机器人强化学习（Reinforcement Learning）：MDP、价值函数、Actor-Critic 与样本效率">
+      <div class="chapter-topline">
+        <span class="chapter-index">LECTURE 15 · MODULE 4</span>
+        <span class="paper-section">Lecture15_Reinforcement-Learning for Robotics.pdf · 56 Pages · Dr Changjae Oh · 精讲主线 + 14 页原图</span>
+      </div>
+      <article class="paper">
+        <h1>Lecture 15｜机器人强化学习（Reinforcement Learning）：MDP 建模、价值/优势函数、Actor–Critic 手算与样本效率权衡</h1>
+        <blockquote>
+          <p><strong>全讲核心主线</strong>：如果连人类专家都不知道该怎么示范（比如让四足机器人用最快步态空翻，或者抓取表面摩擦系数未知的滑溜积木），机器人就必须超越“模仿老师”，亲自在与环境交互的试错（Trial and Error）中通过最大化长期累计奖励来自主进化策略——这就是<strong>强化学习（Reinforcement Learning, RL）</strong>。本讲沿六大理论与计算支柱展开：<strong>① RL 与监督学习的四大本质差异 → ② 马尔可夫链、MDP、POMDP 与轨迹分布 \(p_\theta(\tau)\) 严格数学定义 → ③ 强化学习目标函数与三段式通用算法骨架（真机 \(1\times\) 实时瓶颈） → ④ 状态价值 \(V^\pi\)、动作价值 \(Q^\pi\) 与优势函数 \(A^\pi = Q^\pi - V^\pi\)（附必考 Batch Actor–Critic 单步 TD 数值手算！） → ⑤ 四大 RL 算法家族（Policy Gradient / Value-Based / Actor-Critic / Model-Based） → ⑥ On-Policy vs. Off-Policy 样本效率光谱与收敛稳定性深层权衡</strong>。</p>
+        </blockquote>
+
+        <h2>1. 为什么机器人需要强化学习？与监督学习的四大本质区别（Why RL for Robots?）</h2>
+        <h3>1.1 试错学习的四大要素（P04–P10）</h3>
+        <p>面对未知的物体摩擦、柔性衣物形变（Laundry/Cooking robot）或高动态全身运动（如 Peng et al. 2018 混合使用视频示教作为参考轨迹、用 RL 训练物理控制器完成流畅后空翻 P05），手写规则几乎不可能成功。以 P07–P08 <strong>抓取摩擦未知的物块</strong>为例（抓紧提起得 \(+1\)，滑落得 \(0\)），任何强化学习问题都包含四个核心概念：</p>
+        <ul>
+          <li><strong>优化（Optimization）</strong>：调整夹持力策略以最大化期望成功回报；</li>
+          <li><strong>延迟后果（Delayed Consequences，P09）</strong>：现在的动作会在好几步之后才显现后果（闭合夹爪时看似没问题，抬升到半空物块才滑落！）——在规划时需要权衡长远影响，在学习时则带来棘手的<strong>时间信用分配难题（Temporal Credit Assignment：究竟是哪一步的动作导致了最终的高分或失败？）</strong>；</li>
+          <li><strong>探索（Exploration，P10）</strong>：智能体像科学家做实验一样主动尝试结果未知的动作（只拿得到所选动作的奖励，永远无法同时观测“如果刚才选了另一个力会怎样”的反事实结果）；</li>
+          <li><strong>泛化（Generalization）</strong>：将学到的策略迁移到未见过重量或表面材质的新物块上。</li>
+        </ul>
+
+        <h3>1.2 必背考点：强化学习与普通监督学习的四大根本差异（P11–P16）</h3>
+        <div class="card-grid">
+          <div class="mini-card">
+            <span class="tag">1 · STOCHASTICITY</span>
+            <h4>环境与奖励的随机性</h4>
+            <p>同一状态下执行同一动作，由于打滑、传感器噪声与接触不确定性，得到的奖励 \(r_t\) 和下一状态 \(\mathbf{s}_{t+1}\) 都是随机分布（P13）。</p>
+          </div>
+          <div class="mini-card">
+            <span class="tag">2 · CREDIT ASSIGNMENT</span>
+            <h4>延迟奖励与信用分配</h4>
+            <p>当前时刻收到的奖励 \(r_t\) 往往不直接取决于刚才那一步动作 \(\mathbf{a}_t\)，而是几十步前某个关键动作埋下的伏笔（P14）。</p>
+          </div>
+          <div class="mini-card">
+            <span class="tag teal">3 · NON-DIFFERENTIABLE</span>
+            <h4>真实物理世界不可微</h4>
+            <p>没有真值标签，且<strong>无法把梯度直接反向传播穿过真实物理世界</strong>——你没法直接对现实世界求偏导 \(\partial r_t / \partial \mathbf{a}_t\)（P15）！</p>
+          </div>
+          <div class="mini-card">
+            <span class="tag teal">4 · NON-STATIONARY</span>
+            <h4>数据分布的非平稳性</h4>
+            <p>智能体采集到什么训练数据，完全取决于它当前怎么行动；随着策略 \(\pi_\theta\) 不断更新，输入数据分布也在时刻剧烈变化（P16）。</p>
+          </div>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L15 P05 &amp; P07</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec15/p05.jpg" alt="L15 LfD vs RL vs Hybrid backflip" loading="lazy"/></div>
+            <div class="slide-note">三类机器人学习路线：示范学习（LfD）、强化学习（RL）以及“以示范为跟踪目标 + RL 训物理控制”的混合路线（Hybrid）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L15 P08</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec15/p08.jpg" alt="L15 Four core concepts of RL" loading="lazy"/></div>
+            <div class="slide-note">RL 四要素在抓取任务中的直观映射：Optimization · Delayed consequences · Exploration · Generalization。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L15 P14 &amp; P15</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec15/p15.jpg" alt="L15 Nondifferentiable physical world" loading="lazy"/></div>
+            <div class="slide-note">为什么不能直接对真实世界做误差反向传播：物理环境是黑盒不可微算子（Can't compute \(dr_t/da\) directly）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L15 P16</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec15/p16.jpg" alt="L15 Nonstationary experience" loading="lazy"/></div>
+            <div class="slide-note">RL 的非平稳性（Nonstationary）：策略一改，机器人体验到的世界轨迹分布随之改变。</div>
+          </div>
+        </div>
+
+        <h2>2. 马尔可夫决策过程（MDP）、POMDP 与轨迹概率分解（The MDP Formalism）</h2>
+        <h3>2.1 从马尔可夫链到 MDP 与 POMDP（P19–P24）</h3>
+        <ul>
+          <li><strong>马尔可夫链（Markov Chain，P20）</strong>：最基础的自治随机动态系统 \(\mathcal{M} = \{\mathcal{S}, \mathcal{T}\}\)（尚无控制动作），状态 \(\mathbf{s} \in \mathcal{S}\)，转移算子 \(\mathcal{T}\) 定义条件概率 \(T_{i,j} = p(\mathbf{s}_{t+1} = i \mid \mathbf{s}_t = j)\)，满足无记忆<strong>马尔可夫性质</strong>：未来仅取决于当前状态，与更早历史条件独立。</li>
+          <li><strong>马尔可夫决策过程（Markov Decision Process, MDP，P21）</strong>：加入智能体动作与奖励，由四元组（连同折扣因子 \(\gamma \in (0,1]\) 为五元组）定义：
+            <div class="formula">\[
+            \mathcal{M} = \{\mathcal{S},\; \mathcal{A},\; \mathcal{T},\; r\}, \qquad
+            \mathbf{s} \in \mathcal{S},\;\; \mathbf{a} \in \mathcal{A},\;\; \mathcal{T}:\; p(\mathbf{s}_{t+1} \mid \mathbf{s}_t, \mathbf{a}_t),\;\; r: \mathcal{S} \times \mathcal{A} \to \mathbb{R}
+            \]</div>
+            <strong>P21 经典思辨问题：如何把一个带策略 \(\pi_\theta(\mathbf{a}_t \mid \mathbf{s}_t)\) 的 MDP 变回一条普通马尔可夫链？</strong><br/>
+            只需将状态与动作打包成<strong>增广状态对 \(\mathbf{z}_t = (\mathbf{s}_t, \mathbf{a}_t)\)</strong>！此时从 \((\mathbf{s}_t, \mathbf{a}_t)\) 到 \((\mathbf{s}_{t+1}, \mathbf{a}_{t+1})\) 的一步转移概率即为环境动力学与策略概率的乘积：
+            <div class="formula">\[
+            p\bigl((\mathbf{s}_{t+1}, \mathbf{a}_{t+1}) \mid (\mathbf{s}_t, \mathbf{a}_t)\bigr) = p(\mathbf{s}_{t+1} \mid \mathbf{s}_t, \mathbf{a}_t)\,\pi_\theta(\mathbf{a}_{t+1} \mid \mathbf{s}_{t+1})
+            \]</div>
+          </li>
+          <li><strong>部分可观测马尔可夫决策过程（POMDP，P22）</strong>：真实机器人往往看不到完整世界状态 \(\mathbf{s}_t\)（如物体背面被挡住、摩擦系数未知），只能通过相机/雷达获得观测 \(\mathbf{o}_t \in \mathcal{O}\)。POMDP 定义为六元组 \(\mathcal{M} = \{\mathcal{S}, \mathcal{A}, \mathcal{O}, \mathcal{T}, \mathcal{E}, r\}\)，其中新增<strong>观测发射概率算子（Emission operator \(\mathcal{E}\)）</strong> \(p(\mathbf{o}_t \mid \mathbf{s}_t)\)。</li>
+        </ul>
+
+        <h3>2.2 轨迹分布（Trajectory Distribution）与机器人任务 MDP 设计模板（P24 + Block 3 Tutorial P22–P24）</h3>
+        <p>在全观测 MDP 下，参数化策略 \(\pi_\theta(\mathbf{a}_t \mid \mathbf{s}_t)\) 与环境交互 \(H\) 步生成一条完整轨迹 \(\tau = (\mathbf{s}_1, \mathbf{a}_1, \dots, \mathbf{s}_H, \mathbf{a}_H)\)。根据概率链式法则与马尔可夫条件独立性，<strong>轨迹联合概率分布 \(p_\theta(\tau)\)</strong> 严格分解为（P24, P26 核心基础公式）：</p>
+        <div class="formula">\[
+        p_\theta(\tau) = p_\theta(\mathbf{s}_1, \mathbf{a}_1, \dots, \mathbf{s}_H, \mathbf{a}_H) = p(\mathbf{s}_1)\prod_{t=1}^{H} \pi_\theta(\mathbf{a}_t \mid \mathbf{s}_t)\,p(\mathbf{s}_{t+1} \mid \mathbf{s}_t, \mathbf{a}_t)
+        \]</div>
+        <div class="callout-exam">
+          <div class="callout-title">🔥 期末必考应用题模板：如何为一个具体机器人任务设计 MDP 的 \((S, A, R)\)？（Block 3 Tutorial P23–P24 仓库送货回充案例）</div>
+          <p>当题目让你为“仓库移动机器人绕开固定货箱、驶入充电桩（dock）”设计 MDP 时，务必按以下三点规范作答：<br/>
+          1. <strong>状态空间 \(\mathcal{S}\)（必须包含做出下一步决策所需的马尔可夫完备信息！）</strong>：机器人当前位姿 \((x, y, \theta)\) 与线速度/角速度 \((v, \omega)\)、目标充电桩的相对/全局坐标 \((x_{\text{dock}}, y_{\text{dock}})\)，以及周围静态障碍货箱的位置坐标（或车载激光雷达测距向量）；<br/>
+          2. <strong>动作空间 \(\mathcal{A}\)（机器人底层控制器可直接执行的物理指令）</strong>：每步设定连续前向线速度与偏航角速度指令 \(\mathbf{a}_t = (v_t, \omega_t)\)（或左右驱动轮转速 \((\omega_L, \omega_R)\) / 离散动作集 \(\{\text{前进, 左转, 右转, 停止}\}\)）；<br/>
+          3. <strong>奖励函数 \(r(\mathbf{s}_t, \mathbf{a}_t)\)（目标奖励 + 碰撞惩罚 + 步数效率代价）</strong>：成功驶入充电桩给大额正奖励 <strong>\(+10\)</strong>（终止回合）；撞上货箱或墙壁给大额负惩罚 <strong>\(-10\)</strong>（终止回合）；其余每个普通时间步给微小负奖励 <strong>\(-0.1\)</strong>（促使机器人走最短高效路径、防止原地兜圈蹭时间！）。</p>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L15 P21</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec15/p21.jpg" alt="L15 Markov decision process definition" loading="lazy"/></div>
+            <div class="slide-note">MDP 四元组 \(\mathcal{M}=\{\mathcal{S},\mathcal{A},\mathcal{T},r\}\) 及如何打包 \((\mathbf{s}_t,\mathbf{a}_t)\) 化归为增广马尔可夫链。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L15 P22 &amp; P24</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec15/p24.jpg" alt="L15 Trajectory distribution factorization" loading="lazy"/></div>
+            <div class="slide-note">核心概率分解：\(p_\theta(\tau) = p(\mathbf{s}_1)\prod_{t=1}^H \pi_\theta(\mathbf{a}_t\mid\mathbf{s}_t)p(\mathbf{s}_{t+1}\mid\mathbf{s}_t,\mathbf{a}_t)\) 与状态边缘分布 \(p_\theta(\mathbf{s}_t)\)。</div>
+          </div>
+        </div>
+
+        <h2>3. 强化学习优化目标与三段式通用算法骨架（Objective &amp; Anatomy of RL）</h2>
+        <p>正如自动驾驶“等你眼看要撞上行人那一帧再踩刹车早就晚了”（P26），强化学习绝不能只贪图眼前一步奖励，而必须最大化<strong>长期累计期望回报（Expected Return）</strong>：</p>
+        <div class="formula">\[
+        \theta^\star = \arg\max_\theta J(\theta) = \arg\max_\theta \mathbb{E}_{\tau \sim p_\theta(\tau)}\!\left[\sum_{t=1}^{T} r(\mathbf{s}_t, \mathbf{a}_t)\right]
+        \quad\text{（无限时域折扣形式：}\;\mathbb{E}_{\tau \sim p_\theta(\tau)}\!\left[\sum_{t=0}^{\infty} \gamma^t r(\mathbf{s}_t, \mathbf{a}_t)\right],\;\gamma\in(0,1)\text{）}
+        \]</div>
+        <p>天下所有强化学习算法，剥开外壳后都共享同一个<strong>三步循环骨架（Anatomy of an RL Algorithm，P31–P34）</strong>：</p>
+        <ol>
+          <li><strong>橙色模块 · 采样交互（Generate samples / run the policy）</strong>：在环境中运行当前策略收集轨迹数据。<strong>哪一步最昂贵？（P34 必考常识）</strong>在<strong>真实物理机器人</strong>上，这一步是绝对的瓶颈——物理世界只能按 \(1\times\) 实时流逝（<em>"1x real time, until we invent time travel"</em>），采一万次抓取就得实打实抓几十个小时；而在并行物理仿真器中可加速高达 \(10{,}000\times\)！</li>
+          <li><strong>绿色模块 · 拟合模型或估计回报（Fit a model / estimate the return）</strong>：直接对样本奖励求和（极快），或用神经网络拟合价值函数 \(V_\phi / Q_\phi\) 乃至环境状态转移动力学模型 \(\hat{p}_\psi(\mathbf{s}_{t+1}\mid \mathbf{s}_t, \mathbf{a}_t)\)（计算开销较大）。</li>
+          <li><strong>蓝色模块 · 改进策略（Improve the policy）</strong>：利用第二步估计出的回报/价值/模型更新策略参数 \(\theta\)（从一行梯度上升到复杂轨迹规划不等）。</li>
+        </ol>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L15 P26</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec15/p26.jpg" alt="L15 The objective of RL" loading="lazy"/></div>
+            <div class="slide-note">RL 目标函数：对轨迹分布 \(p_\theta(\tau)\) 求长期累计奖励的数学期望并关于策略参数 \(\theta\) 最大化。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L15 P31 &amp; P34</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec15/p34.jpg" alt="L15 Anatomy of RL which parts are expensive" loading="lazy"/></div>
+            <div class="slide-note">RL 三段式解剖图及时间成本对比：真机交互严格卡在 \(1\times\) 实时，决定了机器人必须追求高样本效率！</div>
+          </div>
+        </div>
+
+        <h2>4. 价值函数 \(V^\pi\)、动作价值 \(Q^\pi\)、优势函数 \(A^\pi\) 与 Actor–Critic 必考手算！</h2>
+        <h3>4.1 \(Q^\pi\)、\(V^\pi\) 与 \(A^\pi\) 的严格定义及策略改进两大思路（P36–P39 + Block 3 Tutorial P26）</h3>
+        <p>为了把充满随机性的未来总回报精准归因到当前的每一个状态和动作上，我们定义三个基石函数（有限时域写 \(\sum_{t'=t}^T\)，无限折扣时域加 \(\gamma^{t'-t}\)）：</p>
+        <ul>
+          <li><strong>状态价值函数（State Value Function \(V^\pi(\mathbf{s}_t)\)）</strong>：从状态 \(\mathbf{s}_t\) 出发，一直遵循策略 \(\pi\) 到底所能获得的期望累计回报（注：初始状态下的期望 \(\mathbb{E}_{\mathbf{s}_1 \sim p(\mathbf{s}_1)}[V^\pi(\mathbf{s}_1)]\) 恰好就等于整个 RL 的目标函数 \(J(\pi)\)！）：
+            <div class="formula">\[
+            V^\pi(\mathbf{s}_t) = \mathbb{E}_{\pi}\!\left[\sum_{t'=t}^{\infty} \gamma^{t'-t} r(\mathbf{s}_{t'}, \mathbf{a}_{t'}) \;\middle|\; \mathbf{s}_t\right] = \mathbb{E}_{\mathbf{a}_t \sim \pi(\mathbf{a}_t \mid \mathbf{s}_t)}\!\Bigl[Q^\pi(\mathbf{s}_t, \mathbf{a}_t)\Bigr]
+            \]</div>
+          </li>
+          <li><strong>动作价值函数（Action-Value / Q-Function \(Q^\pi(\mathbf{s}_t, \mathbf{a}_t)\)）</strong>：在状态 \(\mathbf{s}_t\) <strong>先强制执行指定动作 \(\mathbf{a}_t\)</strong>，从下一步 \(\mathbf{s}_{t+1}\) 起再一直遵循策略 \(\pi\) 所能获得的期望累计回报（满足一步 Bellman 递归）：
+            <div class="formula">\[
+            Q^\pi(\mathbf{s}_t, \mathbf{a}_t) = \mathbb{E}_{\pi}\!\left[\sum_{t'=t}^{\infty} \gamma^{t'-t} r(\mathbf{s}_{t'}, \mathbf{a}_{t'}) \;\middle|\; \mathbf{s}_t, \mathbf{a}_t\right] = r(\mathbf{s}_t, \mathbf{a}_t) + \gamma\,\mathbb{E}_{\mathbf{s}_{t+1} \sim p(\cdot \mid \mathbf{s}_t, \mathbf{a}_t)}\!\Bigl[V^\pi(\mathbf{s}_{t+1})\Bigr]
+            \]</div>
+          </li>
+          <li><strong>优势函数（Advantage Function \(A^\pi(\mathbf{s}_t, \mathbf{a}_t)\)）</strong>：动作 \(\mathbf{a}_t\) 相比当前策略在状态 \(\mathbf{s}_t\) 下的<strong>平均表现 \(V^\pi(\mathbf{s}_t)\)</strong> 究竟好多少（或差多少）：
+            <div class="formula">\[
+            A^\pi(\mathbf{s}_t, \mathbf{a}_t) = Q^\pi(\mathbf{s}_t, \mathbf{a}_t) - V^\pi(\mathbf{s}_t)
+            \]</div>
+          </li>
+        </ul>
+        <p>有了 \(Q^\pi\) 和 \(V^\pi\)，我们就立刻拥有了<strong>两条截然不同的策略改进路线（P38 核心洞察）</strong>：</p>
+        <ol>
+          <li><strong>Idea 1（贪心策略改进 → Value-Based 方法）</strong>：若已知 \(Q^\pi(\mathbf{s}, \mathbf{a})\)，直接把新策略设为挑最大 \(Q\) 值的确定性动作 \(\pi'(\mathbf{a}\mid\mathbf{s}) = 1 \;\text{if}\; \mathbf{a} = \arg\max_{\mathbf{a}'} Q^\pi(\mathbf{s}, \mathbf{a}')\)——策略改进定理保证 \(\pi'\) 至少与 \(\pi\) 一样好（通常严格更好）！</li>
+          <li><strong>Idea 2（优势引导概率梯度 → Actor–Critic 方法）</strong>：比较采样动作的 \(Q^\pi(\mathbf{s},\mathbf{a})\) 与当前状态平均水平 \(V^\pi(\mathbf{s})\)——若 <strong>\(A^\pi(\mathbf{s},\mathbf{a}) \gt 0\)</strong>（比平均表现好！例如左转 \(Q=7\)、直行 \(Q=3\)、各占 \(1/2\) 概率使 \(V=5\)，则左转优势 \(+2 \gt 0\)），就沿梯度<strong>增大</strong> \(\pi_\theta(\mathbf{a}\mid\mathbf{s})\) 的概率；若 <strong>\(A^\pi(\mathbf{s},\mathbf{a}) \lt 0\)</strong>（直行优势 \(-2 \lt 0\)），就<strong>减小</strong>该动作被采样的概率！</li>
+        </ol>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L15 P37</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec15/p37.jpg" alt="L15 Definition Q-function and value function" loading="lazy"/></div>
+            <div class="slide-note">必背定义：\(Q^\pi(\mathbf{s}_t,\mathbf{a}_t)\) 与 \(V^\pi(\mathbf{s}_t) = \mathbb{E}_{\mathbf{a}_t\sim\pi}[Q^\pi(\mathbf{s}_t,\mathbf{a}_t)]\)，以及 \(\mathbb{E}[V^\pi(\mathbf{s}_1)]\) 即 RL 总目标。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L15 P38</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec15/p38.jpg" alt="L15 Using Q-functions and value functions" loading="lazy"/></div>
+            <div class="slide-note">使用 \(Q^\pi\) 和 \(V^\pi\) 改进策略的两大支点：\(\arg\max_{\mathbf{a}} Q^\pi\)（值函数法）与 \(Q^\pi \gt V^\pi\) 提概率（策略梯度/Actor-Critic）。</div>
+          </div>
+        </div>
+
+        <h3>4.2 【期末必考手算模板】Batch Actor–Critic 单步 TD 目标、优势与梯度更新（Block 3 Tutorial P25–P31）</h3>
+        <p>在 Actor–Critic 架构中，<strong>Actor（演员 \(\pi_\theta(\mathbf{a}\mid\mathbf{s})\)）</strong>负责输出动作分布并采样执行动作；<strong>Critic（评论家 \(V_\phi(\mathbf{s})\)）</strong>负责估计当前策略下的期望折扣回报，用低方差的<strong>单步时间差分误差（One-Step TD Error \(\delta_i\)）</strong>近似优势函数 \(\hat{A}_i\) 来指导 Actor 更新。给定用当前策略采集的一批 \(B\) 条状态转移样本 \(\bigl\{(\mathbf{s}_i, \mathbf{a}_i, r_i, \mathbf{s}_i')\bigr\}_{i=1}^B\)、折扣因子 \(\gamma\) 与更新前的评论家 \(V_\phi\)，<strong>标准四步计算公式必须一字不差背熟</strong>：</p>
+        <ol>
+          <li><strong>Step 1 计算每条样本的 Critic TD 目标 \(y_i\)</strong>（注意：必须在更新 Critic 参数之前先读出 \(V_\phi(\mathbf{s}_i)\) 和 \(V_\phi(\mathbf{s}_i')\)！若 \(\mathbf{s}_i'\) 是真正的终止状态 terminal state，后续延续价值为 0，即 \(y_i = r_i\)）：
+            <div class="formula">\[
+            y_i = \begin{cases}
+            r_i + \gamma\,V_\phi(\mathbf{s}_i'), &amp; \text{若 } \mathbf{s}_i' \text{ 非终止（non-terminal）} \\[4pt]
+            r_i, &amp; \text{若 } \mathbf{s}_i' \text{ 为终止状态（terminal）}
+            \end{cases}
+            \]</div>
+          </li>
+          <li><strong>Step 2 计算单步优势估计（TD 误差）\(\hat{A}_i\)</strong>（用刚观测到的 \(y_i \approx Q^\pi(\mathbf{s}_i,\mathbf{a}_i)\) 减去当前状态预期价值 \(V_\phi(\mathbf{s}_i)\)）：
+            <div class="formula">\[
+            \hat{A}_i = \delta_i = y_i - V_\phi(\mathbf{s}_i) = r_i + \gamma\,V_\phi(\mathbf{s}_i') - V_\phi(\mathbf{s}_i)
+            \]</div>
+          </li>
+          <li><strong>Step 3 拟合更新 Critic 参数 \(\phi\)</strong>：最小化预测值与固定目标 \(y_i\) 之间的批次均方误差：
+            <div class="formula">\[
+            \mathcal{L}_{\text{critic}}(\phi) = \frac{1}{B}\sum_{i=1}^{B} \bigl(V_\phi(\mathbf{s}_i) - y_i\bigr)^2
+            \]</div>
+          </li>
+          <li><strong>Step 4 梯度上升更新 Actor 参数 \(\theta\)</strong>（用优势 \(\hat{A}_i\) 加权动作对数概率梯度，学习率 \(\alpha \gt 0\)）：
+            <div class="formula">\[
+            \mathbf{g} = \frac{1}{B}\sum_{i=1}^{B} \nabla_\theta \log \pi_\theta(\mathbf{a}_i \mid \mathbf{s}_i)\,\hat{A}_i, \qquad \theta \leftarrow \theta + \alpha\,\mathbf{g}
+            \]</div>
+            随后用更新后的新策略 \(\pi_\theta\) 重新采样下一批数据（因为该算法是 On-Policy 的！）。
+          </li>
+        </ol>
+
+        <h2>5. 四大强化学习算法家族、样本效率光谱与收敛稳定性对比（Taxonomy &amp; Trade-offs）</h2>
+        <h3>5.1 四大 RL 算法家族全景对照表（P41–P47, P50–P54）</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>算法家族</th>
+              <th>三段式核心机制</th>
+              <th>代表算法</th>
+              <th>优化本质、收敛性与优缺点</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. 直接策略梯度</strong><br/>（Policy Gradients，P45）</td>
+              <td>采样轨迹回报 → 直接对真目标 \(J(\theta)\) 求导梯度上升改进 \(\pi_\theta\)（无显式价值模型）。</td>
+              <td>REINFORCE、Natural PG、TRPO、PPO（配合基线/优势）</td>
+              <td>• <strong>唯一真正对期望回报目标做梯度上升（升降）的家族！</strong>收敛最可靠，天然适配高维连续控制（如双足行走 P54）；<br/>• <strong>On-policy 样本效率最低</strong>，蒙特卡洛回报方差大。</td>
+            </tr>
+            <tr>
+              <td><strong>2. 纯价值函数法</strong><br/>（Value-Based，P44）</td>
+              <td>不维护显式策略网络；拟合最优 \(Q_\phi^*(\mathbf{s},\mathbf{a})\)，执行 \(\mathbf{a}=\arg\max_{\mathbf{a}'} Q_\phi(\mathbf{s},\mathbf{a}')\)。</td>
+              <td>Q-Learning、DQN（Atari 像素打游戏 P53）、Fitted Value Iteration</td>
+              <td>• <strong>Off-policy 可复用历史经验回放池（Replay Buffer）</strong>，样本效率显著高于纯 PG；<br/>• 本质是不动点迭代最小化 <strong>Bellman Error</strong>（并非直接优化期望回报！），非线性深度网络下<strong>理论上有可能不收敛甚至发散（P51）</strong>；连续动作求 \(\arg\max\) 困难。</td>
+            </tr>
+            <tr>
+              <td><strong>3. 演员-评论家</strong><br/>（Actor–Critic，P46）</td>
+              <td>Critic 拟合当前策略的 \(V_\phi^\pi\) 或 \(Q_\phi^\pi\) 降低方差；Actor 用 Critic 算出的优势更新 \(\pi_\theta\)。</td>
+              <td>A2C / A3C、GAE + PPO/TRPO、<strong>SAC（Soft Actor-Critic）</strong></td>
+              <td>• 兼具策略梯度处理连续动作的能力与价值函数的低方差/高效率；<br/>• 现代机器人连续控制主力（On-policy 代表 PPO，Off-policy 高样本效率代表 SAC）。</td>
+            </tr>
+            <tr>
+              <td><strong>4. 基于模型的强化学习</strong><br/>（Model-Based RL，P42–P43）</td>
+              <td>先从交互数据拟合<strong>环境状态转移模型 \(\hat{p}(\mathbf{s}'\mid\mathbf{s},\mathbf{a})\)</strong>，再用于：① 在线轨迹优化/MCTS 规划；② 穿过模型反传策略梯度；③ 生成虚拟经验喂给无模型学习器（Dyna）。</td>
+              <td>Dyna、MBPO、MuZero、MPC 轨迹优化</td>
+              <td>• <strong>样本效率最高（需要真实物理交互次数最少）！</strong>且动力学模型监督拟合本身总能稳定收敛；<br/>• <strong>致命隐患（Objective Mismatch，P51）</strong>：模型最小化的是状态预测误差而非期望奖励——<strong>预测误差更小的模型不保证一定导出更高回报的策略</strong>（策略极易钻近似模型的漏洞！）。</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>5.2 On-Policy vs. Off-Policy 样本效率排序与“挂钟时间悖论”（P48–P49 必考思辨！）</h3>
+        <p><strong>样本效率（Sample Efficiency）</strong>定义为“学出一个好策略需要采集多少条环境交互样本”。决定样本效率第一关键的问题是：<strong>该算法是不是 Off-Policy（离策略）的？（P48）</strong></p>
+        <ul>
+          <li><strong>On-Policy（同策略）</strong>：每次哪怕只把策略参数 \(\theta\) 走<strong>一步梯度更新</strong>，旧策略采来的历史样本就作废了，必须用新策略重新去环境里采样！</li>
+          <li><strong>Off-Policy（离策略）</strong>：能够反复利用旧策略、随机探索甚至人类示范留下的历史经验（Replay Buffer）来不断改进当前新策略，无需每步重采新数据。</li>
+        </ul>
+        <p><strong>从最费样本（左）到最省样本（右）的经典光谱排序（P49 必背顺序）</strong>：</p>
+        <div class="formula">\[
+        \underbrace{\text{Evolutionary / Gradient-Free}}_{\text{最费样本（Least efficient）}}
+        \;\longrightarrow\;
+        \underbrace{\text{On-Policy Policy Gradients}}_{\text{REINFORCE / TRPO / PPO}}
+        \;\longrightarrow\;
+        \underbrace{\text{Actor–Critic Style}}_{\text{A3C / Off-policy AC (SAC)}}
+        \;\longrightarrow\;
+        \underbrace{\text{Off-Policy Q-Learning}}_{\text{DQN / Fitted Q}}
+        \;\longrightarrow\;
+        \underbrace{\text{Model-Based Deep RL}}_{\text{最省样本（Most efficient）}}
+        \]</div>
+        <p><strong>P49 灵魂追问：既然 On-Policy 策略梯度这么费样本，为什么我们在机器人研究里还经常首选 PPO 等低样本效率算法？</strong><br/>
+        答案只有一句金句：<strong>真实训练耗时（Wall-clock time）\(\neq\) 样本效率（Sample efficiency）！</strong>如果你有一个超高速并行物理仿真器（如 GPU 上一秒钟能跑上万步 MuJoCo / Isaac 仿真），采样几乎不花钱，此时每步计算极轻量且收敛超级稳定的 On-Policy PPO 反而能在<strong>最短的现实等待时间（wall-clock time）</strong>内训出双足行走控制器；反之，如果必须在<strong>\(1\times\) 实时的真实机械臂硬件</strong>上直接学习，采样贵如黄金，就必须优先选用 Off-Policy（如 SAC / 离线 RL）或 Model-Based RL！</p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L15 P41 &amp; P46</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec15/p46.jpg" alt="L15 Actor-critic diagram" loading="lazy"/></div>
+            <div class="slide-note">Actor–Critic 三段闭环：采样轨迹 → 拟合 \(V^\pi/Q^\pi\) 评估当前策略 → 用优势梯度改进 \(\pi_\theta\)。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L15 P49</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec15/p49.jpg" alt="L15 Sample efficiency spectrum" loading="lazy"/></div>
+            <div class="slide-note">必背光谱图！从进化算法、On-Policy PG、Actor-Critic、Off-Policy Q-Learning 到 Model-Based RL 的样本效率递增序，以及 Wall-clock time 权衡。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L15 P51</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec15/p51.jpg" alt="L15 Stability and convergence comparison" loading="lazy"/></div>
+            <div class="slide-note">三大路线收敛本质：Value Fitting 最小化 Bellman 误差（非线性下未必收敛）；Model-Based 最小化预测误差（好模型未必好策略）；唯有 Policy Gradient 真正在真实回报目标上做梯度升降！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L15 P52</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec15/p52.jpg" alt="L15 Examples of specific RL algorithms" loading="lazy"/></div>
+            <div class="slide-note">四大门派代表算法归类速查：DQN/TD · REINFORCE/NPG/PPO · A3C/SAC · Dyna/MBPO/MuZero。</div>
+          </div>
+        </div>
+
+        <h2>6. 本讲必考手算与概念真题演练（点击展开分步解答）</h2>
+        <div class="quiz-wrap">
+          <details class="quiz-item">
+            <summary>Q1 [Block 3 Tutorial P30–P31 · 必会数值手算题！] 在 Batch Actor–Critic 算法中，折扣因子 \(\gamma = 0.9\)，采集到两条非终止转移样本：样本 1 为 \(r_1 = 1,\; V_\phi(s_1) = 4,\; V_\phi(s_1') = 5\)；样本 2 为 \(r_2 = 0,\; V_\phi(s_2) = 6,\; V_\phi(s_2') = 5\)。(a) 分别计算两条样本的 Critic 目标 \(y_i\) 与单步优势 \(\hat{A}_i\)；(b) 说明这两条样本分别会把各自采样动作 \(a_1, a_2\) 的策略概率往哪个方向推；(c) 若样本 2 的下一状态 \(s_2'\) 恰好是回合终止状态（terminal state），\(y_2\) 和 \(\hat{A}_2\) 变为多少？</summary>
+            <div class="quiz-ans">
+              <p><strong>(a) 非终止状态下代入 \(y_i = r_i + \gamma V_\phi(s_i')\) 与 \(\hat{A}_i = y_i - V_\phi(s_i)\)</strong>：</p>
+              <div class="formula">\[
+              \begin{aligned}
+              \text{样本 1：}\quad y_1 &amp;= 1 + 0.9 \times 5 = \mathbf{5.5}, \qquad &amp;\hat{A}_1 &amp;= 5.5 - 4 = \mathbf{+1.5} \\
+              \text{样本 2：}\quad y_2 &amp;= 0 + 0.9 \times 5 = \mathbf{4.5}, \qquad &amp;\hat{A}_2 &amp;= 4.5 - 6 = \mathbf{-1.5}
+              \end{aligned}
+              \]</div>
+              <p><strong>(b) 对 Actor 更新方向的影响</strong>：Actor 梯度为 \(\mathbf{g} = \frac{1}{2}\bigl(+1.5\,\nabla_\theta\log\pi_\theta(a_1\mid s_1) - 1.5\,\nabla_\theta\log\pi_\theta(a_2\mid s_2)\bigr)\)。因为 \(\hat{A}_1 = +1.5 \gt 0\)（优于状态 \(s_1\) 的平均预期），梯度上升会<strong>增大 \(\pi_\theta(a_1\mid s_1)\) 的概率</strong>；因为 \(\hat{A}_2 = -1.5 \lt 0\)（低于状态 \(s_2\) 的平均预期），更新会<strong>减小 \(\pi_\theta(a_2\mid s_2)\) 的概率</strong>。<br/>
+              <strong>(c) 若 \(s_2'\) 为真终止状态</strong>：终止后无后续回报（延续价值为 0），故 \(y_2 = r_2 = \mathbf{0}\)，此时单步优势变为 \(\hat{A}_2 = 0 - 6 = \mathbf{-6.0}\)。</p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Q2 [概念辨析] 区分 On-Policy 与 Off-Policy 强化学习算法，将 Policy Gradients (REINFORCE/PPO)、Off-Policy Q-Learning (DQN) 与 Model-Based RL 按样本效率从低到高排序，并解释为什么在拥有高速物理仿真器时人们依然偏爱样本效率较低的 On-Policy 算法。</summary>
+            <div class="quiz-ans">
+              <p><strong>① 定义区分</strong>：<strong>On-policy</strong> 算法每次更新策略参数后，必须丢弃旧样本并用最新策略重新交互采样；<strong>Off-policy</strong> 算法无需重新从当前策略采样，可直接复用历史策略存入经验池的旧数据来改进当前策略。<br/>
+              <strong>② 样本效率从低到高排序</strong>：<code>On-Policy Policy Gradients</code> \(\lt\) <code>Off-Policy Q-Learning</code> \(\lt\) <code>Model-Based RL</code>。<br/>
+              <strong>③ 为何高速仿真下偏爱 On-Policy</strong>：因为<strong>样本效率不等于真实挂钟耗时（Wall-clock time）</strong>！在可加速上万倍的并行仿真器中生成新样本极其廉价，而 On-Policy 策略梯度直接对真实期望回报目标做梯度上升，每步更新计算极快且没有非线性 Q 拟合发散或动力学模型误差被钻空子（model exploitation）的隐患，往往在更短的现实时间内稳定收敛。</p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Q3 [综合设计] 列举强化学习与标准监督学习的四个根本不同点，并说明为什么直接用模仿学习（L14）预训练 + 强化学习（L15）微调在现代机器人学中如此流行？</summary>
+            <div class="quiz-ans">
+              <p><strong>① 四大不同点</strong>：1) <strong>随机性（Stochasticity）</strong>：状态转移与奖励均可能随机；2) <strong>信用分配（Credit assignment / Delayed consequences）</strong>：奖励往往滞后多步，不直接取决于当前动作；3) <strong>环境不可微（Non-differentiable world）</strong>：无法把梯度反向传播穿过物理世界求 \(\partial r_t/\partial a_t\)；4) <strong>非平稳性（Non-stationarity）</strong>：智能体经历的数据分布随自身策略改变而动态漂移。<br/>
+              <strong>② IL 预训练 + RL 微调的互补优势</strong>：从零随机探索跑 RL 在真机上太慢且危险（探索难题与 \(1\times\) 实时瓶颈），而纯模仿学习受限于专家水平上限且在分布外易发生复合误差崩溃；先用少量人类示教通过 BC 初始化一个安全合理的策略（解决冷启动探索），再用 RL 在真实奖励反馈下闭环试错精修，既大幅节省真机样本并保障安全，又能学会分布外纠偏甚至超越人类示范性能！</p>
+            </div>
+          </details>
+        </div>
+
+        <div class="source-list">
+          <div class="source-list-title">SLIDE MAP / 本讲已收录原页（14 页）</div>
+          <div class="source-item">P02, P05, P07–08, P13–16 (LfD vs RL vs Hybrid, 4 RL Concepts &amp; 4 Differences from Supervised Learning) · P21–22, P24, P26 (MDP, Augmented Markov Chain, POMDP, Trajectory Distribution \(p_\theta(\tau)\) &amp; RL Objective) · P31, P34, P37–38 (3-Part RL Anatomy, \(1\times\) Real-Time Bottleneck, \(Q^\pi/V^\pi/A^\pi\) Definitions &amp; Policy Improvement Ideas) · P41, P43–46, P49, P51–52 (4 RL Algorithm Families, Sample Efficiency Spectrum, Convergence vs Wall-Clock Trade-offs &amp; Algorithm Map)</div>
+        </div>
+      </article>
+      <div class="chapter-actions">
+        <button class="mark-read">✓ 标记本讲已读</button>
+        <div>
+          <button class="prev-btn">← 上一讲</button>
+          <button class="next-btn">下一讲 →</button>
+        </div>
+      </div>
+    </section>
+
     <!-- LECTURES_CONTENT_END -->
   </main>
 
@@ -5783,7 +6459,9 @@ const chapters = [
   { id: "lec10", heading: "Lecture 10｜路径规划与导航算法：Dijkstra、Bellman-Ford、A*、RRT 与 RRT*", short: "L10 路径规划 A*/RRT*" },
   { id: "lec11", heading: "Lecture 11｜同步定位与建图（SLAM）：占据栅格、EKF-SLAM 与位姿图优化", short: "L11 SLAM 建图与图优化" },
   { id: "lec12", heading: "Lecture 12｜Module 3 综合习题、Webots 轮速-陀螺仪融合实验与动力学欧拉积分", short: "L12 习题·陀螺融合·欧拉动力学" },
-  { id: "lec13", heading: "Lecture 13｜机器人深度学习计算机视觉：3D 表征、检测分割、6D 位姿、可供性与视觉伺服", short: "L13 深度学习视觉与视觉伺服" }
+  { id: "lec13", heading: "Lecture 13｜机器人深度学习计算机视觉：3D 表征、检测分割、6D 位姿、可供性与视觉伺服", short: "L13 深度学习视觉与视觉伺服" },
+  { id: "lec14", heading: "Lecture 14｜机器人模仿学习（Imitation Learning）：行为克隆、复合误差、DAgger 与逆强化学习", short: "L14 模仿学习 BC/DAgger/IRL" },
+  { id: "lec15", heading: "Lecture 15｜机器人强化学习（Reinforcement Learning）：MDP、价值函数、Actor-Critic 与样本效率", short: "L15 强化学习 MDP/Actor-Critic" }
   // LECTURES_DATA_END
 ];
 
