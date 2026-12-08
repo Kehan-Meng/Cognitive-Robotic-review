@@ -472,10 +472,20 @@
         <span class="nav-label">概率状态估计：KF / EKF / 粒子滤波</span>
         <span class="nav-check" aria-hidden="true">✓</span>
       </button>
+      <button class="chapter-link" data-chapter="lec10" title="Lecture 10｜路径规划与导航算法：Dijkstra、Bellman-Ford、A*、RRT 与 RRT*">
+        <span class="nav-num">L10</span>
+        <span class="nav-label">路径规划：Dijkstra / A* / RRT*</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
+      <button class="chapter-link" data-chapter="lec11" title="Lecture 11｜同步定位与建图（SLAM）：占据栅格、EKF-SLAM 与位姿图优化">
+        <span class="nav-num">L11</span>
+        <span class="nav-label">SLAM：占据栅格、EKF 与图优化</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
       <!-- LECTURES_NAV_END -->
     </nav>
     <div class="side-bottom">
-      <div class="badge">动态更新中 · 已收录 9 / 20 讲</div>
+      <div class="badge">动态更新中 · 已收录 11 / 20 讲</div>
       <div>课程考核：Exam 75% · Coursework 25%</div>
       <div style="margin-top:6px">提示：点击任意 <b>PPT 原页</b> 可全屏放大；<code>←</code> / <code>→</code> 切换讲次；<code>Esc</code> 退出放大。</div>
     </div>
@@ -501,8 +511,8 @@
       <h1>从物理具身到认知智能<br/>Cognitive Robotic Systems 精讲</h1>
       <p>将每讲最关键的 <strong>PPT 原页截图</strong> 与 <strong>深度中文拆解、矢量流程图、数学公式和英文考点</strong> 融为一体。在 VS Code 工作区中持续动态更新，一路覆盖 L01 → L20。</p>
       <div class="metrics">
-        <div class="metric"><strong>L01 – L09</strong><span>当前已收录</span></div>
-        <div class="metric"><strong>172 Slides</strong><span>精选 PPT 原页嵌入</span></div>
+        <div class="metric"><strong>L01 – L11</strong><span>当前已收录</span></div>
+        <div class="metric"><strong>207 Slides</strong><span>精选 PPT 原页嵌入</span></div>
         <div class="metric"><strong>75% Exam</strong><span>标出英文与理科考点</span></div>
         <div class="metric"><strong>LaTeX + Code</strong><span>公式推导与手算全覆盖</span></div>
       </div>
@@ -4115,6 +4125,694 @@ end</code></pre>
       </div>
     </section>
 
+    <!-- ========================================================= -->
+    <!-- LECTURE 10                                                -->
+    <!-- ========================================================= -->
+    <section class="chapter-panel" data-id="lec10" id="chapter-lec10" aria-label="Lecture 10｜路径规划与导航算法：Dijkstra、Bellman-Ford、A*、RRT 与 RRT*">
+      <div class="chapter-topline">
+        <span class="chapter-index">LECTURE 10 · MODULE 3 · MOTION PLANNING</span>
+        <span class="paper-section">Lecture_10_Navigation_Algorithms.pdf · 35 Pages · 精讲主线 + 16 页原图辅助</span>
+      </div>
+      <article class="paper">
+        <h1>Lecture 10｜路径规划与导航算法：Dijkstra、Bellman-Ford、A*、RRT 与 RRT*</h1>
+        <blockquote>
+          <p><strong>全讲核心主线</strong>：知道自己在哪（L8–L9 状态估计）之后，下一步就是回答<strong>“怎么安全、低代价地走到目标？”</strong>。本讲把运动规划清晰分为两大流派：① <strong>基于图搜索的规划（Graph-Based：Dijkstra、Bellman-Ford、A*）</strong>——在低维离散栅格上寻找理论最优解；② <strong>基于随机采样的规划（Sampling-Based：RRT、RRT*）</strong>——打破高维构型空间的“维数灾难”，在连续空间快速生长搜索树。期末常考<strong>图搜索节点扩展顺序手推、A* 启发函数可采纳性/一致性、RRT 单步扩展手算与四大算法完备性/最优性对比表</strong>！</p>
+        </blockquote>
+
+        <h2>1. 导航闭环、构型空间（C-Space）与障碍物膨胀</h2>
+        <ul>
+          <li><strong>导航四角色与 Path vs Trajectory 严格区分（P02, P07）</strong>：完整自主导航 = <code>1. Localise（定位）→ 2. Plan（规划）→ 3. Follow/Control（跟踪控制）→ 4. Replan（动态重规划）</code>。务必分清两个高频名词：<strong>Path（路径）</strong>只描述纯空间几何路线（<em>where to move</em>）；<strong>Trajectory（轨迹）</strong>则在路径之上还规定了随时间的运动规律（速度/加速度/时间戳，<em>how motion progresses with time</em>）。</li>
+          <li><strong>构型空间（Configuration Space, C-space）与维数灾难（P09）</strong>：机器人的一个完整放置状态称为一个构型 \(\mathbf{q}\)（平面底盘为 \((x,y,\theta)\)，六轴臂为 \((q_1,\dots,q_6)\)），所有与障碍物碰撞的构型组成禁区 \(\mathcal{C}_{\text{obs}}\)。如果每个维度均匀切 \(100\) 格：二维只需 \(100^2 = 10^4\) 格，而六轴机械臂直接爆炸到 \(100^6 = \mathbf{10^{12}}\) 格（均匀网格彻底瘫痪）！</li>
+          <li><strong>障碍物膨胀（Obstacle Inflation · P09）</strong>：对于半径为 \(r_{\text{rob}}\) 的圆形平面机器人，把地图上所有障碍物向外膨胀 <strong>\(r_{\text{rob}} + \text{安全裕度（clearance margin）}\)</strong>（同时把工作空间边界向内收缩），机器人本身就可以简化成<strong>一个质点</strong>来规划！（注意：① 安全裕度必须综合覆盖定位误差、建图误差与控制跟踪误差；② 非圆形机器人的碰撞体积随朝向角 \(\theta\) 变化，不能只做简单的各向同性二维圆膨胀。）</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L08→L10 P02</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec10/p02.jpg" alt="From state estimation to navigation" loading="lazy"/>
+            </div>
+            <div class="slide-note">导航四步流水线：Localise → Plan → Follow → Replan。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L10 P07</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec10/p07.jpg" alt="Localisation planning navigation roles" loading="lazy"/>
+            </div>
+            <div class="slide-note">定位、规划、控制与导航的分工，以及 Path vs Trajectory 定义。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L10 P09</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec10/p09.jpg" alt="Configuration space and obstacle inflation" loading="lazy"/>
+            </div>
+            <div class="slide-note">维数灾难（\(100^6 = 10^{12}\)）与圆形机器人的障碍物半径膨胀等效法。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L10 P11</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec10/p11.jpg" alt="Grid maps as graphs 4 and 8 connected" loading="lazy"/>
+            </div>
+            <div class="slide-note">4-邻接（步长 1）vs 8-邻接（对角步长 \(\sqrt{2}\)，严禁斜切障碍物墙角！）。</div>
+          </div>
+        </div>
+
+        <h2>2. ★ 基于图搜索的规划：Dijkstra、Bellman-Ford 与 A*（必会手推！）</h2>
+        <h3>2.1 栅格建图与代价地图（Costmaps · P11, P16）</h3>
+        <p>把自由栅格看作图节点（Nodes）、合法相邻移动看作有向边（Edges）：4-邻接上下左右代价基数为 \(\ell = 1\)；8-邻接斜向对角移动基数为 \(\ell = \sqrt{2} \approx 1.414\)（必须拒绝斜穿障碍物拐角的对角边！）。引入地形/安全软代价乘子 \(w(v) \ge 1\)（如碎石路 \(w=5\)、贴墙低净空惩罚），边代价为 \(c(u,v) = \ell(u,v)\,w(v) \ge 0\)。<strong>铁律：真实物理硬障碍物必须直接禁止通行，绝不能只给一个很大的有限代价（否则没路可走时机器人会直接撞墙穿过去）！</strong></p>
+
+        <h3>2.2 Dijkstra 算法 vs Bellman-Ford 算法（高频小题与手推考点）</h3>
+        <ul>
+          <li><strong>Dijkstra（1959 · P12–P13）</strong>：维护起点到各点的当前已知最小代价 \(g[u]\)，每次从优先队列弹出 <strong>\(g[u]\) 最小</strong>的未结算节点向外松弛（Relax）：若 \(g[u] + c(u,v) \lt g[v]\)，则更新 \(g[v]\) 与父指针 <code>parent[v]=u</code>。
+            <ul>
+              <li><strong>硬性前提</strong>：<strong>所有边权必须非负（\(c(u,v) \ge 0\)）</strong>！在此前提下，节点按 \(g\) 值非递减水波纹式永久结算，二叉堆实现时间复杂度 \(O((V+E)\log V)\)。</li>
+              <li><strong>考场大坑</strong>：<strong>必须在目标节点作为队列最小元素被弹出（popped / settled）时才能停止</strong>，绝不能在邻居遍历第一次“看见（discovered）”目标时就提前结束（因为后面可能还有一条总代价更短的绕行路线）！</li>
+            </ul>
+          </li>
+          <li><strong>★ 补充笔试考点——Bellman-Ford 算法（处理负权边！）</strong>：如果图中<strong>存在负权边（negative edge weights）</strong>，Dijkstra 的贪心前提崩溃会算错！此时必须改用 <strong>Bellman-Ford 算法</strong>：对全图所有 \(E\) 条边重复做 \(V - 1\) 轮松弛（复杂度 \(O(V E)\)），不仅能精确处理负权边，还能在第 \(V\) 轮检测图中是否存在负权环！</li>
+        </ul>
+
+        <h3>2.3 ★ A* 搜索算法（1968）：启发式加速与两大黄金性质（P14–P15）</h3>
+        <p>Dijkstra 像没头苍蝇一样往四面八方均匀扩散（P15 中把 \(5\times 5\) 全部 25 格都弹出了）；A* 加上了对剩余代价的乐观估计——<strong>启发函数 \(h(n)\)</strong>，按评估函数 \(f(n)\) 最小优先弹出：</p>
+        <div class="formula">\[\boxed{f(n) = \underbrace{g(n)}_{\text{起点到 }n\text{ 的已知最优代价}} + \underbrace{h(n)}_{\text{从 }n\text{ 到终点的乐观估计代价}}} \qquad (\text{当 }h(n)\equiv 0\text{ 时，A* 完全退化为 Dijkstra！})\]</div>
+        <ul>
+          <li><strong>网格与启发函数精准配对（背熟！）</strong>：
+            <ol>
+              <li><strong>4-邻接单位代价网格</strong> \(\implies\) <strong>曼哈顿距离（Manhattan）</strong>：\(h(n) = |x_g - x| + |y_g - y|\)</li>
+              <li><strong>8-邻接（直走 1，斜走 \(\sqrt{2}\)）</strong> \(\implies\) <strong>八方向距离（Octile）</strong>：\(h(n) = (\Delta x + \Delta y) + (\sqrt{2} - 2)\min(\Delta x, \Delta y)\)，或更保守的<strong>欧氏距离（Euclidean）</strong> \(\sqrt{\Delta x^2 + \Delta y^2}\)（若在 8-邻接图上误用曼哈顿距离，斜走一步真实代价 \(1.414\) 但曼哈顿猜 \(2\)，<strong>高估了真实代价，会破坏最优性！</strong>）。</li>
+            </ol>
+          </li>
+          <li><strong>两大理论保证条件（必考简答 · P14 &amp; P32 Q2）</strong>：
+            <ul>
+              <li><strong>Admissible（可采纳性）</strong>：对所有节点满足 \(0 \le h(n) \le h^*(n)\)（<strong>绝不高估</strong>到终点的真实最短剩余代价 \(h^*(n)\)）。若 \(h\) 高估了剩余代价，A* <strong>将失去找到最优路径的保证</strong>（可能返回次优解）！</li>
+              <li><strong>Consistent / Monotone（一致性 / 单调性）</strong>：满足三角不等式 \(h(u) \le c(u,v) + h(v)\) 且 \(h(\text{goal})=0\)。一致必定可采纳；满足一致性时，节点首次弹出即达最优，<strong>无需重新打开（reopen）已关闭节点</strong>！</li>
+            </ul>
+          </li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L10 P12</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec10/p12.jpg" alt="Dijkstra algorithm and properties" loading="lazy"/>
+            </div>
+            <div class="slide-note">Dijkstra 伪代码、\(O((V+E)\log V)\) 复杂度与“弹出终点才停止”铁律。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L10 P13</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec10/p13.jpg" alt="Dijkstra on 5x5 weighted grid" loading="lazy"/>
+            </div>
+            <div class="slide-note">\(5\times 5\) 加权网格算例：中间两格碎石路代价 5，最优路径自动绕开碎石，总代价 8。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L10 P14</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec10/p14.jpg" alt="A* search evaluation function and heuristics" loading="lazy"/>
+            </div>
+            <div class="slide-note">A* 评估公式 \(f = g + h\) 以及 Manhattan / Euclidean / Octile 三大距离公式。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L10 P15</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec10/p15.jpg" alt="Dijkstra vs A* comparison 25 vs 23" loading="lazy"/>
+            </div>
+            <div class="slide-note">同图正面对决：A* 凭借 \(f \gt 8\) 直接剪枝掉两格碎石路，从未将其弹出扩展！</div>
+          </div>
+        </div>
+
+        <h2>3. ★ 基于采样的规划：RRT 与 RRT*（连续高维空间利器 · Part 3）</h2>
+        <h3>3.1 RRT（快速扩展随机树 · LaValle 1998 · P20–P22）</h3>
+        <p>不在高维空间铺满网格，而是从起点 \(q_{\text{start}}\) 种下一棵树 \(T=(V,E)\)，每步迭代做 4 件事：</p>
+        <ol>
+          <li><strong>Sample（带目标偏置采样）</strong>：随机采一个构型 \(q_{\text{rand}}\)（以小概率 \(p_{\text{goal}}\approx 5\%\sim 10\%\) 直接取 \(q_{\text{goal}}\) 作为<strong>目标偏置 Goal Bias</strong>；注意 P21：若偏置设成 \(80\%\)，遇到中间一堵墙就会疯狂撞墙浪费算力！）。</li>
+          <li><strong>Nearest（找最近树节点）</strong>：在现有树顶点集 \(V\) 中找距离 \(q_{\text{rand}}\) 最近的节点 \(q_{\text{near}} = \arg\min_{v\in V}\|v - q_{\text{rand}}\|\)（这天然带来 <strong>Voronoi Bias</strong>：处于大片空白未探索区边缘的节点拥有最大的 Voronoi 单元面积，最容易被抽中向外生长，故称“快速探索”！）。</li>
+          <li><strong>Steer（限步长延伸 · 必会手算公式！）</strong>：沿 \(q_{\text{near}} \to q_{\text{rand}}\) 方向最多前进最大步长 \(\eta\)，得到候选新节点 \(q_{\text{new}}\)：
+            <div class="formula">\[\boxed{
+            \mathbf{d} = q_{\text{rand}} - q_{\text{near}}, \qquad
+            q_{\text{new}} = \begin{cases}
+            q_{\text{rand}}, &amp; \|\mathbf{d}\| \le \eta \\[4pt]
+            q_{\text{near}} + \eta\,\dfrac{\mathbf{d}}{\|\mathbf{d}\|}, &amp; \|\mathbf{d}\| \gt \eta
+            \end{cases}
+            }\]</div>
+          </li>
+          <li><strong>Collision Check（整段运动连续碰撞检验 · P22）</strong>：不仅 \(q_{\text{new}}\) 点本身要无碰撞，<strong>从 \(q_{\text{near}}\) 到 \(q_{\text{new}}\) 的整条连线运动</strong>都必须做加密细分或连续几何碰撞检测（防止步长太大直接跳过薄墙！）。通过后将 \(q_{\text{new}}\) 挂在父节点 \(q_{\text{near}}\) 下入树；一旦进入目标区域即回溯父指针返回路径。</li>
+        </ol>
+        <p><em>标准 RRT 的软肋</em>：它只管尽快找到<strong>第一条可行路径</strong>，路径往往歪七扭八呈锯齿状，<strong>没有任何最优性保证</strong>（即使继续采样无穷多次也不会自动优化已有分支）！</p>
+
+        <h3>3.2 RRT*（渐近最优随机树 · Karaman &amp; Frazzoli 2011 · P23–P24）</h3>
+        <p>RRT* 在生成无碰撞 \(q_{\text{new}}\) 后，在半径随树节点数 \(n\) 缓慢收缩的邻域球 \(\boxed{r_n = \min\!\left(\eta,\;\; \gamma\left(\frac{\log n}{n}\right)^{1/d}\right)}\) 内找出所有邻居节点 \(V_{\text{near}}\)，多做了<strong>两步局部重构魔法</strong>（必考简答 P32 Q4！）：</p>
+        <ol>
+          <li><strong>Choose Best Parent（择优认父）</strong>：不直接认 \(q_{\text{near}}\) 当爸，而是在 \(V_{\text{near}}\) 中挑一个连线无碰撞且使<strong>起点累计总代价 \(g(v) + c(v, q_{\text{new}})\) 最小</strong>的节点 \(v^*\) 作为 \(q_{\text{new}}\) 的父节点！</li>
+          <li><strong>Rewire（重布线优化邻居）</strong>：反过来检查 \(V_{\text{near}}\) 里的其余邻居 \(w\)——如果<strong>改道经过 \(q_{\text{new}}\) 去 \(w\)</strong> 连线无碰撞且代价更低：
+            <div class="formula">\[g(q_{\text{new}}) + c(q_{\text{new}}, w) \lt g(w)\]</div>
+            就把 \(w\) 原来的父边剪断，把 \(w\) 的父亲改签为 \(q_{\text{new}}\)，并<strong>递归向下更新 \(w\) 所有子孙节点的累计代价 \(g\)</strong>！</li>
+        </ol>
+        <p>随着采样数 \(n \to \infty\)，树上的锯齿被不断拉直，RRT* 以概率 1 收敛到全局最优路径（<strong>渐近最优 Asymptotically Optimal</strong>）！</p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L10 P20</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec10/p20.jpg" alt="RRT algorithm and Voronoi bias" loading="lazy"/>
+            </div>
+            <div class="slide-note">标准 RRT 伪代码与 Voronoi 区域面积偏置快速探索原理。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L10 P21</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec10/p21.jpg" alt="Goal bias 0 10 80 percent" loading="lazy"/>
+            </div>
+            <div class="slide-note">目标偏置对比：10% 兼顾探索与收敛；80% 在障碍物后方死磕碰壁。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L10 P22</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec10/p22.jpg" alt="Collision checking subdivision" loading="lazy"/>
+            </div>
+            <div class="slide-note">边碰撞检测：采样步太稀会漏检薄墙！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L10 P23</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec10/p23.jpg" alt="RRT* parent selection and rewiring" loading="lazy"/>
+            </div>
+            <div class="slide-note">RRT* 两大核心操作（择优认父 + 重布线 Rewire）与收缩球半径公式 \(r_n\)。</div>
+          </div>
+        </div>
+
+        <h2>4. ★ 四大规划器理论保证总表与路径后处理（P26, P28）</h2>
+        <table>
+          <thead>
+            <tr><th>规划算法</th><th>完备性（Completeness）</th><th>最优性（Optimality）</th><th>关键前提与局限（考试必答细节）</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Dijkstra</strong></td>
+              <td>有限图上<strong>完备（Complete）</strong></td>
+              <td><strong>图上最优</strong>（Minimum-cost on graph）</td>
+              <td>边权必须非负（\(c \ge 0\)）；最优仅相对于所离散化的图分辨率与邻接方式而言。</td>
+            </tr>
+            <tr>
+              <td><strong>A*</strong></td>
+              <td>有限图上<strong>完备（Complete）</strong></td>
+              <td><strong>图上最优</strong></td>
+              <td>需 \(h\) 一致（Consistent），或 \(h\) 可采纳（Admissible）且允许重新打开节点。</td>
+            </tr>
+            <tr>
+              <td><strong>RRT</strong></td>
+              <td><strong>概率完备（Probabilistically complete）</strong></td>
+              <td><strong>无最优性保证</strong></td>
+              <td>当样本数 \(n\to\infty\) 找到可行解的概率趋于 1；但<strong>有限次运行失败不能证明无解</strong>！</td>
+            </tr>
+            <tr>
+              <td><strong>RRT*</strong></td>
+              <td><strong>概率完备</strong></td>
+              <td><strong>渐近最优（Asymptotically optimal）</strong></td>
+              <td>随 \(n\to\infty\) 最优代价值以概率 1 收敛到全局最优；但<strong>有限时间内不保证最优，也不能自证已达最优</strong>。</td>
+            </tr>
+          </tbody>
+        </table>
+        <p><strong>规划后的路径精炼（Path Refinement · P28 &amp; P32 Q5）</strong>：RRT 或网格出来的折线常做<strong>捷径裁剪（Shortcutting）</strong>、<strong>曲率平滑（Smoothing）</strong>与<strong>时间参数化（Time parameterisation，赋速度/加速度变成 Trajectory）</strong>。<strong>必考防坑</strong>：平滑或拉直弯角可能会把原本安全的路径拉进障碍物边缘或违反最小转弯半径，因此<strong>平滑后执行前必须重新做完整的碰撞检测、净空检查与运动学/动力学可行性校验</strong>！</p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L10 P24</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec10/p24.jpg" alt="RRT vs RRT* cost curve and stopping rules" loading="lazy"/>
+            </div>
+            <div class="slide-note">RRT（首解即停）vs RRT*（随采样持续单调下降逼近最优）代价曲线。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L10 P26</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec10/p26.jpg" alt="Planner guarantees table" loading="lazy"/>
+            </div>
+            <div class="slide-note">必背四大规划器完备性与最优性条件对比表。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L10 P16</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec10/p16.jpg" alt="Costmaps and traversability" loading="lazy"/>
+            </div>
+            <div class="slide-note">代价地图四层编码：硬阻断、软偏好、半径膨胀与未知区域策略。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L10 P28</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec10/p28.jpg" alt="Path refinement and execution" loading="lazy"/>
+            </div>
+            <div class="slide-note">路径剪枝、平滑与时间参数化：修改几何后必须重新验碰撞与曲率约束！</div>
+          </div>
+        </div>
+
+        <h2>5. Lecture 12 配套 Tutorial 手算例题精解（点击展开分步推导）</h2>
+        <div class="quiz-wrap">
+          <details class="quiz-item">
+            <summary>Ex 5 [L12 Tutorial P09] \(4\times 4\) 四邻接单位代价网格，起点 \((0,0)\)、终点 \((3,3)\)，墙壁在 \((1,1)\) 和 \((2,1)\)。用曼哈顿启发 A* 搜索：求最优路径代价，并对比“同 \(f\) 取更小 \(g\)”与“同 \(f\) 取更大 \(g\)”以及 Dijkstra 弹出的节点总数差异。</summary>
+            <div class="quiz-ans">
+              <p><strong>1. 最优路径代价</strong>：因为终点在 \((3,3)\) 且向右再向上（如 \((0,0)\to(0,1)\to(0,2)\to(0,3)\to(1,3)\to(2,3)\to(3,3)\) 或走底边）完全无需绕远路即可避开 \((1,1),(2,1)\)，最短步数就等于曼哈顿距离 \(\mathbf{g^* = 6}\)！<br/>
+              <strong>2. 节点弹出计数对比</strong>（全图共 \(16 - 2 = 14\) 个自由格子）：<br/>
+              • <strong>Dijkstra</strong>：按 \(g=0,1,2,3,4,5,6\) 逐层扩展，因为终点 \((3,3)\) 的 \(g=6\) 是全图最大层之一，会把几乎全部 <strong>14 个自由格</strong>都弹出；<br/>
+              • <strong>A*（同 \(f\) 优先取小 \(g\)）</strong>：所有通向终点的单调最短路径上的格子满足 \(f(x,y) = g + h = (x+y) + (6-x-y) = 6\)！共有 12 个自由格的 \(f=6\)（只有左下角死胡同附近的绕路格 \(f=8\) 被剪掉），优先取小 \(g\) 会把所有 \(f=6\) 且 \(g\lt 6\) 的分支全扫一遍，共弹出 <strong>12 个格子</strong>（含起点终点）；<br/>
+              • <strong>A*（同 \(f\) 优先取大 \(g\)，即离终点更近优先！）</strong>：一路沿着 \(f=6\) 深度直奔终点，一条线走通 7 格（\(g=0,1,2,3,4,5,6\)）直接弹出终点结束，仅弹出 <strong>7 个格子</strong>！<em>（工程启示：A* 遇到平局 \(f\) 时优先选<strong>更大 \(g\) / 更小 \(h\)</strong> 能显著减少平局扩展！）</em></p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Ex 6 [L12 Tutorial P10 · 必会手算！] RRT 单步手推：现有树顶点 \(V = \{(0,0),\; (1, 0.5),\; (1.5, 1.2)\}\)，采样点 \(q_{\text{rand}} = (3, 2)\)，最大步长 \(\eta = 0.5\)。求最近节点 \(q_{\text{near}}\)、新节点 \(q_{\text{new}}\) 及入树前必做的检查。</summary>
+            <div class="quiz-ans">
+              <p><strong>Step 1 计算各顶点到 \(q_{\text{rand}}=(3,2)\) 的欧氏距离</strong>：</p>
+              <ul>
+                <li>\(d((0,0), (3,2)) = \sqrt{3^2 + 2^2} = \sqrt{13} \approx 3.606\)</li>
+                <li>\(d((1,0.5), (3,2)) = \sqrt{2^2 + 1.5^2} = \sqrt{6.25} = 2.500\)</li>
+                <li>\(d((1.5,1.2), (3,2)) = \sqrt{1.5^2 + 0.8^2} = \sqrt{2.25 + 0.64} = \sqrt{2.89} = \mathbf{1.700}\)（最小！）</li>
+              </ul>
+              <p>故最近节点为 <strong>\(q_{\text{near}} = (1.5,\; 1.2)\)</strong>。<br/>
+              <strong>Step 2 限步长延伸求 \(q_{\text{new}}\)</strong>：因距离 \(1.700 \gt \eta = 0.5\)，沿方向向量 \(\mathbf{d} = (3-1.5,\; 2-1.2) = (1.5,\; 0.8)\) 前进 \(0.5\)：</p>
+              <div class="formula">\[
+              q_{\text{new}} = (1.5,\; 1.2) + \frac{0.5}{1.7}\,(1.5,\; 0.8) = \left(1.5 + \frac{0.75}{1.7},\;\; 1.2 + \frac{0.40}{1.7}\right) \approx \mathbf{(1.941,\; 1.435)}
+              \]</div>
+              <p><strong>Step 3 入树前必查项</strong>：检查 \(q_{\text{new}}\) 是否在边界与关节/状态限位内，并对<strong>整条连接线段 \((1.5,1.2) \to (1.941, 1.435)\)（考虑机器人膨胀半径与运动约束）进行无碰撞验证</strong>！</p>
+            </div>
+          </details>
+        </div>
+
+        <div class="source-list">
+          <div class="source-list-title">SLIDE MAP / 本讲已收录原页（16 页）</div>
+          <div class="source-item">P02, P07, P09, P11 (Navigation Loop, Path vs Trajectory, C-Space Inflation, 4/8-Connected Grids) · P12–16 (Dijkstra, 5x5 Weighted Grid, A* Heuristics &amp; Costmaps) · P20–24 (RRT, Goal Bias, Edge Collision Check, RRT* Rewiring &amp; Cost Curves) · P26, P28 (Planner Guarantees Table &amp; Path Refinement)</div>
+        </div>
+      </article>
+      <div class="chapter-actions">
+        <button class="mark-read">✓ 标记本讲已读</button>
+        <div>
+          <button class="prev-btn">← 上一讲</button>
+          <button class="next-btn">下一讲 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- LECTURE 11                                                -->
+    <!-- ========================================================= -->
+    <section class="chapter-panel" data-id="lec11" id="chapter-lec11" aria-label="Lecture 11｜同步定位与建图（SLAM）：占据栅格、EKF-SLAM 与位姿图优化">
+      <div class="chapter-topline">
+        <span class="chapter-index">LECTURE 11 · MODULE 3 · SLAM CAPSTONE</span>
+        <span class="paper-section">Lecture_11_SLAM.pdf · 42 Pages · 精讲主线 + 19 页原图辅助</span>
+      </div>
+      <article class="paper">
+        <h1>Lecture 11｜同步定位与建图（SLAM）：占据栅格、EKF-SLAM 与位姿图优化</h1>
+        <blockquote>
+          <p><strong>全讲核心主线（Module 3 大合龙！）</strong>：前面 L9 定位假设“已有地图”，建图假设“已知精确位姿”；但当扫地机器人第一次放进陌生的家里，它面临经典的鸡生蛋死循环——<em>“要建好地图必须知道自己在哪；要知道自己在哪又必须有一张地图”</em>！<br/>
+          <strong>SLAM（Simultaneous Localisation and Mapping）</strong>通过显式维护位姿与地图的<strong>联合概率相关性</strong>并利用<strong>回环检测（Loop Closure）</strong>一举打破漂移。本讲涵盖两大高频手算（<strong>占据栅格对数几率 Log-Odds 更新</strong>、<strong>马氏距离卡方数据关联门限 \(d^2 = \boldsymbol{\nu}^\top S^{-1}\boldsymbol{\nu}\)</strong>）与三大主流范式对比（<strong>EKF-SLAM vs FastSLAM vs Graph-SLAM</strong>）。</p>
+        </blockquote>
+
+        <h2>1. SLAM 问题的数学形式化：为什么必须联合估计？</h2>
+        <h3>1.1 三个问题对比与 Online SLAM vs Full SLAM（P06–P08）</h3>
+        <ul>
+          <li><strong>三兄弟边界</strong>：<code>Localisation</code>（地图已知 → 估位姿）；<code>Mapping</code>（位姿已知 → 估地图）；<code>SLAM</code>（地图与位姿均未知 → <strong>联合估计位姿/轨迹与地图</strong>）。</li>
+          <li><strong>两种 SLAM 后验概率目标（P07 必背公式）</strong>：记 \(x_{0:t}\) 为从 0 到 \(t\) 的完整历史轨迹，\(m\) 为地图，\(z_{1:t}\) 为所有观测，\(u_{1:t}\) 为里程计/控制输入：
+            <div class="formula">\[
+            \text{Full SLAM（全轨迹 + 地图）}:\;\; p(x_{0:t}, m \mid z_{1:t}, u_{1:t}), \qquad
+            \text{Online SLAM（当前位姿 + 地图）}:\;\; p(x_t, m \mid z_{1:t}, u_{1:t}) = \int p(x_{0:t}, m \mid z_{1:t}, u_{1:t})\,dx_{0:t-1}
+            \]</div>
+            （滤波法如 EKF-SLAM 求解 Online SLAM；现代图优化 Graph-SLAM 求解 Full SLAM 的最大后验估计 MAP！）
+          </li>
+          <li><strong>为什么位姿误差和地图误差是强耦合（Coupled）的？（P08）</strong> 当机器人本身位姿漂移了 \(+10\,\text{cm}\) 时，它此刻看到的所有新路标都会跟着在地图上偏 \(+10\,\text{cm}\)（共享同一个机器人位姿误差源 \(\implies\) 路标误差高度正相关！）。正因如此，当机器人绕大楼一圈回到起点认出大门（<strong>回环闭合 Loop Closure</strong>）修正自身位姿时，顺着协方差相关性就能把沿途画歪的所有墙壁和路标<strong>像拉橡皮筋一样整条拉回正确位置</strong>！若忽略相关性分开独立估计，就会陷入致命的过度自信（overconfidence）。</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L11 P02</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec11/p02.jpg" alt="From localisation to SLAM circular dependency" loading="lazy"/>
+            </div>
+            <div class="slide-note">L8–L11 四讲合龙与“建图需位姿、定位需地图”的循环依赖。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L11 P06</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec11/p06.jpg" alt="Localisation mapping and SLAM table" loading="lazy"/>
+            </div>
+            <div class="slide-note">定位、已知位姿建图与 SLAM 的已知/未知边界表。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L11 P07</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec11/p07.jpg" alt="The SLAM posterior Full vs Online" loading="lazy"/>
+            </div>
+            <div class="slide-note">Full SLAM 与 Online SLAM 联合后验概率及因子图示意。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L11 P08</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec11/p08.jpg" alt="Why pose and map errors are coupled" loading="lazy"/>
+            </div>
+            <div class="slide-note">共享位姿不确定度如何产生相关的地图误差，以及回环如何联动纠偏。</div>
+          </div>
+        </div>
+
+        <h2>2. ★ 占据栅格建图与对数几率（Log-Odds）加法更新（必考手算！）</h2>
+        <h3>2.1 占据栅格（Occupancy Grid）与逆传感器激光束模型（P12–P13）</h3>
+        <p>把空间切成网格，每格 \(m_i\) 存一个被障碍物占据的概率 \(p_i \in (0, 1)\)。<strong>所有未观测区域初始设为中性先验 \(p_0 = 0.5\)</strong>（千万注意：<strong>\(p=0.5\) 代表“未知 Unknown”，绝不等于“自由可通行 Free”</strong>，规划器必须区别对待！）。<br/>
+        当一束激光测距光束射出并打在某障碍物终点时，<strong>逆传感器模型（Inverse Sensor Model）</strong>对光束路径上的格子给出三种裁决：① <strong>击中点之前（Before hit）</strong>：累加<strong>自由空间证据</strong>（概率下降）；② <strong>击中终点处（Near endpoint）</strong>：累加<strong>占据证据</strong>（概率上升）；③ <strong>击中点背后被挡住的区域（Beyond hit）</strong>：无新信息，<strong>保持原值不变</strong>！</p>
+
+        <h3>2.2 ★ 对数几率（Log-Odds）公式：把繁琐贝叶斯乘除变成纯加减！（P14–P15）</h3>
+        <p>直接乘除概率既慢又容易浮点下溢。定义概率 \(p\) 的<strong>对数几率（Log-odds / Logit）\(\ell\)</strong> 及其反变换（Sigmoid 函数）：</p>
+        <div class="formula">\[\boxed{
+        \ell = \ln\!\left(\frac{p}{1 - p}\right), \qquad
+        p = \frac{1}{1 + e^{-\ell}}
+        } \qquad \left(\text{当 }p_0 = 0.5\text{ 时，}\ell_0 = \ln 1 = \mathbf{0}\text{；}\ell \gt 0 \Leftrightarrow p \gt 0.5\text{ 偏占据；}\ell \lt 0 \Leftrightarrow p \lt 0.5\text{ 偏空闲}\right)\]</div>
+        <p>于是每次观测更新变成极其清爽的<strong>纯加法 + 饱和限幅（Clamping）</strong>：</p>
+        <div class="formula">\[\boxed{
+        \ell_t = \operatorname{clamp}\!\left(\ell_{t-1} + \Delta\ell_{\text{meas}} - \ell_0,\;\; \ell_{\min},\;\; \ell_{\max}\right), \qquad
+        \Delta\ell_{\text{meas}} = \ln\!\left(\frac{P(m_i=1\mid z_t, x_t)}{1 - P(m_i=1\mid z_t, x_t)}\right)
+        }\]</div>
+        <ul>
+          <li><strong>课堂手算秒验（P14）</strong>：设 \(\ell_0 = 0\)，击中加 \(\Delta\ell_{\text{hit}} = +0.85\)，空闲加 \(\Delta\ell_{\text{free}} = -0.85\)。连续 3 次击中 \(\implies \ell = 3\times 0.85 = 2.55 \implies p = \frac{1}{1+e^{-2.55}} \approx \mathbf{0.928}\)；若 2 次空闲 + 1 次击中 \(\implies \ell = -0.85 \implies p = \frac{1}{1+e^{0.85}} \approx \mathbf{0.299}\)。</li>
+          <li><strong>为什么必须做限幅（Clamping，如限制在 \([-3.5, +3.5]\)）？（高频简答！）</strong> 如果不限幅，一扇紧闭的门被激光扫了 1000 次后 \(\ell\) 会飙到 \(+850\)；等门后来打开了，哪怕再扫 500 次空闲也减不回负数，地图就彻底“僵死”了！限幅限制了单格过度自信，确保环境发生动态变化（如开门、搬走椅子）时地图只需几次新观测就能迅速翻转更新！</li>
+          <li><strong>激光扫描匹配（Scan Matching）与运动畸变去偏斜（Deskewing · P16–P18）</strong>：雷达旋转一圈期间如果小车在快速运动，同一帧点云的头尾是在不同位姿下采的，必须用里程计/IMU 做 <strong>Deskewing（运动去畸变）</strong>；通过对齐相邻两帧点云求相对位姿 \((\Delta x,\Delta y,\Delta\theta)\) 叫 <strong>Scan Matching</strong>——但在<strong>没有任何特征笔直长走廊</strong>里，沿走廊纵向平移点云几乎不变，存在天然几何退化（Geometric ambiguity）！</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L11 P12</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec11/p12.jpg" alt="Occupancy grids a belief per cell" loading="lazy"/>
+            </div>
+            <div class="slide-note">占据栅格三态：深色高概率占据、浅青低概率自由、白色 \(p=0.5\) 未知（Unknown \(\neq\) Free！）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L11 P13</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec11/p13.jpg" alt="Inverse sensor model one beam three verdicts" loading="lazy"/>
+            </div>
+            <div class="slide-note">单束测距激光三段更新：击中前减 \(\ell\)、终点加 \(\ell\)、终点后不更新。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L11 P14</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec11/p14.jpg" alt="Log odds update arithmetic and clamping" loading="lazy"/>
+            </div>
+            <div class="slide-note">必背对数几率双向转换公式与限幅 Clamping 原理。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L11 P16</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec11/p16.jpg" alt="Mapping distortion double walls and deskewing" loading="lazy"/>
+            </div>
+            <div class="slide-note">位姿漂移导致的“双重墙壁（Double walls）”重影、外参误差与运动扫描 Deskewing。</div>
+          </div>
+        </div>
+
+        <h2>3. 滤波派 SLAM：EKF-SLAM、马氏距离数据关联与 FastSLAM（Part 3）</h2>
+        <h3>3.1 EKF-SLAM 的状态增广与 \(O(n^2)\) 复杂度瓶颈（P21–P23）</h3>
+        <p>EKF-SLAM 直接把平面机器人位姿 \((x,y,\theta)\) 和地图中 \(n\) 个静态点路标坐标拼成一个大状态向量 \(\mathbf{X} \in \mathbb{R}^{3+2n}\)，共同维护一个<strong>稠密联合协方差矩阵 \(P \in \mathbb{R}^{(3+2n)\times(3+2n)}\)</strong>：</p>
+        <div class="formula">\[
+        \mathbf{X} = \begin{bmatrix} x,\, y,\, \theta,\, m_{1x},\, m_{1y},\, \dots,\, m_{nx},\, m_{ny} \end{bmatrix}^\top, \qquad
+        P = \begin{bmatrix} P_{rr} &amp; P_{rm} \\ P_{mr} &amp; P_{mm} \end{bmatrix}
+        \]</div>
+        <ul>
+          <li><strong>三大致命局限（必背 · P23）</strong>：① <strong>二次方复杂度爆炸 \(O(n^2)\)</strong>——因为所有路标共享机器人误差而两两相关，\(P\) 是稠密矩阵（仅 \(n=100\) 个 2D 路标就有 \(203\times 203 \gt 4\times 10^4\) 个协方差元素，每次观测更新一个路标都要更新整个矩阵耗时 \(O(n^2)\)！）；② <strong>单高斯假设</strong>——无法保留多数据关联假设；③ <strong>雅可比线性化误差</strong>——大航向误差下线性化失真会导致滤波器过度自信甚至发散。</li>
+        </ul>
+
+        <h3>3.2 ★ 马氏距离（Mahalanobis Distance）数据关联卡方门限（P22 &amp; L12 Ex 8，必会手算！）</h3>
+        <p>传感器测到一个距离-方位角读数 \(\mathbf{z}\)，地图里有好几棵树，它到底是哪一棵（<strong>Data Association 数据关联</strong>）？计算每个候选路标预测观测 \(\hat{\mathbf{z}}\) 的残差 \(\boldsymbol{\nu} = \mathbf{z} - \hat{\mathbf{z}}\)（方位角残差务必归一化到 \((-\pi, \pi]\)！）与新息协方差 \(S = H P^- H^\top + R\)，用<strong>平方马氏距离 \(d^2\)</strong> 做统计相容性检验：</p>
+        <div class="formula">\[\boxed{d^2 = \boldsymbol{\nu}^\top S^{-1} \boldsymbol{\nu} \le \chi^2_{p,\,\alpha}} \qquad \left(\text{二维测距+测角 }p=2,\; 95\%\text{ 门限阈值为 }\mathbf{5.99}\right)\]</div>
+        <p><em>严谨解读</em>：\(d^2 \le 5.99\) 只说明该候选在统计上<strong>与模型相容（passes compatibility gate）</strong>，并不代表“有 95% 概率配对正确”！一旦发生错误数据关联，整个稠密协方差矩阵都会被污染拉歪。</p>
+
+        <h3>3.3 FastSLAM：Rao-Blackwellised 条件独立分解（P24–P25）</h3>
+        <p>怎么打破 EKF-SLAM 的 \(O(n^2)\) 魔咒？FastSLAM 利用了一个绝妙的概率条件独立性质——<strong>假如机器人的完整历史轨迹 \(x_{0:t}\) 是精确已知的，那么各个路标的观测误差就只剩各自独立的传感器噪声，\(n\) 个路标彼此完全条件独立！</strong></p>
+        <div class="formula">\[\boxed{p(x_{0:t}, m \mid z_{1:t}, u_{1:t}) = \underbrace{p(x_{0:t} \mid z_{1:t}, u_{1:t})}_{\text{用 }M\text{ 个粒子采样轨迹}} \prod_{j=1}^{n} \underbrace{p(m_j \mid x_{0:t}, z_{1:t}, u_{1:t})}_{\text{每个粒子内部挂 }n\text{ 个独立的 }2\times 2\text{ 小 EKF}}}\]</div>
+        <p>这样大矩阵被拆成了 \(n\) 个互不耦合的 \(2\times 2\) 极小矩阵（配合树结构单步更新仅需 \(O(M\log n)\)，且每个粒子可以拥有不同的数据关联假设！）；它的主要软肋是<strong>粒子贫化（Particle impoverishment）</strong>——多次重采样后历史轨迹多样性丧失，遇到大回环时难以修正早期的历史轨迹。</p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L11 P21</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec11/p21.jpg" alt="EKF-SLAM state augmentation and joint covariance" loading="lazy"/>
+            </div>
+            <div class="slide-note">EKF-SLAM 状态增广 \((3+2n)\) 与分块交叉协方差矩阵 \(P_{rm}\)。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L11 P22</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec11/p22.jpg" alt="Mahalanobis gating chi-square 5.99" loading="lazy"/>
+            </div>
+            <div class="slide-note">新路标初始化与马氏距离 \(d^2 = \boldsymbol{\nu}^\top S^{-1}\boldsymbol{\nu} \le 5.99\) 门限检验。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L11 P23</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec11/p23.jpg" alt="EKF-SLAM O(n^2) cost and limitations" loading="lazy"/>
+            </div>
+            <div class="slide-note">EKF-SLAM 三大瓶颈：\(O(n^2)\) 稠密协方差、单高斯与线性化不一致。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L11 P25</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec11/p25.jpg" alt="EKF-SLAM vs FastSLAM comparison" loading="lazy"/>
+            </div>
+            <div class="slide-note">必背对比表：EKF-SLAM vs FastSLAM 五维度权衡。</div>
+          </div>
+        </div>
+
+        <h2>4. 现代主流：基于图的 SLAM（Graph-Based SLAM）、回环与 ROS 坐标链（Part 4–6）</h2>
+        <h3>4.1 位姿图（Pose Graph）前端与后端非线性最小二乘优化（P27–P31）</h3>
+        <p>现代激光/视觉 SLAM 几乎全采用<strong>前后端分离的图优化架构</strong>：</p>
+        <ul>
+          <li><strong>图结构</strong>：<strong>节点（Nodes）</strong>是机器人在各关键时刻的位姿 \(X_i \in SE(2)/SE(3)\)；<strong>边（Edges）</strong>是相邻帧里程计/扫描匹配测得的相对变换 \(Z_{ij}\)，或跨时间重访同一地点产生的<strong>回环边（Loop-closure edge）</strong>，每条边附带信息矩阵 \(\Omega_{ij} = \Sigma_{ij}^{-1}\)（协方差之逆，越准的测量权重越大）。</li>
+          <li><strong>前端（Front End）</strong>负责点云去畸变、帧间配准、回环检测与候选几何验证，产出可靠的边约束；<strong>后端（Back End）</strong>锚定第一个位姿 \(X_0\)（消除全局平移旋转自由度歧义），求解<strong>稀疏非线性最小二乘优化</strong>（Gauss–Newton / Levenberg–Marquardt 迭代解 \(H\Delta\mathbf{x} = -\mathbf{b}\)）：
+            <div class="formula">\[\boxed{
+            \min_{\{X_i\}} \sum_{(i,j)} \rho\!\left(\mathbf{r}_{ij}^\top \,\Omega_{ij}\, \mathbf{r}_{ij}\right), \qquad
+            E_{ij} = Z_{ij}^{-1}\left(X_i^{-1} X_j\right)
+            }\]</div>
+            其中 \(E_{ij}\) 是预测相对变换 \(X_i^{-1}X_j\) 与实测 \(Z_{ij}\) 的误差矩阵，提取平移与 <code>atan2</code> 旋转角即得残差向量 \(\mathbf{r}_{ij}\)；<strong>\(\rho(\cdot)\) 是鲁棒核函数（Robust loss，如 Huber / Cauchy）</strong>，专门用来压低错误回环（大残差异常边）的梯度权重，防止一条假回环把整张地图拧成麻花！</li>
+          <li><strong>False Loop Closure vs Missed Loop Closure（必考辨析 · P42）</strong>：<strong>漏检回环（Missed）</strong>会导致累积漂移没被消除，同一个房间在地图上重影成两个房间（Duplicated rooms）；而<strong>误检假回环（False）</strong>更致命——会把相距很远的两条相似走廊强行拉到一起，瞬间导致整张地图严重扭曲变形（Sudden warp）！</li>
+        </ul>
+
+        <h3>4.2 ROS 黄金三坐标系链 `map → odom → base_link` 与评估诊断（P35–P39）</h3>
+        <ul>
+          <li><strong>为什么要拆成 `map` 和 `odom` 两个世界参考系？（工程神设计 · P35！）</strong>
+            <ul>
+              <li><code>odom → base_link</code>：由高频里程计/IMU 驱动，<strong>绝对连续平滑、绝不跳变</strong>，供底层运动控制器安全使用（不会因为位姿突然跳变 \(0.5\,\text{m}\) 让电机暴走！），代价是长期会慢慢漂移；</li>
+              <li><code>map → odom</code>：由 SLAM / 全局定位模块维护，专门<strong>吸收回环闭合产生的离散全局纠偏跳变</strong>！这样既保证了全局路径规划在无漂移的 `map` 系下进行，又保护了底层控制的平滑连续！</li>
+            </ul>
+          </li>
+          <li><strong>两大轨迹误差指标（P36）</strong>：<strong>ATE（Absolute Trajectory Error，全局刚体对齐后的绝对位姿误差，测全局一致性）</strong> vs <strong>RPE（Relative Pose Error，固定时间/距离窗口内的相对运动误差，测局部里程计漂移率）</strong>。注意单目视觉 SLAM 天生缺失绝对尺度（metric scale），评估前必须先说明是否做了尺度对齐！</li>
+          <li><strong>五大建图故障签名速查（P37）</strong>：<code>Double walls</code>（位姿微漂/外参或时间戳错位）· <code>Bent map</code>（系统性里程计偏置或未做扫描去畸变）· <code>Sudden warp</code>（回环瞬间大纠偏或<strong>假回环污染</strong>）· <code>Lost tracking</code>（白墙缺特征/运动过快模糊/重叠太少）· <code>Duplicated rooms</code>（<strong>漏掉回环</strong>或跟踪丢失重启）。</li>
+          <li><strong>负责任建图（P39）</strong>：家庭/医院室内地图和视觉图像会暴露私人户型、人员面孔与作息规律，必须遵循数据最小化、访问控制与定期删除策略；且在 Webots 评测中<strong>严禁把 Supervisor 真值塞进 SLAM 输入</strong>！</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L11 P27</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec11/p27.jpg" alt="Pose graphs objective function" loading="lazy"/>
+            </div>
+            <div class="slide-note">位姿图元素与目标函数 \(\min \sum \mathbf{r}_{ij}^\top \Omega_{ij} \mathbf{r}_{ij}\)。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L11 P29</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec11/p29.jpg" alt="Back end optimiser Eij residual" loading="lazy"/>
+            </div>
+            <div class="slide-note">后端稀疏线性化求解流程与边误差矩阵 \(E_{ij} = Z_{ij}^{-1} X_i^{-1} X_j\)。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L11 P30</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec11/p30.jpg" alt="Loop closure before and after" loading="lazy"/>
+            </div>
+            <div class="slide-note">回环闭合五步曲与优化前后轨迹对比。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L11 P35</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec11/p35.jpg" alt="ROS convention map odom base_link" loading="lazy"/>
+            </div>
+            <div class="slide-note">ROS 标准 TF 链 <code>map → odom → base_link</code>：将平滑局部控制与离散全局跳变优雅解耦。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L11 P18</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec11/p18.jpg" alt="Geometric ambiguity featureless corridor" loading="lazy"/>
+            </div>
+            <div class="slide-note">长直无特征走廊与重复结构导致的扫描匹配几何退化。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L11 P37</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec11/p37.jpg" alt="SLAM failure diagnosis table" loading="lazy"/>
+            </div>
+            <div class="slide-note">SLAM 五大典型建图翻车症状与排查手册。</div>
+          </div>
+        </div>
+
+        <h2>5. Lecture 12 配套 Tutorial 手算例题精解（点击展开分步推导）</h2>
+        <div class="quiz-wrap">
+          <details class="quiz-item">
+            <summary>Ex 7 [L12 Tutorial P11 · 必会手算！] 非对称占据栅格更新：初始 \(p_0=0.5\;(\ell_0=0)\)，击中 \(\Delta\ell_{\text{hit}}=+0.9\)，空闲 \(\Delta\ell_{\text{free}}=-0.7\)。收到观测序列 <code>hit, hit, miss, hit, miss</code>：(a) 不限幅求最终 \(\ell\) 和 \(p\)；(b) 为何把 hit 和 free 增量设成不对称？(c) 若每次更新后限幅在 \([-2, 2]\)，从 \(\ell=0\) 和从上述序列结束后分别还需连续几次 hit 达到上限 \(2\)？</summary>
+            <div class="quiz-ans">
+              <p><strong>(a) 不限幅直接求和</strong>（共 3 次 hit，2 次 miss）：</p>
+              <div class="formula">\[
+              \ell_{\text{final}} = 0 + 3\times(+0.9) + 2\times(-0.7) = 2.7 - 1.4 = \mathbf{+1.3}, \qquad
+              p = \frac{1}{1 + e^{-1.3}} = \frac{1}{1 + 0.2725} \approx \mathbf{0.786}
+              \]</div>
+              <p><strong>(b) 非对称增量的工程原因</strong>：出于安全保守设计（碰撞代价远高于绕路代价），让占据证据权重大于擦边掠过的空闲射线证据，可防止细小障碍物被邻近空闲光束轻易抹除。<br/>
+              <strong>(c) 带每步限幅 \([-2, 2]\) 逐次追踪</strong>：<br/>
+              • 从 \(\ell=0\) 开始连续 hit：\(0 \to 0.9 \to 1.8 \to \min(2.7, 2)=\mathbf{2.0}\)，需 <strong>3 次</strong>连续 hit。<br/>
+              • 追踪原序列（注意第 2 步 \(1.8\) 未超 \(2\)，全程从未触发限幅！）：\(0 \xrightarrow{\text{hit}} 0.9 \xrightarrow{\text{hit}} 1.8 \xrightarrow{\text{miss}} 1.1 \xrightarrow{\text{hit}} 2.0 \xrightarrow{\text{miss}} \mathbf{1.3}\)！从 \(1.3\) 再连续 hit：第 1 次 \(\min(1.3+0.9, 2) = \mathbf{2.0}\)，仅需 <strong>1 次</strong>额外 hit 即达上限 \(2\)！（<em>看！第 4 步其实刚好顶在 2.0 没被削掉，即使某题中间被削顶了也必须一步步手推而不能跳步！</em>）</p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Ex 8 [L12 Tutorial P12 · 必会手算！] 数据关联卡方门限：已知新息协方差 \(S = \operatorname{diag}(0.0225\,\text{m}^2,\; 0.0004\,\text{rad}^2)\)，95% 门限 \(d^2 = \boldsymbol{\nu}^\top S^{-1}\boldsymbol{\nu} \le 5.99\)。测试两个候选路标的测距-测角残差 \(\boldsymbol{\nu}_1 = [0.15\,\text{m},\; 0.04\,\text{rad}]^\top\) 与 \(\boldsymbol{\nu}_2 = [0.20\,\text{m},\; 0.06\,\text{rad}]^\top\)，谁通过门限？未通过能得出什么结论？</summary>
+            <div class="quiz-ans">
+              <p>对角矩阵求逆直接对角元素取倒数：\(d^2 = \dfrac{\nu_r^2}{\sigma_r^2} + \dfrac{\nu_\phi^2}{\sigma_\phi^2} = \dfrac{\nu_r^2}{0.0225} + \dfrac{\nu_\phi^2}{0.0004}\)：</p>
+              <div class="formula">\[
+              d_1^2 = \frac{0.15^2}{0.0225} + \frac{0.04^2}{0.0004} = \frac{0.0225}{0.0225} + \frac{0.0016}{0.0004} = 1 + 4 = \mathbf{5.00 \le 5.99} \quad\text{（候选 1 通过门限 ✓）}
+              \]</div>
+              <div class="formula">\[
+              d_2^2 = \frac{0.20^2}{0.0225} + \frac{0.06^2}{0.0004} = \frac{0.0400}{0.0225} + \frac{0.0036}{0.0004} \approx 1.78 + 9.00 = \mathbf{10.78 \gt 5.99} \quad\text{（候选 2 被拒绝 ✗）}
+              \]</div>
+              <p><strong>严谨解读</strong>：候选 2 未通过门限，说明在当前高斯误差模型下该观测与候选 2 统计不相容（应拒绝与候选 2 配对），但<strong>不能武断下结论说它是传感器坏点噪声</strong>——它既可能是传感器离群点（outlier），也完全可能是一个<strong>尚未建图的新路标（new landmark）</strong>，甚至可能是机器人自身位姿协方差被低估了！</p>
+            </div>
+          </details>
+        </div>
+
+        <div class="source-list">
+          <div class="source-list-title">SLIDE MAP / 本讲已收录原页（19 页）</div>
+          <div class="source-item">P02, P06–08 (SLAM Circular Dependency, Online vs Full Posterior &amp; Error Coupling) · P12–14, P16, P18 (Occupancy Grids, Inverse Beam Model, Log-Odds Clamping, Distortion &amp; Corridor Ambiguity) · P21–25 (EKF-SLAM \(O(n^2)\), Mahalanobis Gate 5.99, FastSLAM Factorisation &amp; Comparison) · P27, P29–30, P35, P37 (Pose Graph Optimisation, Loop Closure, ROS <code>map→odom→base_link</code> &amp; Failure Diagnosis)</div>
+        </div>
+      </article>
+      <div class="chapter-actions">
+        <button class="mark-read">✓ 标记本讲已读</button>
+        <div>
+          <button class="prev-btn">← 上一讲</button>
+          <button class="next-btn">下一讲 →</button>
+        </div>
+      </div>
+    </section>
+
     <!-- LECTURES_CONTENT_END -->
   </main>
 
@@ -4150,7 +4848,9 @@ const chapters = [
   { id: "lec06", heading: "Lecture 6｜Webots 物理仿真建模与 MATLAB SCARA 运动学编程", short: "L06 Webots 与 SCARA" },
   { id: "lec07", heading: "Lecture 7｜手眼协调、相机针孔几何反投影与感觉运动闭环实验", short: "L07 手眼协调与 3D 视觉" },
   { id: "lec08", heading: "Lecture 8｜轮式移动机器人运动学、编码器里程计与不确定度传播", short: "L08 移动机器人与里程计" },
-  { id: "lec09", heading: "Lecture 9｜概率状态估计：传感器融合、卡尔曼/EKF 与粒子滤波", short: "L09 概率估计 KF/EKF/PF" }
+  { id: "lec09", heading: "Lecture 9｜概率状态估计：传感器融合、卡尔曼/EKF 与粒子滤波", short: "L09 概率估计 KF/EKF/PF" },
+  { id: "lec10", heading: "Lecture 10｜路径规划与导航算法：Dijkstra、Bellman-Ford、A*、RRT 与 RRT*", short: "L10 路径规划 A*/RRT*" },
+  { id: "lec11", heading: "Lecture 11｜同步定位与建图（SLAM）：占据栅格、EKF-SLAM 与位姿图优化", short: "L11 SLAM 建图与图优化" }
   // LECTURES_DATA_END
 ];
 
