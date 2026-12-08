@@ -503,10 +503,21 @@
         <span class="nav-label">强化学习：MDP / Q函数 / Actor-Critic</span>
         <span class="nav-check" aria-hidden="true">✓</span>
       </button>
+      <div class="module-tag">Module 5 · Cognitive Systems, VLMs &amp; Safe VLA</div>
+      <button class="chapter-link" data-chapter="lec16" title="Lecture 16｜视觉-语言模型（VLMs）：CLIP、LLaVA、开放感知、空间推理与机器人灵巧操作">
+        <span class="nav-num">L16</span>
+        <span class="nav-label">VLM 机器人感知、推理与操作</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
+      <button class="chapter-link" data-chapter="lec17" title="Lecture 17｜认知机器人架构与以人为中心的人机交互（HRI）：Subsumption、CRAM、可辨识运动与 StereoHO 递物">
+        <span class="nav-num">L17</span>
+        <span class="nav-label">认知架构、人机交互与双手递物</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
       <!-- LECTURES_NAV_END -->
     </nav>
     <div class="side-bottom">
-      <div class="badge">动态更新中 · 已收录 15 / 20 讲</div>
+      <div class="badge">动态更新中 · 已收录 17 / 20 讲</div>
       <div>课程考核：Exam 75% · Coursework 25%</div>
       <div style="margin-top:6px">提示：点击任意 <b>PPT 原页</b> 可全屏放大；<code>←</code> / <code>→</code> 切换讲次；<code>Esc</code> 退出放大。</div>
     </div>
@@ -532,8 +543,8 @@
       <h1>从物理具身到认知智能<br/>Cognitive Robotic Systems 精讲</h1>
       <p>将每讲最关键的 <strong>PPT 原页截图</strong> 与 <strong>深度中文拆解、矢量流程图、数学公式和英文考点</strong> 融为一体。在 VS Code 工作区中持续动态更新，一路覆盖 L01 → L20。</p>
       <div class="metrics">
-        <div class="metric"><strong>L01 – L15</strong><span>当前已收录</span></div>
-        <div class="metric"><strong>272 Slides</strong><span>精选 PPT 原页嵌入</span></div>
+        <div class="metric"><strong>L01 – L17</strong><span>当前已收录</span></div>
+        <div class="metric"><strong>300 Slides</strong><span>精选 PPT 原页嵌入</span></div>
         <div class="metric"><strong>75% Exam</strong><span>标出英文与理科考点</span></div>
         <div class="metric"><strong>LaTeX + Code</strong><span>公式推导与手算全覆盖</span></div>
       </div>
@@ -6420,6 +6431,523 @@ while robot.step(TIME_STEP) != -1:
       </div>
     </section>
 
+    <!-- ========================================================= -->
+    <!-- LECTURE 16                                                -->
+    <!-- ========================================================= -->
+    <section class="chapter-panel" data-id="lec16" id="chapter-lec16" aria-label="Lecture 16｜视觉-语言模型（VLMs）：CLIP、LLaVA、开放感知、空间推理与机器人灵巧操作">
+      <div class="chapter-topline">
+        <span class="chapter-index">LECTURE 16 · MODULE 5 START</span>
+        <span class="paper-section">Lecture16_VLMs for Perception and Reasoning.pdf · 66 Pages · Dr Changjae Oh · 精讲主线 + 16 页原图</span>
+      </div>
+      <article class="paper">
+        <h1>Lecture 16｜视觉-语言大模型（VLMs）在机器人感知、空间推理与灵巧操作中的应用</h1>
+        <blockquote>
+          <p><strong>全讲核心主线</strong>：在 L13–L15 中，我们的机器人模型大多是“一个任务训一个专用小网络”，只能识别封闭词表里的固定类别。从本讲进入 <strong>Module 5</strong>，我们转向在大规模互联网图文数据上预训练的<strong>基础模型（Foundation Models）与视觉-语言模型（VLMs）</strong>。本讲沿四层递进架构彻底讲透 VLM 如何赋能物理机器人：<strong>① 双塔对比学习（CLIP 零样本余弦分类）与自回归多模态生成（LLaVA 线性投影器维度对齐） → ② 开放世界定位与分割链（Grounding DINO / Molmo 指点 + SAM 掩码提取） → ③ 组合与空间视觉推理（VQA v2、CLEVR、Multimodal-CoT、VisProg/ViperGPT 视觉编程、Visual Sketchpad 与 VLFM 语义前沿导航） → ④ 从语言语义通向三维物理接触操作（CLIPort、VoxPoser、MOKA、ReKep 时空关键点约束与 DeliGrasp 物理属性推理）</strong>。</p>
+        </blockquote>
+
+        <h2>1. 视觉-语言基础模型两大基石：对比式 CLIP 与生成式 LLaVA（Foundation VLMs）</h2>
+        <h3>1.1 从专用模型到基础模型 &amp; CLIP 对比预训练与零样本分类（P04–P10 + Block 3 Tutorial P33–P35）</h3>
+        <p>传统范式为每个下游任务单独标注数据、从头训练专用模型；而<strong>基础模型（Foundation Model，P05）</strong>先在海量无标注/弱标注互联网数据上做大规模自监督预训练，再通过<strong>零样本（Zero-shot）、少样本（Few-shot）或微调（Fine-tuning）</strong>迁移到成百上千种开放任务。</p>
+        <p><strong>CLIP（Contrastive Language–Image Pre-training，Radford et al. 2021，P07–P10）</strong>是最经典的<strong>双编码器（Dual-Encoder）</strong>视觉语言模型，在 4 亿对互联网图文对上训练：</p>
+        <ul>
+          <li><strong>共享嵌入空间与对称对比损失（InfoNCE）</strong>：图像编码器 \(f_{\text{img}}(I)\) 与文本编码器 \(f_{\text{txt}}(T)\) 分别将一批 \(N\) 对匹配的图像和文本映射为单位归一化向量 \(\mathbf{v}_i, \mathbf{t}_j \in \mathbb{R}^d\)，计算 \(N \times N\) 余弦相似度矩阵 \(S_{ij} = \dfrac{\mathbf{v}_i^\top \mathbf{t}_j}{\|\mathbf{v}_i\|_2\|\mathbf{t}_j\|_2}\)。训练目标是<strong>拉近对角线上 \(N\) 个真实配对 \((i, i)\) 的余弦相似度，同时推远非对角线上 \(N^2 - N\) 个错误配对 \((i, j\neq i)\)</strong>：
+            <div class="formula">\[
+            \mathcal{L}_{\text{CLIP}} = -\frac{1}{2N}\sum_{i=1}^{N}\left[\log \frac{\exp(S_{ii}/\tau)}{\sum_{j=1}^{N}\exp(S_{ij}/\tau)} + \log \frac{\exp(S_{ii}/\tau)}{\sum_{j=1}^{N}\exp(S_{ji}/\tau)}\right]
+            \]</div>
+          </li>
+          <li><strong>开箱即用零样本分类（Zero-Shot Classification）与提示词工程（P09–P10）</strong>：冻结两个编码器后，完全不需要传统固定 \(K\) 类的全连接分类头！只需把候选类别写成自然语言短语（因为预训练文本是完整句子而非孤立单词，使用模板 <code>"A photo of a {category}"</code> 比单写名词在 ImageNet 上直接涨点 <strong>\(+1.3\%\)</strong>！），分别过文本编码器并挑选与当前相机图像向量<strong>余弦相似度最高</strong>的提示词：
+            <div class="formula">\[
+            \hat{c} = \arg\max_{c \in \mathcal{C}} \;\cos\bigl(f_{\text{img}}(I),\; f_{\text{txt}}(\text{``a photo of a } c\text{''})\bigr)
+            \]</div>
+          </li>
+        </ul>
+        <div class="callout-exam">
+          <div class="callout-title">🔥 CLIP 必考三连问（Block 3 Tutorial P33–P35 标准满分要点）</div>
+          <p>1. <strong>为什么新增一个类别（例如加一个 <code>"a photo of a spoon"</code>）完全不需要重新训练分类头？</strong> 因为 CLIP 没有绑定固定类别维度的输出权重层，分类是通过在共享嵌入空间比较图像向量与任意文本提示向量的余弦相似度完成的——只需用同一个冻结的文本编码器编码新短语并与图像向量做一次点积比较即可！<br/>
+          2. <strong>如果图像和三个提示词的余弦相似度分别为 <code>red mug: 0.48</code>、<code>blue mug: 0.79</code>、<code>apple: 0.25</code>，选谁？</strong> 按最高相似度规则直接选中 <strong><code>blue mug</code>（0.79）</strong>。<br/>
+          3. <strong>拿到 CLIP 整图分类结果后，机器人要真正去抓取目标还缺什么？（P34 &amp; P45）</strong> CLIP 只输出<strong>整张图的全局图文匹配分数</strong>（画面里有两个同款杯子时都会拿到相同标签！），完全没有提供<strong>目标在图像/三维空间中的具体位置、3D 深度与姿态、可行的夹爪抓取位姿（grasp pose）以及接触后的物理运动预测</strong>！</p>
+        </div>
+
+        <h3>1.2 LLaVA：把视觉 Token 嫁接进大语言模型及线性投影器矩阵维度手算（P11–P13 + Block 3 Tutorial P36–P38）</h3>
+        <p>CLIP 只能算图文相似度，没法像 ChatGPT 那样做开放问答与多步逻辑推理。<strong>LLaVA（Large Language and Vision Assistant，Liu et al. NeurIPS 2023，P11–P13）</strong>用极简优雅的架构把“眼睛”接进了自回归 LLM：</p>
+        <ol>
+          <li><strong>双路输入架构</strong>：
+            <ul>
+              <li><strong>图像支路（Image Path）</strong>：相机图像先经过预训练视觉编码器（如 CLIP ViT），输出 \(M\) 个图像块特征（visual patch tokens），每个 Token 维度为 \(d_v\)（例如 <strong>\(d_v = 768\)</strong>）；随后用一个<strong>所有视觉 Token 共享的线性投影层（Linear Projector \(W \in \mathbb{R}^{d_\ell \times d_v}\)）</strong>，把每个视觉 Token 从视觉宽度 \(d_v\) 线性映射到语言模型的输入嵌入宽度 \(d_\ell\)（例如 LLaMA 的 <strong>\(d_\ell = 4096\)</strong>）：
+                <div class="formula">\[
+                \mathbf{h}_k^{\text{vis}} = W\,\mathbf{z}_k^{\text{vis}} \in \mathbb{R}^{d_\ell} \quad (k = 1, \dots, M), \qquad
+                Z^{\text{vis}} \in \mathbb{R}^{M \times d_v} \;\xrightarrow{\;\text{Projector}\;}\; H^{\text{vis}} \in \mathbb{R}^{M \times d_\ell}
+                \]</div>
+                （<em>必考维度核对</em>：投影器<strong>不改变视觉 Token 的个数 \(M\)</strong>，只把每个 Token 的特征维从 \(d_v\) 变成 \(d_\ell\)！若按列向量右乘 \(W\mathbf{z}\)，权重矩阵 \(W\) 形状为 \(d_\ell \times d_v\)，如 Tutorial P37 中 \(4\text{ tokens}\times 3\text{ features} \to 4\text{ tokens}\times 5\text{ features}\) 时 \(W\) 为 \(5\text{ 行}\times 3\text{ 列}\)；在 \(768 \to 4096\) 真题中，单个视觉 Token 进投影器为 <strong>768 维</strong>，出投影器为 <strong>4096 维</strong>！）
+              </li>
+              <li><strong>指令支路（Instruction Path）</strong>：将人类提问的自然语言分词并映射为词嵌入序列 \(H^{\text{txt}} \in \mathbb{R}^{L \times d_\ell}\)。</li>
+            </ul>
+          </li>
+          <li><strong>两阶段视觉指令微调配方（Training Recipe，P13）</strong>：使用 \(&gt;100{,}000\) 条 <code>(图像, 指令, 回答文本)</code> 样本：① <strong>Stage 1（特征对齐预训练）</strong>：同时冻结 CLIP 图像编码器和 LLM，<strong>仅训练新建的线性投影层 \(W\)</strong>；② <strong>Stage 2（端到端指令微调）</strong>：继续冻结图像编码器，<strong>联合微调线性投影层 \(W\) + LLM 解码器</strong>输出自回归文本响应。</li>
+        </ol>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L16 P05 &amp; P08</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec16/p05.jpg" alt="L16 Foundation Models paradigm" loading="lazy"/></div>
+            <div class="slide-note">从“一任务一专网”转向基础模型（Foundation Model）：大规模预训练 + 零样本/少样本/微调适配下游全任务。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L16 P08</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec16/p08.jpg" alt="L16 CLIP contrastive training objective" loading="lazy"/></div>
+            <div class="slide-note">CLIP \(N\times N\) 对比训练矩阵：最大化对角线正样本图文对 \(I_i \cdot T_i\) 余弦相似度，压低所有非对角错配项。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L16 P09</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec16/p09.jpg" alt="L16 CLIP zero-shot classification" loading="lazy"/></div>
+            <div class="slide-note">CLIP 零样本开箱分类：编码 <code>"A photo of a {object}"</code> 候选短语并与图像向量比余弦相似度，无需重训任何分类头。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L16 P13</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec16/p13.jpg" alt="L16 LLaVA architecture and training recipe" loading="lazy"/></div>
+            <div class="slide-note">必考框图！LLaVA：预训练 CLIP 图像编码器 + 线性桥接投影层 + LLM 解码器及两阶段训练步骤。</div>
+          </div>
+        </div>
+
+        <h2>2. 基于 VLM 的开放世界机器人感知：Grounding DINO、SAM 与指点分割链</h2>
+        <p>为了补上 CLIP/LLaVA 缺少精确像素空间定位的短板，Part 2（P15–P24 + Block 3 Tutorial P39–P41）展示了现代机器人最核心的<strong>“语言定位（Grounding）+ 提示分割（Promptable Segmentation）”模块化串联范式</strong>：</p>
+        <ul>
+          <li><strong>Grounding DINO（ECCV 2024，P16–P18）</strong>：在 Transformer 检测器 DINO 的特征提取、颈部增强和查询解码全流程深度融入图文跨模态注意力，一举打通三大任务：<strong>开放集目标检测（Open-Set Detection）</strong>、<strong>新类别零样本迁移（COCO 零样本高达 52.5 AP）</strong>与<strong>指代目标检测（Referring Object Detection，如精准区分同类别中 <code>"the cup on the left"</code>）</strong>。</li>
+          <li><strong>SAM（Segment Anything Model，P19–P21）</strong>：分割基础模型，由三部分组成：① 重量级<strong>图像编码器（Image Encoder）</strong>（每帧跑一次提特征）；② <strong>提示编码器（Prompt Encoder）</strong>（支持 2D 点、边界框、粗掩码提示）；③ 极轻量的<strong>掩码解码器（Mask Decoder）</strong>（毫秒级输出目标实例可见像素掩码）。</li>
+          <li><strong>两种必考串联流水线（Grounded SAM vs. Pointing-VLM + SAM 2，P22–P24 &amp; Tutorial P39–P41）</strong>：
+            <ol>
+              <li><strong>框提示链（Grounded SAM）</strong>：输入原始图像与自然语言指令（如 <code>"find the cup on the left"</code>）\(\xrightarrow{\text{Grounding DINO}}\) 输出所指目标的 <strong>2D 边界框（Bounding Box）</strong> \(\xrightarrow{\text{送入 SAM（原图 + 2D 框）}}\) 返回该特定杯子的<strong>精确像素级实例掩码（Instance Mask）</strong>！</li>
+              <li><strong>点提示链（Molmo + SAM 2）</strong>：面对两个颜色一模一样的盖子并收到指令 <code>"select the lid on the right"</code>，具备指点能力的 VLM（如 Molmo，不仅能通过逐个打点精确数数 <em>pointing to count</em>，还能空间指代定位 <em>pointing to ground</em> P23）先在右侧盖子内部打出一个 <strong>2D 像素点 \((u, v)\)</strong> \(\xrightarrow{\text{送入 SAM / SAM 2（原图 + 2D 点）}}\) 恢复完整目标掩码并在视频流中持续跟踪！</li>
+            </ol>
+          </li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L16 P17 &amp; P20</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec16/p17.jpg" alt="L16 Grounding DINO framework" loading="lazy"/></div>
+            <div class="slide-note">Grounding DINO 跨模态检测架构：多阶段图文特征融合支持开放词表与空间指代短语框选。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L16 P20</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec16/p20.jpg" alt="L16 Basic SAM architecture" loading="lazy"/></div>
+            <div class="slide-note">SAM 三模块架构：Image Encoder + Prompt Encoder（点/框/掩码）+ Mask Decoder。</div>
+          </div>
+        </div>
+        <div class="slide-card">
+          <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L16 P22</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+          <div class="slide-img-wrap"><img src="assets/slides/lec16/p22.jpg" alt="L16 Grounded SAM pipeline" loading="lazy"/></div>
+          <div class="slide-note">必考串联图 Grounded SAM：Grounding DINO 根据文本生成候选框，直接作为提示喂给 SAM 输出实例像素掩码。</div>
+        </div>
+
+        <h2>3. 基于 VLM 的组合推理、视觉编程与零样本语义导航（VLM-Based Reasoning）</h2>
+        <h3>3.1 克服语言偏见（VQA v2 / CLEVR）、多模态思维链与视觉草稿本（P26–P39）</h3>
+        <ul>
+          <li><strong>VQA v2 语言捷径陷阱（P26）与 CLEVR 组合诊断集（P27–P28）</strong>：早期 VQA 模型不看图光靠猜语言统计规律就能蒙对大半（比如问“香蕉什么颜色”闭眼答黄色）。<strong>VQA v2</strong> 专门为同一个问题配两张答案相反的互补图像（如两张不同的伞问 <em>"Is the umbrella upside down?"</em>），逼迫模型真正看图；<strong>CLEVR</strong> 则通过“过滤属性 → 计数 → 比较大小”的树状函数程序（Question Programs）严格评测<strong>组合视觉推理（Compositional Visual Reasoning）</strong>，同时也要时刻警惕单张静态图的物理认知边界（如 P31：单凭一张“男人在面包车尾熨衣服”的静态照片，无法判断车辆是否正在行驶！）。</li>
+          <li><strong>多模态思维链（Multimodal-CoT，P32–P33）</strong>：将复杂科学问答拆成<strong>“第一步：生成推理依据（Rationale Generation） → 第二步：推断最终答案（Answer Inference）”</strong>。实验证明：若只给纯文本或文字图注，模型极易幻觉编造推理链（ScienceQA 准确率仅 \(78.57\% / 79.37\%\)）；<strong>在两步中全程注入真实视觉特征后准确率跃升至 \(85.31\%\)</strong>！</li>
+          <li><strong>神经符号视觉编程（VisProg &amp; ViperGPT，P34–P36）与视觉草稿本（Visual Sketchpad，P38–P39）</strong>：端到端大模型直接做精确算术计数和几何比大小容易犯迷糊。<strong>VisProg / ViperGPT</strong> 让 LLM 不直接猜答案，而是<strong>生成一段可执行的 Python 程序</strong>，按逻辑顺序调用底层视觉模块（如分别对左/右图调用 <code>Vqa('How many boats?')</code>，再交由 Python 解释器精确执行 <code>ANSWER0 + ANSWER1 == 6</code>！）。<strong>Visual Sketchpad（NeurIPS 2024）</strong> 更进一步允许 VLM 在推理中途像人类做几何题一样<strong>直接在图像上画辅助框、连线和深度叠加图作为“视觉思维链”</strong>，使 GPT-4o 在三维深度、空间关系与 V*Bench 上全面暴涨 \(9\text{–}14\) 个百分点！</li>
+        </ul>
+
+        <h3>3.2 具身交互规划与 VLFM 零样本语义前沿导航（P40–P43）</h3>
+        <p>当把 VLM 放上移动机器人（如波士顿动力四足机器人 Spot 在陌生办公楼里找微波炉 P42–P43）：</p>
+        <ul>
+          <li><strong>闭环历史反馈任务规划（P40–P41）</strong>：LLM 任务规划器不能一次性开环吐完计划就不管了，必须维护交互上下文（<code>History</code> 已执行动作、<code>Progress</code> 已完成子目标、<code>Failures</code> 没找到某物体等失败反馈）动态重规划。</li>
+          <li><strong>VLFM（Vision-Language Frontier Maps，Yokoyama et al. ICRA 2024，P42–P43）</strong>：如何零样本高效搜寻未探索房间里的目标？传统几何前沿探索（Frontier Exploration）盲目遍历所有“已探索自由区与未知区域的交界线（frontiers）”；<strong>VLFM 用预训练 BLIP-2 计算机器人各个朝向相机视野与目标文本描述（如 <code>"microwave"</code>）的图文余弦语义相关分，并将语义分数投影构建成二维价值地图，优先挑选语义得分最高的前沿点作为下一个导航路点</strong>（例如远远瞥见厨房吧台和冰箱，哪怕还没看见微波炉，BLIP-2 也会给通往厨房的前沿赋最高分，引导 Spot 直奔厨房！）。</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L16 P28 &amp; P32</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec16/p32.jpg" alt="L16 Multimodal Chain of Thought two stage" loading="lazy"/></div>
+            <div class="slide-note">Multimodal-CoT 两阶段架构：融合视觉特征先生成有据可依的 Rationale，再做 Answer Inference。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L16 P28 &amp; P36</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec16/p28.jpg" alt="L16 CLEVR compositional question programs" loading="lazy"/></div>
+            <div class="slide-note">CLEVR 结构化函数推理树与 ViperGPT（P36）Python 视觉程序执行一脉相承。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L16 P36</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec16/p36.jpg" alt="L16 ViperGPT Python execution for visual reasoning" loading="lazy"/></div>
+            <div class="slide-note">ViperGPT：用代码生成模型把复杂自然语言查询编译成调用视觉感知 API 的可执行 Python 代码。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L16 P42</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec16/p42.jpg" alt="L16 VLFM Vision-Language Frontier Maps" loading="lazy"/></div>
+            <div class="slide-note">VLFM 零样本语义导航：BLIP-2 为相机视角相对目标语义打分，引导机器人优先探索最可能藏有目标的未知前沿。</div>
+          </div>
+        </div>
+
+        <h2>4. 从 VLM 语义通向机器人三维物理操作：六大代表架构全解（Part 4 Manipulation）</h2>
+        <p>为什么不能把原版 CLIP 直接拿来控机械臂？（P45）因为 4 亿图文对只教了“图里有什么名词”，完全没标注<strong>接触点在哪、三维空间怎么走、碰了之后物体怎么动</strong>。课程按“视觉表征改造 → 三维空间与物理约束落地”梳理了 <strong>6 套极具代表性的机器人操作方案（尤其 P60 五大系统汇总表必背！）</strong>：</p>
+
+        <ul>
+          <li><strong>双流表征融合 · CLIPort（Shridhar et al. CoRL 2021，P46）</strong>：借鉴人脑视觉双通路，将冻结的 <strong>CLIP 语义流（"What" pathway：理解语言指代什么颜色/类别）</strong>与 <strong>RGB-D 空间几何流（"Where" pathway：保持像素级高精度空间坐标）</strong>逐层跨连接融合，直接预测桌面吸盘/夹爪的 Pick 和 Place 像素可供性热力图（后续 Voltron / MPI / LaVA-Man 2025 进一步在人类操作视频与交互帧预测上预训练以强化动作动力学表征 P47–P49）。</li>
+        </ul>
+
+        <table>
+          <thead>
+            <tr>
+              <th>代表系统（P50–P60）</th>
+              <th>VLM 落地的中间表征（Grounded Reasoning Output）</th>
+              <th>底层机器人执行方式（Execution）与核心亮点</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. PaLM-E</strong><br/>（ICML 2023，P60）</td>
+              <td>以文本形式输出<strong>下一步高层技能指令</strong>（Next skill in text）。</td>
+              <td>交由预训练好的底层技能策略（Low-level skill policy）执行；强在长程多模态符号规划，弱在未见精细几何控制。</td>
+            </tr>
+            <tr>
+              <td><strong>2. VoxPoser</strong><br/>（CoRL 2023，P50–P51）</td>
+              <td>LLM 写代码调用开放检测分割，合成<strong>三维体素可供性与避障约束价值场（Composable 3D Value Maps）</strong>。</td>
+              <td>由基于模型的轨迹规划器（MPC）在 3D 价值场中实时零样本优化轨迹；抗动态干扰成功率 <strong>\(70\%\)</strong>（纯 LLM+原语为 \(0\%\)！）。</td>
+            </tr>
+            <tr>
+              <td><strong>3. MOKA</strong><br/>（RSS 2024，P52–P54）</td>
+              <td><strong>视觉标记提示（Mark-Based Visual Prompting）</strong>：在分割图上画出编号关键点（<code>P5, P3, Q1</code>）与网格块（<code>c4, e4</code>），让 GPT-4V 选出抓取点、功能点与前后路径格。</td>
+              <td>把 VLM 不擅长的连续三维坐标回归巧妙转化为 VLM 最擅长的<strong>图像视觉选择题</strong>，再反投影生成 3D 夹爪路点运动！</td>
+            </tr>
+            <tr>
+              <td><strong>4. ReKep</strong><br/>（CoRL 2024，P55–P56）</td>
+              <td>将多阶段灵巧任务（如倒茶）表示为 3D 语义关键点之间的<strong>子目标约束（Sub-goal constraints）</strong>与<strong>路径约束（Path constraints）</strong>函数。</td>
+              <td>例如倒茶：子目标约束“抓壶把→壶嘴对准杯口→倾倒”，路径约束“平移途中茶壶必须保持竖直防洒”；底层非线性优化器高频实时解出最优 \(SE(3)\) 末端位姿！</td>
+            </tr>
+            <tr>
+              <td><strong>5. DeliGrasp</strong><br/>（CoRL 2024，P57–P59）</td>
+              <td>用物理微调（FT on PhysObjects）+ 思维链（CoT）推理物体的<strong>质量 \(m\)、摩擦系数 \(\mu\) 与刚度 \(k\)</strong>，输出初始夹持力与指间距。</td>
+              <td>带接触力反馈自适应调节夹爪！抓 306 g 大牛油果时 <code>FT + CoT</code> 估重 300 g 达成 <strong>100% 抓取成功率</strong>（无 CoT 仅 10%–20%）；还能轻捏测刚度 \(\Delta F/\Delta x\) 挑出最软熟的牛油果做酱！</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L16 P46 &amp; P50</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec16/p46.jpg" alt="L16 CLIPort What and Where pathways" loading="lazy"/></div>
+            <div class="slide-note">CLIPort 双通路融合：CLIP 语义流解决 "What"，RGB-D 空间流解决精细 "Where"。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L16 P50</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec16/p50.jpg" alt="L16 VoxPoser composable 3D value maps" loading="lazy"/></div>
+            <div class="slide-note">VoxPoser：LLM 组合构建三维体素可供性与避障价值地图，直接驱动零样本闭环轨迹规划。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L16 P53</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec16/p53.jpg" alt="L16 MOKA mark based visual prompting" loading="lazy"/></div>
+            <div class="slide-note">MOKA 视觉打标提示：Grounding DINO + SAM 分割后在图上标点画格，让 GPT-4V 做离散选点选格。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L16 P56</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec16/p56.jpg" alt="L16 ReKep pouring tea constraints" loading="lazy"/></div>
+            <div class="slide-note">ReKep 倒茶案例：区分阶段性 <code>Sub-goal constraints</code>（抓把/对嘴/倾斜）与全程 <code>Path constraints</code>（平移保持壶身竖直）。</div>
+          </div>
+        </div>
+        <div class="slide-card">
+          <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L16 P60</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+          <div class="slide-img-wrap"><img src="assets/slides/lec16/p60.jpg" alt="L16 Summary table from grounded decisions to robot motion" loading="lazy"/></div>
+          <div class="slide-note">必背总表！五大具身 VLM 操作框架（PaLM-E / VoxPoser / MOKA / ReKep / DeliGrasp）的中间接地输出与底层执行器对照。</div>
+        </div>
+
+        <h2>5. 本讲必考真题与 Block 3 Tutorial 实战自测（点击展开分步答案）</h2>
+        <div class="quiz-wrap">
+          <details class="quiz-item">
+            <summary>Q1 [Block 3 Tutorial P38 · LLaVA 架构连接与维度计算真题] 给定六个模块：<code>Camera image</code>、<code>Image encoder (768 features per visual token)</code>、<code>Linear projector</code>、<code>Instruction tokens</code>、<code>Language model (4,096 input features)</code>、<code>Text response</code>。(1) 画出图像路径、指令路径与输出连接流向；(2) 写出单个视觉 Token 进入和离开 Linear projector 的特征维度（以及若写成列向量乘法 \(W\mathbf{z}\) 时权重矩阵 \(W\) 的行列数）！</summary>
+            <div class="quiz-ans">
+              <p><strong>(1) 双支路汇合流向</strong>：<br/>
+              • <strong>图像路径（Image path）</strong>：<code>Camera image</code> \(\longrightarrow\) <code>Image encoder (768维/token)</code> \(\longrightarrow\) <code>Linear projector</code> \(\longrightarrow\) 投射后的视觉 Token 序列进入 <code>Language model</code>；<br/>
+              • <strong>指令路径（Instruction path）</strong>：<code>Instruction tokens</code>（自然语言问题词嵌入，4,096维/token）直接与投影后的视觉 Token 一同送入 <code>Language model</code>；<br/>
+              • <strong>输出</strong>：<code>Language model</code> 自回归生成 <code>Text response</code>。<br/>
+              <strong>(2) 线性投影器维度</strong>：单个视觉 Token 的<strong>输入特征维度为 \(768\)</strong>，<strong>输出特征维度为 \(4{,}096\)</strong>（与语言模型输入宽度严格对齐，Token 数量保持不变；对应列向量左乘权重矩阵 \(W \in \mathbb{R}^{4096 \times 768}\)，即 4,096 行 \(\times\) 768 列）。</p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Q2 [Block 3 Tutorial P41 · Grounded-SAM 串联感知真题] 机器人面前放着两个杯子，收到自然语言指令 <code>"find the cup on the left"</code>。(1) 具备指代定位能力的 VLM（如 Grounding DINO 或指点模型 Molmo）如何定位所指杯子并把该选择传给 SAM？(2) SAM 接收哪些输入，整个组合系统最终返回什么？</summary>
+            <div class="quiz-ans">
+              <p><strong>(1) 指代定位与提示传递</strong>：定位模型联合读取图像与文本指令 <code>"the cup on the left"</code>，利用空间指代语义理解定位左侧那个杯子，并在图像坐标系中输出一个包住左杯的 <strong>2D 边界框（Bounding Box）</strong>（或落在左杯内部的 <strong>2D 指点坐标 Point</strong>），将该框或点作为空间提示（Prompt）传给 SAM。<br/>
+              <strong>(2) SAM 输入与系统最终输出</strong>：SAM 同时接收<strong>原始相机图像（Original camera image）</strong>与该<strong>空间提示（2D 框或 2D 点）</strong>，整个组合系统最终返回<strong>仅属于左侧目标杯子可见像素的精确二值实例分割掩码（Pixel-level instance segmentation mask）</strong>。</p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Q3 [综合对比] 对比 ReKep 与 DeliGrasp 在利用大模型辅助机器人操作时分别解决了什么传统纯几何视觉难以解决的痛点？</summary>
+            <div class="quiz-ans">
+              <p>• <strong>ReKep</strong> 解决了<strong>多阶段连续时空姿态与几何关系约束</strong>：通过将任务分解为 3D 关键点间的阶段性子目标约束（Sub-goal constraints，如壶嘴对准杯口）和全程路径约束（Path constraints，如搬运途中茶壶始终竖直防倾洒），让底层优化器能实时做带姿态约束的闭环轨迹重优化。<br/>
+              • <strong>DeliGrasp</strong> 解决了<strong>视觉不可直接观测的潜在力学属性（质量、摩擦、易碎/成熟软硬刚度）推理与力控握持</strong>：通过物理微调与思维链先从外观估计质量与摩擦以设定既不滑落又不捏碎的初始夹持力，再结合指间接触力与位移反馈在线测量刚度并动态调整。</p>
+            </div>
+          </details>
+        </div>
+
+        <div class="source-list">
+          <div class="source-list-title">SLIDE MAP / 本讲已收录原页（16 页）</div>
+          <div class="source-item">P05, P08–09, P13 (Foundation Models, CLIP Contrastive Matrix, Zero-Shot Prompting &amp; LLaVA Linear Projector Recipe) · P17, P20, P22 (Grounding DINO, SAM Architecture &amp; Grounded-SAM Chain) · P28, P32, P36, P42 (CLEVR Programs, Multimodal-CoT, ViperGPT Visual Programming &amp; VLFM Semantic Frontier Navigation) · P46, P50, P53, P56, P60 (CLIPort, VoxPoser 3D Value Maps, MOKA Visual Marks, ReKep Constraints &amp; 5-System Master Table)</div>
+        </div>
+      </article>
+      <div class="chapter-actions">
+        <button class="mark-read">✓ 标记本讲已读</button>
+        <div>
+          <button class="prev-btn">← 上一讲</button>
+          <button class="next-btn">下一讲 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- LECTURE 17                                                -->
+    <!-- ========================================================= -->
+    <section class="chapter-panel" data-id="lec17" id="chapter-lec17" aria-label="Lecture 17｜认知机器人架构与以人为中心的人机交互（HRI）：Subsumption、CRAM、可辨识运动与 StereoHO 递物">
+      <div class="chapter-topline">
+        <span class="chapter-index">LECTURE 17 · MODULE 5</span>
+        <span class="paper-section">Lecture17_Cognitive-Architectures-and-Human-Centred-Robotic-Systems.pdf · 44 Pages · Dr Changjae Oh · 精讲主线 + 12 页原图</span>
+      </div>
+      <article class="paper">
+        <h1>Lecture 17｜认知机器人架构与以人为中心的人机交互（HRI）：Subsumption、CRAM、可辨识运动与人机双手递物（StereoHO &amp; CORSMAL）</h1>
+        <blockquote>
+          <p><strong>全讲核心主线</strong>：当认知机器人走出空无一人的铁笼工厂，进入家庭、餐厅和医院与人类并肩协作时，它不仅需要一套能把高层知识推理与底层毫秒级避障统一起来的<strong>认知系统架构（Cognitive Architecture）</strong>，更需要读懂人的意图、让自己的动作也能被人一眼看懂，并在物理交接（如接过人类递来的装满水/米的透明杯子）中绝对不夹伤人手、不洒出内容物！本讲围绕五大支柱展开（<strong>注：Part 4 &amp; 5 正是主讲教师 Dr Changjae Oh 本人的核心科研成果 StereoHO 与 CORSMAL 竞赛基准，期末极重点！</strong>）：<strong>① 经典控制与认知架构（Deliberative/Reactive/Hybrid、Brooks 包容架构 Subsumption 与 CRAM） → ② 极大似然传感器建模与人类意图/运动预测三表征 → ③ HRI 用户发现（期望路径、Wizard-of-Oz）与 Dragan 可预测性（Predictability）vs. 可辨识性（Legibility） → ④ StereoHO 双目手-物三维重建（\(P = P_L \odot P_R\)）与避手安全抓取 → ⑤ CORSMAL 288 组递物评测基准、NASA-TLX 指标与消除混杂变量的平衡被试内实验设计</strong>。</p>
+        </blockquote>
+
+        <h2>1. 认知机器人系统架构：从包容架构（Subsumption）到 CRAM（Cognitive Architectures）</h2>
+        <h3>1.1 慎思式、反应式、混合式与 Brooks 包容架构（P04–P05，与 L01 深度呼应）</h3>
+        <ul>
+          <li><strong>三类基础控制范式（P04）</strong>：<strong>Deliberative（慎思规划式）</strong>依靠内部世界模型预先规划完整动作序列（全局深谋远虑，但遇突发扰动重规划慢）；<strong>Reactive（反应式）</strong>将传感器输入直接硬连线触发反射动作（毫秒级敏捷保命，但无记忆无长远目标）；<strong>Hybrid（三层混合式）</strong>由中间执行监控层（Executive）在顶层规划器与底层实时反馈控制环之间协调进度与异常恢复。</li>
+          <li><strong>包容架构（Subsumption Architecture，Rodney Brooks 1986，P05）</strong>：彻底摒弃缓慢的中心化符号世界模型，将控制系统按<strong>行为能力（competence levels）自底向上分层并行运行</strong>：
+            <ul>
+              <li><code>Level 0: Avoid obstacles</code>（最底层本能避障，时刻在线保命！）</li>
+              <li><code>Level 1: Wander</code>（随机漫游）</li>
+              <li><code>Level 2: Explore</code>（朝远方目标探索）</li>
+            </ul>
+            <strong>核心运行机制</strong>：各层异步并行运行；<strong>高层可以在不关闭底层安全回路的前提下，通过抑制（inhibition）或替换/重定向（suppression / redirection）信号来“包容（subsume）”低层行为</strong>——一旦障碍物突然贴近，Level 0 立即接管电机避险，鲁棒性极强！
+          </li>
+        </ul>
+
+        <h3>1.2 CRAM（Cognitive Robot Abstract Machine，Vernon，P06–P07）</h3>
+        <p>纯反应式架构没法理解复杂家务（比如 <code>"fetch the milk and pour it in the bowl"</code>）。<strong>CRAM（认知机器人抽象机）</strong>允许程序员编写<strong>欠特指的高层模糊行动计划（under-specified symbolic plans）</strong>，把“到底选哪把勺子、用什么姿态抓、倒奶倾角多大、放桌子哪个空位”留到<strong>运行时（at run time）</strong>根据现场感知动态实例化，并细化为一系列接触事件（Contact events）与运动阶段（Motion phases）。一个 CRAM 计划在运行时综合调用<strong>三大知识源（P07 必背三要素）</strong>：</p>
+        <ol>
+          <li><strong>先验常识知识（Prior knowledge）</strong>：物理与操作常识——“倾倒（pouring）动作通常是怎么做的？杯口该如何对准碗上方？”</li>
+          <li><strong>当前外部世界状态（Current world state）</strong>：感知定位——“牛奶盒和碗此刻分别在桌面的哪个三维位置？”</li>
+          <li><strong>机器人自身状态（Robot state）</strong>：本体状态——“夹爪此刻在哪里？手里当前正抓着什么东西？”</li>
+        </ol>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L17 P04 &amp; P05</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec17/p05.jpg" alt="L17 Subsumption architecture Brooks 1986" loading="lazy"/></div>
+            <div class="slide-note">Brooks (1986) 包容架构：Level 0 避障 / Level 1 漫游 / Level 2 探索并行运行，高层重定向信号而底层持续保底。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L17 P06</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec17/p06.jpg" alt="L17 CRAM Cognitive Robot Abstract Machine" loading="lazy"/></div>
+            <div class="slide-note">CRAM 认知架构：结合先验知识、世界状态与自身状态，在运行时动态解析抓取位姿、接触事件与运动阶段。</div>
+          </div>
+        </div>
+
+        <h2>2. 传感器似然标定与人类意图/运动预测（State and Intent Estimation）</h2>
+        <ul>
+          <li><strong>极大似然传感器观测模型学习（MLE Sensor Model Learning，P09）</strong>：在贝叶斯滤波（L09）中我们需要观测似然模型 \(g(z \mid x)\)。实操标定时，将目标放在一系列已知真实距离 \(x_i\) 处重复采集传感器读数 \(z_i\)，挑选使全部实测数据<strong>对数似然之和最大</strong>的参数化概率分布模型 \(\hat{g}\)：
+            <div class="formula">\[
+            \hat{g} = \arg\max_{g} \sum_{i=1}^{N} \log g(z_i \mid x_i)
+            \]</div>
+          </li>
+          <li><strong>单视角物理不可观测性与多视角互补（P08, P10）</strong>：单凭一张不透明纸杯的静态外观照片，机器人根本无法直接看穿杯子里面装了多少水、总质量有多重（需交互称重或液面线索）；人手握杯时手指还会严重遮挡杯身表面，必须融合第二台相机的立体视角才能补全被手指挡住的 3D 形状。</li>
+          <li><strong>人类目标意图推断与三种运动预测表征（Goal Inference &amp; Motion Forecasting，P11–P12 必考对比！）</strong>：观察人类手部前几帧运动轨迹 \(\xi_{0:t}\)，它可能同时兼容三个终点（或者在递物场景中：<strong>人到底是想把杯子递给机器人，还是仅仅想把杯子挪到旁边？</strong>）。根据不同安全与规划需求，预测人类未来运动有 <strong>3 种表征形式（P12）</strong>：
+            <ol>
+              <li><strong>单条预测轨迹（Single path）</strong>：只输出一条最可能的轨迹——计算最简单，但完全忽略人类临时变向的多峰不确定性；</li>
+              <li><strong>概率分布（Probability distribution）</strong>：给出未来每个空间位置的出现概率密度——适合做期望风险最小化软避障规划；</li>
+              <li><strong>可达集（Reachable set）</strong>：基于人体最大运动速度/加速度物理上限，圈出未来时间窗内人类<strong>所有物理上可能到达的位置集合</strong>——用于硬实时最坏情况（worst-case）零碰撞安全校验！</li>
+            </ol>
+          </li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L17 P09 &amp; P11</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec17/p11.jpg" alt="L17 Inferring a person goal" loading="lazy"/></div>
+            <div class="slide-note">早期观测轨迹的多目标歧义：同一段起步弧线可能通往多个终点，递物时需实时分辨“递给我”还是“挪开”。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L17 P12</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec17/p12.jpg" alt="L17 Representing a motion forecast" loading="lazy"/></div>
+            <div class="slide-note">必考三分类！人类未来运动预测的三种数学表征：Single path · Distribution · Reachable set。</div>
+          </div>
+        </div>
+
+        <h2>3. 以人为中心的交互设计与可预测运动 vs. 可辨识运动（HRI &amp; Legible Motion）</h2>
+        <h3>3.1 HRI 需求发现三板斧：期望路径、事件访谈与绿野仙踪法（Wizard-of-Oz，P14–P16）</h3>
+        <ul>
+          <li><strong>主动观察与期望路径（Active Observation &amp; Desire Lines，P14）</strong>：草坪上被行人踩出来的泥土捷径（desire line）诚实暴露了人类真实的行为偏好，远比发抽象调查问卷可靠——先观察真实足迹，再追问背后动因。</li>
+          <li><strong>锚定具体近期事件的访谈（Event-Grounded Interviewing，P15）</strong>：不要问“你平时一般需要什么机器人？”（受访者只会泛泛空谈），而要从具体真实事件切入：<em>"Walk me through your day yesterday"</em>，顺着故事追问例行习惯为何在某处被打断。</li>
+          <li><strong>绿野仙踪田野实验（Wizard-of-Oz Field Study，P16）</strong>：在花几个月写全自主算法之前，由研究员<strong>在幕后悄悄遥控</strong>一台机器人垃圾桶在大学食堂跑了 8 场午餐实地测试（Yang et al. 2015）。真实食客以为它是全自动的，自发展现出了设计者事先根本没想到的交互手势——<strong>人们会举起手里的垃圾朝它招手把它唤过来！</strong>这用极低成本提前验证并捕获了真实的社交线索。</li>
+        </ul>
+
+        <h3>3.2 人本感知运动代价与 Dragan 经典理论：Predictability vs. Legibility（P18–P21 必考辨析！）</h3>
+        <p>以人为中心的运动规划器（Human-aware motion planner，Mainprice et al. 2011，P18）不仅要不撞人，还会从<strong>人机社交舒适度</strong>出发对候选轨迹按三项代价打分：<strong>① 距离间隙（Distance / Proxemics 私人空间）</strong>、<strong>② 视野可见性（Visibility：尽量走在人的正前方视野内，绝不悄无声息从人背后盲区吓人！）</strong>与<strong>③ 人体工学可达性（Reachability：把交接点选在人手臂最省力舒适的区域）</strong>。此外，机器人在抓猜谜物体前<strong>眼神轻轻瞟一眼目标（Gaze cues / Nonverbal leakage，Mutlu et al. 2009，P21）</strong>就能大幅减少人类提问次数、显著加速协作默契！</p>
+        <p>更进一步，机械臂本身的运动轨迹形状也是一种无声的语言！Dragan, Lee &amp; Srinivasa（HRI 2013，P19–P20）严格区分了一对极易混淆但考试必考的核心概念——<strong>可预测性（Predictability）</strong>与<strong>可辨识性（Legibility）</strong>：</p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>维度</th>
+              <th>Predictable Motion（可预测运动）</th>
+              <th>Legible Motion（可辨识 / 意图透明运动）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>因果推理方向（核心口诀！）</strong></td>
+              <td><strong>已知目标 \(\longrightarrow\) 猜轨迹</strong><br/><em>"Given the goal \(G^*\), which path \(\xi\) would a human observer expect?"</em></td>
+              <td><strong>看开头轨迹 \(\longrightarrow\) 猜目标</strong><br/><em>"Given the start of the path \(\xi_{0:t}\), which goal \(G\) would a human observer infer?"</em></td>
+            </tr>
+            <tr>
+              <td><strong>数学优化目标</strong></td>
+              <td>\(\xi_{\text{pred}}^* = \arg\max_{\xi} P(\xi \mid G^*)\)（最小化常规能量/路径长度代价 \(C[\xi]\)）。</td>
+              <td>\(\xi_{\text{leg}}^* = \arg\max_{\xi} \int_0^T P(G^* \mid \xi_{0:t})\,w(t)\,dt\)（让贝叶斯观察者在<strong>运动最早期</strong>就对真实目标 \(G^*\) 产生接近 1 的后验确信度！）。</td>
+            </tr>
+            <tr>
+              <td><strong>双水瓶伸手轨迹几何特征（P20）</strong></td>
+              <td>直接走<strong>笔直的最短连线</strong>伸向目标水瓶；当桌上两个水瓶挨得很近时，前半程直线对观察者而言完全分不清到底去抓左瓶还是右瓶！</td>
+              <td>起步阶段<strong>故意向外侧明显弯曲夸张绕弧（exaggerated early curve）</strong>偏向目标水瓶那一侧，牺牲一点最短路径长度，换取人类同伴<strong>一眼秒懂</strong>机器人的意图！</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L17 P16 &amp; P18</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec17/p18.jpg" alt="L17 Costs for human-aware motion" loading="lazy"/></div>
+            <div class="slide-note">人本运动规划三大代价项：Distance（安全社交距离）、Visibility（留在人类视野内）、Reachability（舒适伸手区）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L17 P19</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec17/p19.jpg" alt="L17 Legibility and predictability definitions" loading="lazy"/></div>
+            <div class="slide-note">必背定义对比！Predictable = 给定目标猜路径；Legible = 给定路径开头反推目标。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L17 P20</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec17/p20.jpg" alt="L17 Reaching for one of two bottles predictable vs legible" loading="lazy"/></div>
+            <div class="slide-note">双瓶抓取直观图示：Predictable 走直线但前期意图模糊；Legible 早期向外侧大幅弯出以第一时间消除目标歧义。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L17 P16</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec17/p16.jpg" alt="L17 Wizard-of-Oz trash barrel field study" loading="lazy"/></div>
+            <div class="slide-note">Wizard-of-Oz 实地原型测试：后台遥控机器人垃圾桶观察真实食堂人群的自发招手交互行为。</div>
+          </div>
+        </div>
+
+        <h2>4. StereoHO 双目手-物三维重建与避手安全递物抓取（Dr Changjae Oh 核心研究！）</h2>
+        <p>在<strong>人递给机器人（Human-to-Robot, H2R Handover，P22–P32）</strong>任务中，人类手里捏着一个机器人从未见过的容器（往往还是<strong>透明塑料啤酒杯或高脚红酒杯</strong>——普通红外结构光/ToF 深度相机看透明物体会直接穿透镜面失效，且人手指遮挡了大半个杯壁！）。<strong>StereoHO（Pang, Xompero, Oh &amp; Cavallaro, IEEE RA-L 2025，P25–P32）</strong>给出了一套纯靠双视角 RGB 图像的安全交接闭环：</p>
+        <ol>
+          <li><strong>双视角立体形状编码体素融合（Two-View Voxel Probability Multiplication，P27–P28）</strong>：左右两台标定好的 RGB 相机分别提取人手与手持物体的分割图，各自在三维体素空间预测每个体素上各个离散形状编码（shape codes）的概率分布 \(P_L\) 与 \(P_R\)，并在每个体素位置对每个形状编码做<strong>逐元素乘积融合（Hadamard Product）</strong>：
+            <div class="formula">\[
+            P = P_L \;\odot\; P_R
+            \]</div>
+            随后解码得分最高的形状编码，同时恢复出完整的 <strong>3D 人手表面网格（Hand surface）与被遮挡手持物体的完整 3D 表面（Object surface）</strong>（显著优于单视角背面瞎猜 P29）！
+          </li>
+          <li><strong>避手安全抓取筛选准则（Hand-Aware Grasp Selection，P30 必考安全规则）</strong>：在重建出的物体三维表面生成候选抓取位姿，接着做严格的<strong>人手碰撞体积剔除</strong>——<strong>只要某个候选夹爪闭合/接近包络体积（gripper volume）内部包含任何一个重建出的人手三维点，立即一票否决剔除该候选抓取！</strong>从而在物理上杜绝夹伤递物者手指。</li>
+          <li><strong>实验洞察与诚实基准分析（P31–P32）</strong>：在包含透明容器的 8 种家居物体（96 组配置）上，StereoHO 取得 <strong>75% 抓取成功率 / 50% 稳妥放置成功率</strong>，大幅碾压专门修补透明深度的 ClearGrasp（41% / 15%）与原始深度基线（20% / 5%）；而在 4 种非全透明规则 CORSMAL 杯子上，简单的几何圆柱体拟合基线（Cylinder baseline: 79% / 67%）与 StereoHO（75% / 66%）旗鼓相当——这提示我们在工程选型时要根据物体透明度与形状复杂度客观权衡模型开销。</li>
+        </ol>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L17 P27</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec17/p27.jpg" alt="L17 StereoHO reconstruction pipeline" loading="lazy"/></div>
+            <div class="slide-note">StereoHO 双目三维重建流水线：双分割视图 → 体素形状编码概率逐点相乘 \(P = P_L \odot P_R\) → 解码完整手与物 3D 表面。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L17 P30</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec17/p30.jpg" alt="L17 Hand-aware grasp selection" loading="lazy"/></div>
+            <div class="slide-note">避手抓取硬安全判据：若夹爪三维空间体积内落入任何人手点云，直接拒绝该抓取候选！</div>
+          </div>
+        </div>
+
+        <h2>5. CORSMAL 递物基准测试与严谨的 HRI 实验设计方法论（Benchmarking &amp; Study Design）</h2>
+        <h3>5.1 CORSMAL H2R 国际基准（288 组严苛测试配置，P34–P38）</h3>
+        <p><strong>CORSMAL Handover Benchmark（Sánchez-Matilla et al. 2020 &amp; ICRA 2026 国际竞赛）</strong>要求机械臂从人类手中接过<strong>从未见过且内部填充量未知</strong>的容器（4 种杯子：白杯、红软杯、透明啤酒杯、高脚红酒杯；测试空杯与装大米两种填充状态），平稳运送到桌面指定目标位置且<strong>不洒出内容物</strong>：</p>
+        <div class="formula">\[
+        4\;\text{cups} \;\times\; 3\;\text{grips（握姿）} \;\times\; 3\;\text{handover areas（交接区）} \;\times\; 2\;\text{fillings（空/装米）} \;\times\; 4\;\text{people} \;=\; \mathbf{288\;\text{configurations}}
+        \]</div>
+        <p>全流程分段量化测量指标（P37）：<strong>① 接触前（Before contact）</strong>：非接触估计杯子尺寸、填充液位、总质量与人手位姿；<strong>② 交接传输中（During transfer）</strong>：各阶段耗时与安全载荷转移松手确认（P22 监测支撑力变化）；<strong>③ 放置落桌时（At placement）</strong>：距目标点定位误差（mm）与<strong>容器内保留的内容物质量（Retained content mass，考核有无晃洒！）</strong>。</p>
+
+        <h3>5.2 人机团队三维评价指标、混杂偏差（Confounding）与平衡被试内设计（P39–P41 必考实验设计题！）</h3>
+        <ul>
+          <li><strong>人机协作三维度评价体系（Steinfeld et al. 2006，P39）</strong>：
+            <ol>
+              <li><strong>团队整体 · 任务绩效（Team — Task performance）</strong>：任务完成总耗时与请求人工援助次数；</li>
+              <li><strong>人类操作员 · 主观负荷（Operator — Workload）</strong>：操作到底有多累多紧张？使用国际标准多维主观测评量表 <strong>NASA-TLX</strong>；</li>
+              <li><strong>机器人 · 自主度（Robot — Autonomy）</strong>：机器人在无需人工干预下能独立连续工作的时长（Neglect tolerance / Mean time between interventions）。</li>
+            </ol>
+          </li>
+          <li><strong>混杂变量陷阱（Confounding Variable，P40）与顺序平衡被试内设计（Counterbalanced Within-Subject Design，P41）</strong>：<br/>
+          假设你要对比两套控制器 A 和 B 的快慢，结果把<strong>熟练老手全分到了控制器 A 组，新手全分到了控制器 B 组</strong>——此时“操作员经验（Operator experience）”同时影响分组与完成时间，构成了致命的<strong>混杂变量（Confounder）</strong>，实验结论完全无效！<br/>
+          <strong>两大标准消除手段</strong>：① 被试间实验必须做<strong>随机化分配（Randomised assignment）</strong>；② 更高效的<strong>平衡顺序被试内实验（Counterbalanced Within-Subject Study，P41）</strong>——例如检验“机械臂抓稳后发出松手提示音（Release cue）能否帮递物者更快松手”：让每位受试者都体验有提示和无提示两种条件，并将受试者对半分成两组交替颠倒先后顺序：
+            <ul>
+              <li><strong>Order A</strong>：先测 <code>Cue ON</code> \(\longrightarrow\) 再测 <code>Cue OFF</code></li>
+              <li><strong>Order B</strong>：先测 <code>Cue OFF</code> \(\longrightarrow\) 再测 <code>Cue ON</code></li>
+            </ul>
+            以此彻底抵消“越做越熟练（学习效应）”或“越做越累（疲劳效应）”带来的顺序偏差！同时客观记录<strong>从机械臂确认抓稳到人类完全松开手的时间差</strong>，并在测后追问受试者“你理解刚才那个提示信号是什么意思吗？”实现主客观交叉印证。
+          </li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L17 P36</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec17/p36.jpg" alt="L17 CORSMAL 288 configurations" loading="lazy"/></div>
+            <div class="slide-note">CORSMAL 递物评测矩阵：\(4\text{ 杯}\times 3\text{ 握法}\times 3\text{ 空间区}\times 2\text{ 填充}\times 4\text{ 受试者} = 288\) 组全因子实验。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L17 P40</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec17/p40.jpg" alt="L17 Confounding in a controller comparison" loading="lazy"/></div>
+            <div class="slide-note">必考实验设计纠错：操作员经验导致的混杂因果三角（Confounding），必须用随机分组或 AB/BA 平衡顺序消除。</div>
+          </div>
+        </div>
+
+        <h2>6. 本讲高频考点自测（点击展开参考答案）</h2>
+        <div class="quiz-wrap">
+          <details class="quiz-item">
+            <summary>Q1 [经典概念对比] 在人机协作运动规划中（Dragan et al. 2013），严格区分 Predictable motion（可预测运动）与 Legible motion（可辨识运动）的因果条件方向，并以机械臂伸手抓取桌面上并排放置的两个水瓶之一为例，描述两者的轨迹几何差异！</summary>
+            <div class="quiz-ans">
+              <p>• <strong>Predictable motion（已知目标 → 符合预期的轨迹）</strong>：假设人类观察者<strong>已经事先知道</strong>机器人要去抓哪一个水瓶 \(G^*\)，机器人选择最符合人类常规效率预期的路径（最大化 \(P(\xi \mid G^*)\)），几何上表现为从起点直奔目标水瓶的<strong>最短直线轨迹</strong>。<br/>
+              • <strong>Legible motion（观察早期轨迹 → 快速反推未知目标）</strong>：假设人类观察者<strong>事先不知道</strong>机器人想抓两个并排水瓶中的哪一个，机器人优化轨迹使观察者仅凭<strong>起始一小段运动前缀 \(\xi_{0:t}\)</strong> 就能最快、最无歧义地推断出真实目标（最大化后验 \(P(G^* \mid \xi_{0:t})\)）。几何上，当两瓶靠得很近时，直线路径在前半程极其模糊，而 Legible 轨迹会在<strong>起步阶段故意向目标水瓶外侧明显弯出弧线</strong>，以尽早向人类传达明确意图。</p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Q2 [StereoHO 与安全递物机制] 为什么单视角深度相机在人机递交透明水杯时容易失败？简述 StereoHO 如何融合双视角 RGB 信息重建三维手-物表面，以及它在挑选抓取位姿时如何保证绝对不夹到人手。</summary>
+            <div class="quiz-ans">
+              <p><strong>① 单视角深度失败原因</strong>：常规深度相机对透明材质会发生折射/透射导致深度缺失或严重畸变，同时递物者的手指会遮挡住很大一部分杯身表面，单视角无法准确观测背面被挡几何。<br/>
+              <strong>② StereoHO 融合与避手准则</strong>：StereoHO 从左右两个标定 RGB 视角先分割手与物体，分别在三维体素空间预测各形状编码的概率 \(P_L\) 与 \(P_R\)，通过逐体素逐编码乘积 <strong>\(P = P_L \odot P_R\)</strong> 融合双目证据并解码出完整的 3D 人手表面与物体表面；在物体表面生成候选抓取位姿后，检查夹爪闭合/接近的 3D 空间体积，<strong>剔除所有夹爪体积内包含重建人手三维点的候选抓取</strong>。</p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Q3 [HRI 实验设计纠错题] 某团队设计实验检验“机械臂抓稳杯子后亮绿灯提示（Cue ON vs. Cue OFF）能否缩短人类递物者的松手等待时间”。若让前 10 名熟练实验室成员全部测 Cue ON，后 10 名校外新手全部测 Cue OFF，该设计存在什么致命缺陷？请设计一个严谨的平衡被试内（within-subject）实验方案及核心测量指标！</summary>
+            <div class="quiz-ans">
+              <p><strong>① 致命缺陷</strong>：存在严重的<strong>混杂变量偏差（Confounding）</strong>——受试者的先前经验与实验条件完全绑定，无法分辨松手更快究竟是因为绿灯提示有效，还是因为实验室老手本来就更熟悉机械臂。<br/>
+              <strong>② 严谨的平衡被试内方案（Counterbalanced Within-Subject Design）</strong>：让全部 20 名受试者每个人都测试 <code>Cue ON</code> 和 <code>Cue OFF</code> 两种条件，但随机均分为两组颠倒测试顺序——<strong>Order A（10人）先测 <code>Cue ON → Cue OFF</code>，Order B（10人）先测 <code>Cue OFF → Cue ON</code></strong>，从而消除熟练度学习效应与疲劳顺序效应。<br/>
+              <strong>③ 核心测量指标</strong>：客观记录每次交接中<strong>从机械臂确认抓稳时刻到人类完全松手撤离之间的耗时（release latency）</strong>（及内容物保留率/失败次数），辅以 NASA-TLX 负荷量表及测后询问递物者“你认为绿灯代表什么含义”以核验信号可理解性。</p>
+            </div>
+          </details>
+        </div>
+
+        <div class="source-list">
+          <div class="source-list-title">SLIDE MAP / 本讲已收录原页（12 页）</div>
+          <div class="source-item">P05–06 (Brooks Subsumption Architecture &amp; CRAM Runtime Knowledge Sources) · P11–12 (Human Goal Inference &amp; 3 Motion Forecast Representations: Single Path / Distribution / Reachable Set) · P16, P18–20 (Wizard-of-Oz Trash Barrel Field Study, Human-Aware Planning Costmaps &amp; Dragan Predictability vs Legibility) · P27, P30 (StereoHO Voxel Fusion \(P = P_L \odot P_R\) &amp; Hand-Aware Grasp Rejection) · P36, P40 (CORSMAL 288-Configuration Handover Benchmark &amp; Confounding / Counterbalanced HRI Study Design)</div>
+        </div>
+      </article>
+      <div class="chapter-actions">
+        <button class="mark-read">✓ 标记本讲已读</button>
+        <div>
+          <button class="prev-btn">← 上一讲</button>
+          <button class="next-btn">下一讲 →</button>
+        </div>
+      </div>
+    </section>
+
     <!-- LECTURES_CONTENT_END -->
   </main>
 
@@ -6461,7 +6989,9 @@ const chapters = [
   { id: "lec12", heading: "Lecture 12｜Module 3 综合习题、Webots 轮速-陀螺仪融合实验与动力学欧拉积分", short: "L12 习题·陀螺融合·欧拉动力学" },
   { id: "lec13", heading: "Lecture 13｜机器人深度学习计算机视觉：3D 表征、检测分割、6D 位姿、可供性与视觉伺服", short: "L13 深度学习视觉与视觉伺服" },
   { id: "lec14", heading: "Lecture 14｜机器人模仿学习（Imitation Learning）：行为克隆、复合误差、DAgger 与逆强化学习", short: "L14 模仿学习 BC/DAgger/IRL" },
-  { id: "lec15", heading: "Lecture 15｜机器人强化学习（Reinforcement Learning）：MDP、价值函数、Actor-Critic 与样本效率", short: "L15 强化学习 MDP/Actor-Critic" }
+  { id: "lec15", heading: "Lecture 15｜机器人强化学习（Reinforcement Learning）：MDP、价值函数、Actor-Critic 与样本效率", short: "L15 强化学习 MDP/Actor-Critic" },
+  { id: "lec16", heading: "Lecture 16｜视觉-语言模型（VLMs）：CLIP、LLaVA、开放感知、空间推理与机器人灵巧操作", short: "L16 VLM 机器人感知与操作" },
+  { id: "lec17", heading: "Lecture 17｜认知机器人架构与以人为中心的人机交互（HRI）：Subsumption、CRAM、可辨识运动与 StereoHO 递物", short: "L17 认知架构·HRI·StereoHO" }
   // LECTURES_DATA_END
 ];
 
