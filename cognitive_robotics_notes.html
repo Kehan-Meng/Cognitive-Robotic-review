@@ -461,10 +461,21 @@
         <span class="nav-label">手眼协调与 3D 像素反投影</span>
         <span class="nav-check" aria-hidden="true">✓</span>
       </button>
+      <div class="module-tag">Module 3 · Sensing, Navigation &amp; SLAM</div>
+      <button class="chapter-link" data-chapter="lec08" title="Lecture 8｜轮式移动机器人运动学、编码器里程计与不确定度传播">
+        <span class="nav-num">L08</span>
+        <span class="nav-label">移动机器人运动学与里程计</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
+      <button class="chapter-link" data-chapter="lec09" title="Lecture 9｜概率状态估计：传感器融合、卡尔曼/EKF 与粒子滤波">
+        <span class="nav-num">L09</span>
+        <span class="nav-label">概率状态估计：KF / EKF / 粒子滤波</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
       <!-- LECTURES_NAV_END -->
     </nav>
     <div class="side-bottom">
-      <div class="badge">动态更新中 · 已收录 7 / 20 讲</div>
+      <div class="badge">动态更新中 · 已收录 9 / 20 讲</div>
       <div>课程考核：Exam 75% · Coursework 25%</div>
       <div style="margin-top:6px">提示：点击任意 <b>PPT 原页</b> 可全屏放大；<code>←</code> / <code>→</code> 切换讲次；<code>Esc</code> 退出放大。</div>
     </div>
@@ -490,10 +501,10 @@
       <h1>从物理具身到认知智能<br/>Cognitive Robotic Systems 精讲</h1>
       <p>将每讲最关键的 <strong>PPT 原页截图</strong> 与 <strong>深度中文拆解、矢量流程图、数学公式和英文考点</strong> 融为一体。在 VS Code 工作区中持续动态更新，一路覆盖 L01 → L20。</p>
       <div class="metrics">
-        <div class="metric"><strong>L01 – L07</strong><span>Module 1–2 已全收录</span></div>
-        <div class="metric"><strong>137 Slides</strong><span>精选 PPT 原页嵌入</span></div>
+        <div class="metric"><strong>L01 – L09</strong><span>当前已收录</span></div>
+        <div class="metric"><strong>172 Slides</strong><span>精选 PPT 原页嵌入</span></div>
         <div class="metric"><strong>75% Exam</strong><span>标出英文与理科考点</span></div>
-        <div class="metric"><strong>LaTeX + Code</strong><span>公式推导与 MATLAB 实战</span></div>
+        <div class="metric"><strong>LaTeX + Code</strong><span>公式推导与手算全覆盖</span></div>
       </div>
     </header>
 
@@ -3333,6 +3344,777 @@ end</code></pre>
       </div>
     </section>
 
+    <!-- ========================================================= -->
+    <!-- LECTURE 08                                                -->
+    <!-- ========================================================= -->
+    <section class="chapter-panel" data-id="lec08" id="chapter-lec08" aria-label="Lecture 8｜轮式移动机器人运动学、编码器里程计与不确定度传播">
+      <div class="chapter-topline">
+        <span class="chapter-index">LECTURE 08 · MODULE 3 · MOBILE ROBOTS</span>
+        <span class="paper-section">Lecture_08_Mobile_Robots_Pose_Estimation.pdf · 34 Pages · 精讲主线 + 16 页原图辅助</span>
+      </div>
+      <article class="paper">
+        <h1>Lecture 8｜轮式移动机器人运动学、编码器里程计与不确定度传播</h1>
+        <blockquote>
+          <p><strong>全讲核心问题</strong>：机械臂的基座钉死在地上，而移动机器人的机身坐标系 \(\{B\}\) 在世界系 \(\{W\}\) 里到处跑——<em>“小车跑了一分钟，它现在到底在哪？”</em><br/>
+          本讲建立平面移动机器人的三大计算支柱：① <strong>差速驱动与全向轮/麦轮运动学</strong>（含瞬时曲率中心 ICC 与精确圆弧积分）；② <strong>轮式编码器航位推算（Odometry / Dead Reckoning）中点积分手算</strong>；③ <strong>为什么航向误差会转化为横向位置漂移（香蕉形分布）及不确定度传播公式</strong>。</p>
+        </blockquote>
+
+        <h2>1. 平面位姿、差速驱动运动学与瞬时曲率中心（ICC）</h2>
+        <h3>1.1 差速驱动正运动学（Differential-Drive Forward Kinematics · P06–P07）</h3>
+        <p>移动机器人在二维平面上的完整位姿有 3 个自由度：\(\mathbf{p} = [x,\; y,\; \theta]^\top\)（世界系位置 + 航向角 heading）。移动机器人最经典的结构是<strong>差速驱动（Differential Drive，如 e-puck 和 TurtleBot3 Burger）</strong>：左右两个独立驱动轮半径均为 \(r\)，两轮触地点间距（轮距/轴长）为 \(L\)。在<strong>理想纯滚动无侧滑（rolling without slip）</strong>假设下，左右轮角速度 \((\omega_l, \omega_r)\) 对应的轮缘线速度为 \(v_l = r\omega_l,\; v_r = r\omega_r\)，车轴中点的前向线速度 \(v\) 与偏航角速度 \(\omega\) 为：</p>
+        <div class="formula">\[\boxed{
+        v = \frac{v_r + v_l}{2} = \frac{r(\omega_r + \omega_l)}{2}, \qquad
+        \omega = \frac{v_r - v_l}{L} = \frac{r(\omega_r - \omega_l)}{L}
+        }\]</div>
+        <p>把机身速度投影回世界坐标系 \(\{W\}\)，即得连续时间平面运动学方程：</p>
+        <div class="formula">\[\dot{x} = v\cos\theta, \qquad \dot{y} = v\sin\theta, \qquad \dot{\theta} = \omega\]</div>
+        <p><em>物理直觉秒查符号</em>：右轮比左轮快（\(\omega_r \gt \omega_l\)）\(\implies \omega \gt 0\)，车向左（逆时针）拐弯！<br/>
+        <strong>课堂 e-puck 算例（P07）</strong>：\(r = 20.5\,\text{mm}=0.0205\,\text{m},\; L = 52\,\text{mm}=0.052\,\text{m},\; \omega_l = 2\,\text{rad/s},\; \omega_r = 3\,\text{rad/s}\) \(\implies v = \frac{0.0205(3+2)}{2} = \mathbf{0.05125\,\text{m/s}}\)，\(\omega = \frac{0.0205(3-2)}{0.052} = \mathbf{0.39423\,\text{rad/s}}\)。</p>
+
+        <h3>1.2 瞬时曲率中心（ICC）与精确圆弧积分（P08–P09）</h3>
+        <p>当 \(\omega \neq 0\) 时，整台车绕着<strong>车轮轴线延长线上的一点</strong>做瞬时圆周运动，该点称为<strong>瞬时曲率中心（Instantaneous Centre of Curvature, ICC）</strong>，有符号转弯半径 \(R\)（左转为正、右转为负）及世界系下 ICC 坐标 \((x_c, y_c)\) 为：</p>
+        <div class="formula">\[\boxed{
+        R = \frac{v}{\omega} = \frac{L}{2}\,\frac{\omega_r + \omega_l}{\omega_r - \omega_l}, \qquad
+        x_c = x - R\sin\theta, \quad y_c = y + R\cos\theta
+        }\]</div>
+        <ul>
+          <li><strong>三大特殊运动状态（必背判断）</strong>：
+            ① <strong>两轮同速同向（\(\omega_r = \omega_l\)）</strong>：\(\omega = 0,\; R \to \infty\)（走直线）；
+            ② <strong>两轮等速反向（\(\omega_r = -\omega_l\)）</strong>：\(v = 0,\; R = 0\)（绕车轴中心原地自转 spin on the spot）；
+            ③ <strong>单轮停转（如 \(\omega_l = 0\)）</strong>：\(R = +L/2\)（以停住的那个轮子为圆心原地画圆 pivot）。
+          </li>
+          <li><strong>精确圆弧位姿积分（Exact Arc Integration · P09）</strong>：若在 \(\Delta t\) 内保持恒定 \((v, \omega)\) 且 \(\omega \neq 0\)，小车沿半径 \(R = v/\omega\) 的圆弧精确走过角度 \(\omega\Delta t\)：
+            <div class="formula">\[
+            x' = x - \frac{v}{\omega}\sin\theta + \frac{v}{\omega}\sin(\theta + \omega\Delta t), \qquad
+            y' = y + \frac{v}{\omega}\cos\theta - \frac{v}{\omega}\cos(\theta + \omega\Delta t), \qquad
+            \theta' = \theta + \omega\Delta t
+            \]</div>
+            （当 \(\omega \to 0\) 取极限即退化为直线公式 \(x' = x + v\Delta t\cos\theta,\; y' = y + v\Delta t\sin\theta\)。）
+          </li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L08 P06</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec08/p06.jpg" alt="Pose and frames" loading="lazy"/>
+            </div>
+            <div class="slide-note">移动机器人世界系 \(\{W\}\) 与随体机身系 \(\{B\}\) 的平面位姿 \((x,y,\theta)\)。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L08 P07</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec08/p07.jpg" alt="Differential-drive kinematics" loading="lazy"/>
+            </div>
+            <div class="slide-note">差速驱动正运动学公式与 e-puck 速度算例。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L08 P08</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec08/p08.jpg" alt="Instantaneous centre of curvature ICC" loading="lazy"/>
+            </div>
+            <div class="slide-note">瞬时曲率中心 ICC 与转弯半径 \(R = v/\omega\) 几何示意。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L08 P09</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec08/p09.jpg" alt="Exact arc integration" loading="lazy"/>
+            </div>
+            <div class="slide-note">精确圆弧位姿积分公式与速度指令模型 vs 里程计观测模型的区分。</div>
+          </div>
+        </div>
+
+        <h2>2. 非完整约束 vs 全向移动底盘（Nonholonomic vs Holonomic）</h2>
+        <p>为什么普通汽车和差速小车侧方停车这么费劲，不能直接横着平移进车位？因为普通车轮不能横向打滑，机身侧向速度恒为零，把 \(\dot{x}=v\cos\theta,\; \dot{y}=v\sin\theta\) 消去 \(v\) 就得到著名的<strong>非完整运动学约束（Nonholonomic Constraint · P10）</strong>：</p>
+        <div class="formula">\[\boxed{-\dot{x}\sin\theta + \dot{y}\cos\theta = 0}\]</div>
+        <p><strong>概念辨析（高频考题 · P11）</strong>：</p>
+        <ul>
+          <li><strong>Non-Holonomic（非完整约束机器人，如差速车、阿克曼转向汽车）</strong>：瞬时速度受不可积的微分约束限制（平面有 3 个位姿自由度，却只有 \(v, \omega\) 2 个瞬时控制输入，不能直接横移），虽然在无障碍空地上靠“转-走-转（turn-drive-turn）”多步机动最终能到达任意位姿，但路径规划必须考虑转向几何！</li>
+          <li><strong>Holonomic（完整约束 / 全向机器人，如三轮全向轮 Omni-wheel、四轮麦克纳姆轮 Mecanum，代表平台 Robotino、KUKA youBot）</strong>：轮缘装有自由被动滚子（Omni 滚子垂直于轮面，Mecanum 滚子呈 \(45^\circ\) 斜角），能同时独立产生机身纵向 \(v_x\)、横向 \(v_y\) 和自转 \(\omega_z\) 三个速度分量！其机身速度到轮速的映射由满秩<strong>轮式雅可比矩阵</strong>一步给出（P13–P14）：</li>
+        </ul>
+        <div class="formula">\[
+        \text{3 轮全向（夹角 }\alpha_i\text{）}:\;\;
+        \begin{bmatrix}\omega_1\\\omega_2\\\omega_3\end{bmatrix} = \frac{1}{r}\begin{bmatrix}-\sin\alpha_1 &amp; \cos\alpha_1 &amp; R \\ -\sin\alpha_2 &amp; \cos\alpha_2 &amp; R \\ -\sin\alpha_3 &amp; \cos\alpha_3 &amp; R\end{bmatrix}\begin{bmatrix}v_x\\v_y\\\omega_z\end{bmatrix},
+        \qquad
+        \text{4 轮麦轮}:\;\;
+        \begin{bmatrix}\omega_1\\\omega_2\\\omega_3\\\omega_4\end{bmatrix} = \frac{1}{r}\begin{bmatrix}1 &amp; -1 &amp; -(L_x+L_y) \\ 1 &amp; 1 &amp; (L_x+L_y) \\ 1 &amp; 1 &amp; -(L_x+L_y) \\ 1 &amp; -1 &amp; (L_x+L_y)\end{bmatrix}\begin{bmatrix}v_x\\v_y\\\omega_z\end{bmatrix}
+        \]</div>
+        <p><em>（注：由 4 个麦轮实测轮速反推机身速度 \([v_x, v_y, \omega_z]^\top\) 时，对该 \(4\times 3\) 矩阵求伪逆 \(J^+\) 即可；积分前别忘了先乘旋转矩阵把机身速度转回世界系！代价是被动滚子更容易打滑，里程计精度往往不如普通差速轮。）</em></p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L08 P10</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec08/p10.jpg" alt="Nonholonomic constraint" loading="lazy"/>
+            </div>
+            <div class="slide-note">差速驱动无瞬时侧向速度约束 \(-\dot{x}\sin\theta + \dot{y}\cos\theta = 0\)。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L08 P11</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec08/p11.jpg" alt="Holonomic vs Non-Holonomic" loading="lazy"/>
+            </div>
+            <div class="slide-note">Non-Holonomic vs Holonomic 核心对比。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L08 P13</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec08/p13.jpg" alt="Mecanum and Omni wheel matrices" loading="lazy"/>
+            </div>
+            <div class="slide-note">4 轮麦轮与 3 轮全向轮的速度雅可比矩阵。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L08 P14</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec08/p14.jpg" alt="Three omni wheels at 120 deg" loading="lazy"/>
+            </div>
+            <div class="slide-note">\(0^\circ, 120^\circ, 240^\circ\) 对称三全向轮满秩 \(3\times 3\) 矩阵。</div>
+          </div>
+        </div>
+
+        <h2>3. ★ 轮式编码器与中点航位推算（Odometry Midpoint Integration · 必考手算！）</h2>
+        <h3>3.1 从编码器脉冲（Ticks/Counts）到车轮行程与新位姿（P15–P19）</h3>
+        <p>增量式编码器（Proprioceptive 本体传感器！）记录车轮转过的脉冲数增量 \(\Delta n\)（设车轮每转一圈对应的有效解码总脉冲数为 \(N\)；若直接给角度增量 \(\Delta\phi\,\text{rad}\)，则 \(\Delta s = r\Delta\phi\)）：</p>
+        <div class="formula">\[\boxed{\Delta s = 2\pi r \,\frac{\Delta n}{N}}\]</div>
+        <p><em>实验平台参数速查（P15）</em>：<strong>e-puck</strong>（\(r=20.5\,\text{mm},\; L=52\,\text{mm},\; N=1000 \implies 0.129\,\text{mm/count}\)）；<strong>TurtleBot3 Burger</strong>（\(r=33\,\text{mm},\; L=160\,\text{mm},\; N=4096 \implies 0.05\,\text{mm/count}\)）。注意：单脉冲分辨率更高只代表<strong>量化误差更小</strong>，并不自动保证整体里程计更准！</p>
+        <p>算出左右轮行程 \(\Delta s_l, \Delta s_r\) 后，<strong>中点积分法（Midpoint Odometry Update · P18）</strong>用本步<strong>半程航向角 \(\theta_k + \frac{\Delta\theta}{2}\)</strong> 代替初始角 \(\theta_k\)，大幅减小曲线运动近似误差：</p>
+        <div class="formula">\[\boxed{
+        \Delta s = \frac{\Delta s_r + \Delta s_l}{2}, \qquad
+        \Delta\theta = \frac{\Delta s_r - \Delta s_l}{L}, \qquad
+        \begin{cases}
+        x_{k+1} = x_k + \Delta s \cos\!\left(\theta_k + \dfrac{\Delta\theta}{2}\right) \\[6pt]
+        y_{k+1} = y_k + \Delta s \sin\!\left(\theta_k + \dfrac{\Delta\theta}{2}\right) \\[4pt]
+        \theta_{k+1} = \theta_k + \Delta\theta
+        \end{cases}
+        }\]</div>
+
+        <p><strong>课堂完整手算示范（e-puck · P19）</strong>：从 \((0, 0, 0^\circ)\) 出发，\(r=0.0205\,\text{m},\; L=0.052\,\text{m},\; N=1000\)，测得 \(\Delta n_l = 500,\; \Delta n_r = 600\)：</p>
+        <ol>
+          <li>左右轮行程：\(\Delta s_l = 2\pi(20.5)\frac{500}{1000} = 64.40\,\text{mm}\)，\(\Delta s_r = 2\pi(20.5)\frac{600}{1000} = 77.28\,\text{mm}\)。</li>
+          <li>中心行程与转角：\(\Delta s = \frac{77.28+64.40}{2} = 70.84\,\text{mm}\)，\(\Delta\theta = \frac{77.28-64.40}{52} = \mathbf{0.2477\,\text{rad}} \;(14.19^\circ)\)。</li>
+          <li>中点航向 \(\theta_{\text{mid}} = 0 + \frac{0.2477}{2} = 0.12385\,\text{rad}\;(7.10^\circ)\) \(\implies x_1 = 70.84\cos(7.10^\circ) = \mathbf{70.30\,\text{mm}}\)，\(y_1 = 70.84\sin(7.10^\circ) = \mathbf{8.75\,\text{mm}}\)（右轮走得多，向左偏 \(y \gt 0\)，物理直觉吻合 ✓）。</li>
+        </ol>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L08 P15</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec08/p15.jpg" alt="e-puck and TurtleBot3 specs" loading="lazy"/>
+            </div>
+            <div class="slide-note">e-puck 与 TurtleBot3 Burger 几何与编码器参数对照。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L08 P17</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec08/p17.jpg" alt="Wheel encoders ticks to metres" loading="lazy"/>
+            </div>
+            <div class="slide-note">编码器脉冲转米制位移公式 \(\Delta s = 2\pi r \Delta n / N\)。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L08 P18</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec08/p18.jpg" alt="Midpoint odometry update" loading="lazy"/>
+            </div>
+            <div class="slide-note">航位推算（Dead Reckoning）中点积分三公式与四大前提假设。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L08 P19</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec08/p19.jpg" alt="Worked e-puck odometry example" loading="lazy"/>
+            </div>
+            <div class="slide-note">e-puck 脉冲转新位姿手算全流程。</div>
+          </div>
+        </div>
+
+        <h2>4. 里程计的 5 大误差源、香蕉形漂移与不确定度传播</h2>
+        <h3>4.1 系统误差 vs 非系统误差（校准能救什么、救不了什么？· P21 &amp; P31 Q5）</h3>
+        <ul>
+          <li><strong>可通过几何标定（如 UMBmark 正反转走正方形测试）消除的系统误差</strong>：① <strong>轮径/轮距参数 \((r, L)\) 失配</strong>（轮胎磨损或负重压扁使真实 \(r\) 变小，宽轮胎使有效接触间距 \(L\) 模糊）；② <strong>左右轮直径不等（\(r_l \neq r_r\)）</strong>（发直线指令车却走大圆弧）。</li>
+          <li><strong>标定绝对救不了、必须靠算法/外传感器融合的误差</strong>：③ <strong>编码器量化误差</strong>（每步最多差 \(\pm 0.5\) count）；④ <strong>离散步长近似误差</strong>（用中点或精确圆弧积分缓解）；⑤ <strong>车轮打滑（Slip，如压过电线、急加速/急刹、湿滑地面）</strong>——车轮空转了编码器照样计数，纯本体编码器对此完全失明！</li>
+        </ul>
+
+        <h3>4.2 航向误差如何变成横向位置灾难 &amp; 不确定度传播公式（P22–P23）</h3>
+        <p>里程计最要命的数学性质是<strong>“角度误差会随行驶距离线性放大成横向位置误差”</strong>：</p>
+        <div class="formula">\[\boxed{e_\perp = D \sin(\delta\theta) \approx D\,\delta\theta \quad (\delta\theta \text{ in rad})}\]</div>
+        <p><em>秒算必背（P22 &amp; P31 Q3）</em>：哪怕航向只偏了区区 \(\delta\theta = 1^\circ\)，往前直走 \(D = 1\,\text{m}\) 后，横向位置就偏出 \(1 \times \sin 1^\circ \approx \mathbf{17.5\,\text{mm}}\)！而且走得越远，由于 \(\cos\theta, \sin\theta\) 的非线性耦合，不确定度椭圆会被横向拉弯成经典的<strong>“香蕉形分布（Banana-shaped distribution）”</strong>！用一阶泰勒展开（雅可比线性化）传播位姿协方差矩阵 \(\Sigma_k\)：</p>
+        <div class="formula">\[\Sigma_{k+1} \approx F_p \,\Sigma_k\, F_p^\top + F_u \,Q_k\, F_u^\top \qquad \left(F_p = \frac{\partial f}{\partial \mathbf{p}},\;\; F_u = \frac{\partial f}{\partial \mathbf{u}}\right)\]</div>
+
+        <div class="callout-exam">
+          <div class="callout-title">★ 补充理科必会小题：乘积公式的相对不确定度合成法则（Uncertainty Propagation）</div>
+          <p style="margin:6px 0">在实验与笔试小题中，若物理量由独立带误差的测量值相乘/相除得到，例如 \(v = a \cdot t\)，其中加速度 \(a = 9.8 \pm 0.1\,\text{m/s}^2\)、时间 \(t = 1.2 \pm 0.1\,\text{s}\)，则<strong>相对标准差按平方和开根号合成</strong>：</p>
+          <div class="formula">\[
+          \frac{\sigma_v}{v} = \sqrt{\left(\frac{\sigma_a}{a}\right)^2 + \left(\frac{\sigma_t}{t}\right)^2}
+          = \sqrt{\left(\frac{0.1}{9.8}\right)^2 + \left(\frac{0.1}{1.2}\right)^2} \approx \sqrt{0.0102^2 + 0.0833^2} \approx 0.0840
+          \]</div>
+          <p style="margin:4px 0 0">先算均值 \(v = 9.8 \times 1.2 = 11.76\,\text{m/s}\)，再乘回得绝对不确定度 \(\sigma_v = 11.76 \times 0.0840 \approx 0.99\,\text{m/s}\)，规范报告为 \(v = (11.8 \pm 1.0)\,\text{m/s}\)！（若是加减法 \(z = x \pm y\)，则是<strong>绝对方差直接相加</strong> \(\sigma_z = \sqrt{\sigma_x^2 + \sigma_y^2}\)。）</p>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L08 P21</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec08/p21.jpg" alt="Where odometry goes wrong" loading="lazy"/>
+            </div>
+            <div class="slide-note">里程计 5 大误差源及其工程缓解措施（含 UMBmark 标定）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L08 P22</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec08/p22.jpg" alt="Heading error becomes position error banana" loading="lazy"/>
+            </div>
+            <div class="slide-note">\(1^\circ\) 航向误差走 \(1\,\text{m}\) 产生 \(17.5\,\text{mm}\) 侧偏，以及多步累积后的香蕉形分布。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L08 P23</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec08/p23.jpg" alt="Propagating uncertainty covariance" loading="lazy"/>
+            </div>
+            <div class="slide-note">协方差传播公式 \(\Sigma_{k+1} \approx F_p \Sigma_k F_p^\top + F_u Q_k F_u^\top\)：旧误差变形 + 新噪声注入。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L08 P31</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec08/p31.jpg" alt="Lecture 8 Formative Quiz" loading="lazy"/>
+            </div>
+            <div class="slide-note">课堂随堂自测 5 题（下方折叠区附 L12 Tutorial 配套大题精解）。</div>
+          </div>
+        </div>
+
+        <h2>5. Lecture 12 配套 Tutorial 例题精解（点击展开分步推导）</h2>
+        <div class="quiz-wrap">
+          <details class="quiz-item">
+            <summary>Ex 1 [L12 Tutorial P05] 差速小车（TurtleBot3 尺寸）\(r=0.033\,\text{m},\; L=0.160\,\text{m}\)，左轮 \(\omega_l=5\,\text{rad/s}\)，右轮 \(\omega_r=7\,\text{rad/s}\)。求线速度 \(v\)、角速度 \(\omega\)、转弯半径 \(R\)、机身系下的 ICC 坐标及转向方向。</summary>
+            <div class="quiz-ans">
+              <div class="formula">\[
+              v = \frac{0.033(7 + 5)}{2} = \mathbf{0.198\,\text{m/s}}, \qquad
+              \omega = \frac{0.033(7 - 5)}{0.160} = \frac{0.066}{0.160} = \mathbf{0.4125\,\text{rad/s}}, \qquad
+              R = \frac{v}{\omega} = \frac{0.198}{0.4125} = \mathbf{0.480\,\text{m}}
+              \]</div>
+              <p>因为右轮更快（\(\omega \gt 0\)），小车<strong>向左（逆时针 anticlockwise）</strong>转弯；在机身系（\(x\) 朝前，\(y\) 朝左）中，ICC 位于车轴向左延长线上：<strong>\({}^B\text{ICC} = (0,\; +0.480)\,\text{m}\)</strong>。</p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Ex 2 [L12 Tutorial P06] 同一小车 \(r=0.033\,\text{m},\; L=0.160\,\text{m},\; N=4096\)，从 \((0,0,0)\) 出发，测得 \(\Delta n_l = 1024,\; \Delta n_r = 1280\)。用中点积分求新位姿 \((x_1, y_1, \theta_1)\)。</summary>
+            <div class="quiz-ans">
+              <p>1. 车轮行程（注意 \(\frac{1024}{4096}=0.25\) 圈，\(\frac{1280}{4096}=0.3125\) 圈）：</p>
+              <div class="formula">\[
+              \Delta s_l = 2\pi(0.033)(0.25) = 0.051836\,\text{m}, \qquad
+              \Delta s_r = 2\pi(0.033)(0.3125) = 0.064795\,\text{m}
+              \]</div>
+              <p>2. 中心位移与转角（右轮走得更多 \(\implies\) 向左拐，预判 \(y_1 \gt 0\)）：</p>
+              <div class="formula">\[
+              \Delta s = \frac{0.064795 + 0.051836}{2} = \mathbf{0.05832\,\text{m}}, \qquad
+              \Delta\theta = \frac{0.064795 - 0.051836}{0.160} = \mathbf{0.08099\,\text{rad}}\;(4.64^\circ)
+              \]</div>
+              <p>3. 中点积分（\(\theta_{\text{mid}} = 0 + 0.08099/2 = 0.04050\,\text{rad}\)）：</p>
+              <div class="formula">\[
+              x_1 = 0.05832\cos(0.04050) \approx \mathbf{0.05827\,\text{m}}, \quad
+              y_1 = 0.05832\sin(0.04050) \approx \mathbf{+0.00236\,\text{m}}, \quad
+              \theta_1 = \mathbf{0.0810\,\text{rad}}
+              \]</div>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Q3. [PPT P31 Q5] 对比“轮胎长期磨损（tyre wear）”与“碾过地上的一根电缆（crossing a cable）”，哪种能通过轮系几何标定减小？哪种必须靠外部传感器？</summary>
+            <div class="quiz-ans">
+              • <strong>轮胎磨损</strong>属于缓慢稳定的<strong>系统性几何偏差（systematic bias）</strong>，重新标定有效车轮半径 \((r_l, r_r)\) 即可显著消除；<br/>
+              • <strong>碾过电缆引起的打滑/颠簸</strong>属于突发、不可重复的<strong>非系统性随机扰动（non-systematic disturbance / slip）</strong>，改变几何常数毫无帮助，必须融合 IMU、LiDAR 或相机等独立传感器进行闭环状态估计（引出下一讲 Lecture 9！）。
+            </div>
+          </details>
+        </div>
+
+        <div class="source-list">
+          <div class="source-list-title">SLIDE MAP / 本讲已收录原页（16 页）</div>
+          <div class="source-item">P06–09 (Planar Pose, Diff-Drive FK, ICC &amp; Exact Arc) · P10–11, P13–14 (Nonholonomic Constraint vs Omni/Mecanum Wheel Jacobians) · P15, P17–19 (e-puck/TurtleBot3 Specs, Encoders &amp; Midpoint Odometry) · P21–23, P31 (5 Error Sources, Heading-to-Position Banana Drift, Covariance Propagation &amp; Quiz)</div>
+        </div>
+      </article>
+      <div class="chapter-actions">
+        <button class="mark-read">✓ 标记本讲已读</button>
+        <div>
+          <button class="prev-btn">← 上一讲</button>
+          <button class="next-btn">下一讲 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- LECTURE 09                                                -->
+    <!-- ========================================================= -->
+    <section class="chapter-panel" data-id="lec09" id="chapter-lec09" aria-label="Lecture 9｜概率状态估计：传感器融合、卡尔曼/EKF 与粒子滤波">
+      <div class="chapter-topline">
+        <span class="chapter-index">LECTURE 09 · MODULE 3 · EXAM HEAVYWEIGHT</span>
+        <span class="paper-section">Lecture_09_Probabilistic_State_Estimation.pdf · 39 Pages · 精讲主线 + 19 页原图辅助</span>
+      </div>
+      <article class="paper">
+        <h1>Lecture 9｜概率状态估计：传感器融合、卡尔曼/EKF 与粒子滤波</h1>
+        <blockquote>
+          <p><strong>全讲核心主线（期末必考大户！）</strong>：Lecture 8 证明了纯里程计迟早会漂到十万八千里；而外部传感器也充满噪声——<em>“当两个不完美的传感器读数打架时，机器人该信谁？”</em><br/>
+          答案浓缩成贝叶斯一行黄金法则：<strong>\(\text{posterior} \propto \text{likelihood} \times \text{prior}\)（按各自的不确定度加权融合！）</strong>。22 级期末卷在这里连考了三道硬核计算：<strong>标量卡尔曼滤波、运动学状态空间矩阵 \((A, B)\) 构建、以及多维矩阵卡尔曼滤波五步递推手算</strong>——下面我们把每一块都掰碎讲透！</p>
+        </blockquote>
+
+        <h2>1. 传感器误差建模、噪声密度、混叠与标定（Part 1）</h2>
+        <p>任何传感器观测都遵循加性误差模型 \(\mathbf{z} = h(\mathbf{x}) + \mathbf{v}\)。先彻底分清四个极易混淆的传感器指标与公式（P07–P11）：</p>
+        <ul>
+          <li><strong>Accuracy（准确度）vs Precision（精密度）</strong>：Accuracy 是离真值有多近（受<strong>系统偏差 Bias</strong> 影响，靠<strong>标定 Calibration</strong> \(z = ax + b + \epsilon\) 消除）；Precision 是重复测量有多集中（受<strong>随机噪声 Noise</strong> 影响，靠<strong>滤波 Filtering</strong> 压制，但滤波会引入相位延迟）。</li>
+          <li><strong>IMU 噪声密度转测量方差 \(R\)（P08 数据手册实战）</strong>：陀螺仪手册常给白噪声密度 \(n_d\)（单位 \({}^\circ/\text{s}/\sqrt{\text{Hz}}\)）和等效带宽 \(B_{\text{eq}}\)，则测量标准差与滤波器方差 \(R\) 为：
+            <div class="formula">\[\sigma_\omega \approx n_d \sqrt{B_{\text{eq}}}, \qquad R = \sigma_\omega^2\]</div>
+            <em>例</em>：MPU-6050 的 \(n_d = 0.005\,{}^\circ/\text{s}/\sqrt{\text{Hz}},\; B_{\text{eq}} = 100\,\text{Hz} \implies \sigma_\omega = 0.005\times 10 = 0.05\,{}^\circ/\text{s} \implies R = 0.0025\,({}^\circ/\text{s})^2\)。
+          </li>
+          <li><strong>量化噪声方差公式（P09）</strong>：量化步长为 \(\Delta\) 时，若误差在 \([-\Delta/2, \Delta/2]\) 均匀分布，其方差为 \(\boxed{\sigma_q^2 = \dfrac{\Delta^2}{12}}\)。</li>
+          <li><strong>奈奎斯特采样与混叠（Aliasing · P10）</strong>：必须满足 \(f_s \gt 2 f_{\max}\) 并在采样前加抗混叠模拟滤波器（例如用 \(50\,\text{Hz}\) 采样 \(60\,\text{Hz}\) 振动信号，会混叠伪装成 \(|60-50| = 10\,\text{Hz}\) 的假低频摆动！）。同时注意执行器死区（Deadband）、齿隙（Backlash）、饱和（Saturation）与延迟（Latency）。</li>
+          <li><strong>单次方差 vs 均值方差（P11）</strong>：若单次独立测量方差为 \(s^2\)，则滤波器里的单步观测噪声应填 \(R = s^2\)（而 \(N\) 次独立读数算术平均值的方差是 \(s^2 / N\)）。</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L09 P02</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec09/p02.jpg" alt="posterior proportional to likelihood times prior" loading="lazy"/>
+            </div>
+            <div class="slide-note">全讲灵魂公式：\(\text{posterior} \propto \text{likelihood} \times \text{prior}\)。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L09 P07</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec09/p07.jpg" alt="Sensor specifications" loading="lazy"/>
+            </div>
+            <div class="slide-note">Accuracy \(\neq\) Precision：标定消系统偏差，滤波压随机噪声。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L09 P08</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec09/p08.jpg" alt="IMU specifications and R" loading="lazy"/>
+            </div>
+            <div class="slide-note">从 MPU-6050 手册噪声密度计算滤波器方差 \(R = (n_d\sqrt{B_{\text{eq}}})^2\)。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L09 P09</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec09/p09.jpg" alt="Common measurement errors" loading="lazy"/>
+            </div>
+            <div class="slide-note">Noise / Bias / Drift / Quantisation（\(\Delta^2/12\)）四类误差对比。</div>
+          </div>
+        </div>
+
+        <h2>2. ★ 两大直接传感器融合公式：逆方差加权与互补滤波（Part 2）</h2>
+        <h3>2.1 逆方差加权融合（Inverse-Variance Weighting · P14，高频小题！）</h3>
+        <p>两个独立无偏传感器同时测同一个物理量，读数分别为 \(z_1\)（方差 \(\sigma_1^2\)）和 \(z_2\)（方差 \(\sigma_2^2\)）。最优线性无偏估计（也是两个高斯分布相乘后的新均值与新方差）严格按<strong>方差的倒数（信息量/精度）</strong>分配权重：</p>
+        <div class="formula">\[\boxed{
+        \hat{x} = \frac{\dfrac{z_1}{\sigma_1^2} + \dfrac{z_2}{\sigma_2^2}}{\dfrac{1}{\sigma_1^2} + \dfrac{1}{\sigma_2^2}} = \frac{\sigma_2^2 z_1 + \sigma_1^2 z_2}{\sigma_1^2 + \sigma_2^2}, \qquad
+        \sigma_f^2 = \left(\frac{1}{\sigma_1^2} + \frac{1}{\sigma_2^2}\right)^{-1} = \frac{\sigma_1^2 \sigma_2^2}{\sigma_1^2 + \sigma_2^2}
+        }\]</div>
+        <p><strong>黄金结论</strong>：① 谁方差小（更准），谁权重就大（当且仅当 \(\sigma_1 = \sigma_2\) 时才退化为等权算术平均！）；② 融合后的方差 \(\sigma_f^2\) <strong>永远严格小于其中任何一个单独传感器的方差</strong>（信息越融合越确定！）。<br/>
+        <em>课堂算例（P14）</em>：\(z_1 = 10.0\,\text{m}\;(\sigma_1=2.0\Rightarrow\sigma_1^2=4)\)，\(z_2 = 10.6\,\text{m}\;(\sigma_2=1.0\Rightarrow\sigma_2^2=1)\) \(\implies \hat{x} = \frac{1(10.0)+4(10.6)}{4+1} = 0.2(10.0)+0.8(10.6) = \mathbf{10.48\,\text{m}}\)，融合标准差 \(\sigma_f = \sqrt{\frac{4\times 1}{4+1}} = \sqrt{0.8} \approx \mathbf{0.894\,\text{m}} \lt 1.0\,\text{m}\)！</p>
+
+        <h3>2.2 互补倾角滤波器（Complementary Tilt Filter · P14）</h3>
+        <p>测机身倾角时：陀螺仪积分响应极快但低频会慢慢漂移；加速度计测重力方向长期不漂但高频振动噪声极大。用权重 \(\alpha = \frac{\tau}{\tau + \Delta t} \in (0,1)\)（常取 \(0.95\sim 0.99\)）把高频陀螺仪与低频加速度计拼在一起：</p>
+        <div class="formula">\[\hat{\theta}_k = \alpha\left(\hat{\theta}_{k-1} + \omega_{g,k}\Delta t\right) + (1 - \alpha)\,\theta_{a,k}\]</div>
+        <p><em>（注意两个物理限制：① 剧烈机动加速时加速度计不再只测重力；② 重力竖直向下，因此加速度计<strong>永远无法提供水平偏航角 Yaw</strong>！）</em></p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L09 P11</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec09/p11.jpg" alt="Sensor calibration" loading="lazy"/>
+            </div>
+            <div class="slide-note">线性标定模型 \(z = ax + b + \epsilon\) 与残差方差估计。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L09 P14</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec09/p14.jpg" alt="Inverse-variance fusion and complementary filter" loading="lazy"/>
+            </div>
+            <div class="slide-note">逆方差加权高斯融合图示与互补滤波器公式。</div>
+          </div>
+        </div>
+
+        <h2>3. 通用贝叶斯滤波（Bayes Filter）：预测 → 修正两步循环（Part 3）</h2>
+        <p>在马尔可夫假设（当前状态 \(x_t\) 足以概括全部历史）下，所有递归状态估计器都遵循同一个“<strong>先用运动模型预测（Predict），再用观测似然修正并归一化（Correct）</strong>”的两步循环（P17–P18）：</p>
+        <div class="formula">\[
+        \begin{aligned}
+        \text{1. Predict（预测先验）}:\quad &amp; \overline{\operatorname{bel}}(x_t) = \int p(x_t \mid x_{t-1}, u_t)\,\operatorname{bel}(x_{t-1})\,dx_{t-1} \quad\text{（离散时把积分换成求和 }\sum_{x_{t-1}}\text{）} \\
+        \text{2. Correct（观测更新）}:\quad &amp; \operatorname{bel}(x_t) = \eta \, p(z_t \mid x_t)\,\overline{\operatorname{bel}}(x_t), \qquad \text{其中归一化常数 } \eta = \frac{1}{\sum_{x_t} p(z_t\mid x_t)\overline{\operatorname{bel}}(x_t)}
+        \end{aligned}
+        \]</div>
+        <p><strong>经典离散算例：走廊三扇门定位（P19）</strong>——走廊共 10 格（3 格是门，7 格是墙），初始完全不知道在哪（均匀先验 \(\overline{\operatorname{bel}}(x)=0.1\)）。传感器对着门读出“门”的概率 \(P(z=\text{door}\mid\text{door})=0.6\)，对着墙误读“门”的概率 \(P(z=\text{door}\mid\text{wall})=0.2\)。现在传感器读到一次“门”：</p>
+        <div class="formula">\[
+        P(z=\text{door}) = 3\times(0.6\times 0.1) + 7\times(0.2\times 0.1) = 0.18 + 0.14 = 0.32
+        \]</div>
+        <div class="formula">\[
+        \implies \operatorname{bel}(\text{door cell}) = \frac{0.06}{0.32} = \mathbf{0.1875}, \qquad \operatorname{bel}(\text{wall cell}) = \frac{0.02}{0.32} = \mathbf{0.0625} \qquad (3\times 0.1875 + 7\times 0.0625 = 1 \;\checkmark)
+        \]</div>
+        <p><em>关键直觉</em>：一次观测让每扇门的概率翻成墙的 3 倍，但<strong>依然留下 3 个并列峰值（多峰分布 Multimodal belief）</strong>——机器人知道自己在某扇门前，但还分不清是第几扇门！</p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L09 P17</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec09/p17.jpg" alt="Prior likelihood and posterior" loading="lazy"/>
+            </div>
+            <div class="slide-note">\(\operatorname{bel}(x_{t-1})\)、预测先验 \(\overline{\operatorname{bel}}(x_t)\)、观测似然 \(P(z_t\mid x_t)\) 与后验 \(\operatorname{bel}(x_t)\) 严格区分。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L09 P18</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec09/p18.jpg" alt="The Bayes filter loop" loading="lazy"/>
+            </div>
+            <div class="slide-note">通用贝叶斯滤波两步方程（无观测修正只做预测就退化为 Dead Reckoning）。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L09 P19</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec09/p19.jpg" alt="Corridor with three doors Bayesian update" loading="lazy"/>
+            </div>
+            <div class="slide-note">10 格走廊 3 扇门离散贝叶斯更新算例（产生三峰分布）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L09 P20</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec09/p20.jpg" alt="Markov assumptions and outlier gating" loading="lazy"/>
+            </div>
+            <div class="slide-note">马尔可夫假设、离群点劫持风险（Outlier hijacking）与三种信念表征对比。</div>
+          </div>
+        </div>
+
+        <h2>4. ★ 期末头号必考：卡尔曼滤波（KF）与扩展卡尔曼滤波（EKF）</h2>
+        <h3>4.1 运动学状态空间矩阵 \((A, B)\) 构建（★ 22 级真题考点！）</h3>
+        <p>做矩阵卡尔曼滤波前，经常要求你先把高中物理运动公式改写成离散线性状态方程 \(\mathbf{x}_k = A\mathbf{x}_{k-1} + B\mathbf{u}_k + \mathbf{w}_k\)（记时间步长为 \(\Delta t\) 或 \(t\)）：</p>
+        <ul>
+          <li><strong>二阶匀加速模型（状态 \(\mathbf{x} = [s,\; v]^\top\)，输入 \(u = a\)）</strong>：由 \(s_k = s_{k-1} + v_{k-1} t + \frac{1}{2}a t^2\) 与 \(v_k = v_{k-1} + a t\) 直接读出：
+            <div class="formula">\[
+            \begin{bmatrix} s_k \\ v_k \end{bmatrix} = \underbrace{\begin{bmatrix} 1 &amp; t \\ 0 &amp; 1 \end{bmatrix}}_{A} \begin{bmatrix} s_{k-1} \\ v_{k-1} \end{bmatrix} + \underbrace{\begin{bmatrix} \frac{1}{2}t^2 \\ t \end{bmatrix}}_{B} a
+            \]</div>
+          </li>
+          <li><strong>三阶匀加加速 / Jerk 模型（状态 \(\mathbf{x} = [s,\; v,\; a]^\top\)，输入 \(u = \dot{a}\)）</strong>：由泰勒展开 \(s_k = s + vt + \frac{1}{2}at^2 + \frac{1}{6}\dot{a}t^3\)：
+            <div class="formula">\[
+            \begin{bmatrix} s_k \\ v_k \\ a_k \end{bmatrix} = \underbrace{\begin{bmatrix} 1 &amp; t &amp; \frac{1}{2}t^2 \\ 0 &amp; 1 &amp; t \\ 0 &amp; 0 &amp; 1 \end{bmatrix}}_{A} \begin{bmatrix} s_{k-1} \\ v_{k-1} \\ a_{k-1} \end{bmatrix} + \underbrace{\begin{bmatrix} \frac{1}{6}t^3 \\ \frac{1}{2}t^2 \\ t \end{bmatrix}}_{B} \dot{a}
+            \]</div>
+          </li>
+        </ul>
+
+        <h3>4.2 ★ 卡尔曼滤波黄金五步方程（The Five Lines of KF · P23，一字不差背熟！）</h3>
+        <p>当系统为<strong>线性高斯模型</strong> \(\mathbf{x}_k = A\mathbf{x}_{k-1} + B\mathbf{u}_k + \mathbf{w}_k\;(\mathbf{w}_k\sim\mathcal{N}(0,Q))\)、观测 \(\mathbf{z}_k = H\mathbf{x}_k + \mathbf{v}_k\;(\mathbf{v}_k\sim\mathcal{N}(0,R))\) 且初始信念为高斯 \(\mathcal{N}(\hat{\mathbf{x}}_0, P_0)\) 时，贝叶斯滤波具有<strong>精确闭式解</strong>（注意部分老卷子把协方差 \(P\) 记作 \(\Psi\)、把观测矩阵 \(H\) 记作 \(C\)，符号不同公式完全一样！）：</p>
+        <div class="formula">\[\boxed{
+        \begin{aligned}
+        \text{【Predict 预测】}\quad
+        (1)\;\; \hat{\mathbf{x}}_k^- &amp;= A\,\hat{\mathbf{x}}_{k-1} + B\,\mathbf{u}_k &amp;&amp;\text{（先验状态均值预测）} \\
+        (2)\;\; P_k^- &amp;= A\,P_{k-1}\,A^\top + Q &amp;&amp;\text{（先验协方差预测：不确定度变大）} \\[6pt]
+        \text{【Update 更新】}\quad
+        (3)\;\; K_k &amp;= P_k^- H^\top \left(H\,P_k^- H^\top + R\right)^{-1} &amp;&amp;\text{（卡尔曼增益：权衡信预测还是信传感器）} \\
+        (4)\;\; \hat{\mathbf{x}}_k &amp;= \hat{\mathbf{x}}_k^- + K_k \underbrace{\left(\mathbf{z}_k - H\,\hat{\mathbf{x}}_k^-\right)}_{\text{残差 Innovation }\boldsymbol{\nu}_k} &amp;&amp;\text{（后验状态更新）} \\
+        (5)\;\; P_k &amp;= \left(I - K_k H\right) P_k^- &amp;&amp;\text{（后验协方差更新：不确定度缩小！）}
+        \end{aligned}
+        }\]</div>
+        <p><strong>增益 \(K\) 的两个极限物理直觉（必考简答 · P23 &amp; P36 Q3）</strong>（以标量直接观测 \(H=1\) 为例，\(K = \dfrac{P^-}{P^- + R} \in [0,1]\)）：<br/>
+        • 当传感器极准 <strong>\(R \to 0 \implies K \to 1\)</strong>：完全相信传感器，\(\hat{x} \to z\)；<br/>
+        • 当传感器噪声无穷大 <strong>\(R \to \infty \implies K \to 0\)</strong>：完全无视传感器，保留预测 \(\hat{x} \to \hat{x}^-\)！（若是估计一个<strong>静态常数</strong>如固定电压，\(A=1, u=0, Q=0\)，则无需求预测增长，随测量次数 \(k\to\infty\)，\(P_k\to 0, K_k\to 0\)，最终死死锁定真值过滤一切新噪声！）</p>
+
+        <h3>4.3 双重手算实战：标量 1D 版（P24）+ ★ 二维位置-速度矩阵版（22 级真题同款！）</h3>
+        <p><strong>算例 A（课堂 1D 标量一步更新 · P24）</strong>：\(\hat{x}_0 = 0,\; P_0 = 1,\; u = 1\,\text{m},\; z = 1.2\,\text{m},\; A=B=H=1,\; Q=R=0.25\)：<br/>
+        ① 预测：\(\hat{x}^- = 0 + 1 = 1.0\,\text{m}\)，\(P^- = 1 + 0.25 = 1.25\,\text{m}^2\)；<br/>
+        ② 更新：\(K = \dfrac{1.25}{1.25 + 0.25} = \dfrac{5}{6} \approx 0.8333 \implies \hat{x} = 1.0 + \dfrac{5}{6}(1.2 - 1.0) = \mathbf{1.1667\,\text{m}}\)，\(P = \left(1 - \dfrac{5}{6}\right)\times 1.25 = \mathbf{0.2083\,\text{m}^2}\)（一次测量让方差缩小到原来的 1/6！）。</p>
+
+        <div class="callout-exam">
+          <div class="callout-title">★ 算例 B（22 级真题级别：\(2\times 2\) 矩阵卡尔曼滤波手算——只测位置如何自动修正速度？！）</div>
+          <p style="margin:6px 0"><strong>题目</strong>：小车直线运动，状态 \(\mathbf{x} = [p,\; v]^\top\)。已知上一时刻 \(\hat{\mathbf{x}}_{0} = [0,\; 10]^\top\)，\(P_0 = \begin{bmatrix}1&amp;0\\0&amp;1\end{bmatrix}\)，步长 \(\Delta t=1\,\text{s}\) 故 \(A = \begin{bmatrix}1&amp;1\\0&amp;1\end{bmatrix}\)，无控制 \(B\mathbf{u}=\mathbf{0}\)，过程噪声 \(Q = \begin{bmatrix}0&amp;0\\0&amp;1\end{bmatrix}\)。传感器<strong>只能测位置</strong> \(H = [1\;\;0]\)，测量噪声方差 \(R = 2\)，本步测得位置 \(z_1 = 12\)。求更新后的状态 \(\hat{\mathbf{x}}_1\) 与协方差 \(P_1\)！</p>
+          <p style="margin:6px 0"><strong>Step 1 &amp; 2 预测状态与协方差</strong>：</p>
+          <div class="formula">\[
+          \hat{\mathbf{x}}_1^- = \begin{bmatrix}1&amp;1\\0&amp;1\end{bmatrix}\begin{bmatrix}0\\10\end{bmatrix} = \begin{bmatrix}10\\10\end{bmatrix}, \qquad
+          P_1^- = \begin{bmatrix}1&amp;1\\0&amp;1\end{bmatrix}\begin{bmatrix}1&amp;0\\0&amp;1\end{bmatrix}\begin{bmatrix}1&amp;0\\1&amp;1\end{bmatrix} + \begin{bmatrix}0&amp;0\\0&amp;1\end{bmatrix} = \begin{bmatrix}2&amp;1\\1&amp;1\end{bmatrix} + \begin{bmatrix}0&amp;0\\0&amp;1\end{bmatrix} = \begin{bmatrix}2&amp;1\\1&amp;2\end{bmatrix}
+          \]</div>
+          <p style="margin:6px 0"><strong>Step 3 算卡尔曼增益 \(K_1\)</strong>（因为 \(H=[1\;\;0]\)，\(H P_1^- H^\top\) 就是 \(P_1^-\) 的左上角元素 \(2\)，是个标量，求逆直接取倒数！）：</p>
+          <div class="formula">\[
+          S = H P_1^- H^\top + R = 2 + 2 = 4 \implies
+          K_1 = P_1^- H^\top S^{-1} = \begin{bmatrix}2&amp;1\\1&amp;2\end{bmatrix}\begin{bmatrix}1\\0\end{bmatrix}\cdot \frac{1}{4} = \begin{bmatrix}2\\1\end{bmatrix}\cdot 0.25 = \begin{bmatrix}0.50\\0.25\end{bmatrix}
+          \]</div>
+          <p style="margin:6px 0"><strong>Step 4 &amp; 5 更新状态与协方差</strong>（残差 \(\nu = z_1 - H\hat{\mathbf{x}}_1^- = 12 - 10 = 2\)）：</p>
+          <div class="formula">\[
+          \hat{\mathbf{x}}_1 = \begin{bmatrix}10\\10\end{bmatrix} + \begin{bmatrix}0.50\\0.25\end{bmatrix}(12 - 10) = \begin{bmatrix}\mathbf{11.0} \\ \mathbf{10.5}\end{bmatrix}, \qquad
+          P_1 = \left(\begin{bmatrix}1&amp;0\\0&amp;1\end{bmatrix} - \begin{bmatrix}0.50\\0.25\end{bmatrix}\begin{bmatrix}1&amp;0\end{bmatrix}\right)\begin{bmatrix}2&amp;1\\1&amp;2\end{bmatrix} = \begin{bmatrix}0.50&amp;0\\-0.25&amp;1\end{bmatrix}\begin{bmatrix}2&amp;1\\1&amp;2\end{bmatrix} = \begin{bmatrix}\mathbf{1.0} &amp; \mathbf{0.5} \\ \mathbf{0.5} &amp; \mathbf{1.75}\end{bmatrix}
+          \]</div>
+          <p style="margin:4px 0 0"><em>拍案叫绝的物理直觉</em>：传感器明明没测速度，为什么速度估计自动从 \(10\) 涨到了 \(10.5\)？因为预测协方差 \(P_1^-\) 出现了<strong>非对角线耦合项 \(P_{12}^-=1\)</strong>（走得比预期更远，大概率是因为车速本来就比 \(10\) 快）！这就是多维矩阵卡尔曼滤波最强大的威力！</p>
+        </div>
+
+        <h3>4.4 \(Q / R\) 调参规律与扩展卡尔曼滤波（EKF · P26–P28）</h3>
+        <ul>
+          <li><strong>\(Q\) 与 \(R\) 调参症状速断（P26 &amp; P36 Q5）</strong>：
+            ① <strong>\(R\) 太小 / \(Q\) 太大</strong> \(\implies\) 过度迷信传感器，输出曲线毛刺极多且极易被离群点带飞；
+            ② <strong>\(R\) 太大 / \(Q\) 太小</strong> \(\implies\) 过度固守运动模型，<strong>转弯机动时响应严重滞后（lag），甚至因过度自信（overconfidence）而发散</strong>！工程上常检查归一化新息 \(\nu / \sqrt{S}\)（其中 \(S = H P^- H^\top + R\)）来做卡方门限剔除离群点。</li>
+          <li><strong>扩展卡尔曼滤波（EKF · P27–P28）</strong>：真实差速小车的运动模型含 \(\cos\theta, \sin\theta\)、地标测距 \(h(\mathbf{x}) = \sqrt{(x-\ell_x)^2 + (y-\ell_y)^2}\) 含平方根，都是<strong>非线性</strong>的！EKF 的办法是：<strong>均值传播直接代非线性原函数 \(f, h\)，协方差传播与增益计算用当前估计点处的一阶雅可比矩阵 \(J_A = \frac{\partial f}{\partial \mathbf{x}},\; J_u = \frac{\partial f}{\partial \mathbf{u}},\; J_H = \frac{\partial h}{\partial \mathbf{x}}\) 局部线性化代替 \(A, H\)</strong>！<br/>
+          对差速小车中点模型（\(\theta_m = \theta + \Delta\theta/2\)）与单地标测距 \(\rho\)，三大 EKF 雅可比为（P28）：
+            <div class="formula">\[
+            J_A = \begin{bmatrix} 1 &amp; 0 &amp; -\Delta s\sin\theta_m \\ 0 &amp; 1 &amp; \Delta s\cos\theta_m \\ 0 &amp; 0 &amp; 1 \end{bmatrix}, \qquad
+            J_H = \begin{bmatrix} \dfrac{x - \ell_x}{\rho} &amp; \dfrac{y - \ell_y}{\rho} &amp; 0 \end{bmatrix}, \qquad
+            P^- = J_A P J_A^\top + J_u M J_u^\top
+            \]</div>
+            <em>EKF 局限</em>：只能在局部近似单峰高斯——如果非线性极强、初始不确定度极大（线性化失真可致发散），或者处于对称走廊有多处可能位置，单高斯 EKF 彻底无能为力！
+          </li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L09 P23</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec09/p23.jpg" alt="Five lines of the Kalman filter" loading="lazy"/>
+            </div>
+            <div class="slide-note">必背核心页：卡尔曼滤波五步方程与 \(R\to 0 / R\to\infty\) 极限。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L09 P24</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec09/p24.jpg" alt="1D Kalman update worked example" loading="lazy"/>
+            </div>
+            <div class="slide-note">1D 卡尔曼一步更新高斯曲线演化（方差缩小 6 倍）。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L09 P26</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec09/p26.jpg" alt="Tuning Q and R" loading="lazy"/>
+            </div>
+            <div class="slide-note">\(Q\) 与 \(R\) 失调的两大典型症状与新息协方差 \(S\) 诊断。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L09 P27</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec09/p27.jpg" alt="Extended Kalman Filter EKF" loading="lazy"/>
+            </div>
+            <div class="slide-note">EKF 核心思想（非线性函数传均值 + 局部雅可比传协方差）与近似局限。</div>
+          </div>
+        </div>
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 PPT 原页辅助 · L09 P28</span>
+            <span class="slide-zoom-hint">🔍 点击放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/slides/lec09/p28.jpg" alt="Differential-drive EKF Jacobians" loading="lazy"/>
+          </div>
+          <div class="slide-note">差速小车 + 地标测距的完整 EKF 雅可比矩阵 \(J_A, J_u, J_H\)（L11 EKF-SLAM 的直接前身！）。</div>
+        </div>
+
+        <h2>5. 粒子滤波（Particle Filter / MCL）与三大估计器选型表（Part 5）</h2>
+        <p>当机器人在一栋对称大楼里醒来完全不知道自己在哪层哪条走廊（<strong>全局定位 Global Localisation</strong>）时，真实信念是多峰分布（比如走廊 A 和走廊 B 各有一团高概率，而<strong>两个合法位置的平均值可能正好卡在中间承重墙里！</strong>）。单高斯 KF/EKF 直接崩溃，这时就轮到<strong>粒子滤波（Particle Filter，用于地图定位时称蒙特卡洛定位 MCL）</strong>登场（P30–P33）：</p>
+        <ul>
+          <li><strong>加权样本表征</strong>：用 \(N\) 个带权重的随机假设点（粒子）近似任意形状分布：\(\operatorname{bel}(x) \approx \sum_{i=1}^N w^{(i)}\delta(x - x^{(i)})\)（满足 \(\sum_i w^{(i)} = 1\)），<strong>完全不需要求任何雅可比线性化</strong>！</li>
+          <li><strong>三步核心循环（Sample → Weight → Resample · P31）</strong>：
+            <ol>
+              <li><strong>Predict（采样推进）</strong>：把每个粒子送入带随机过程噪声的运动模型 \(x_k^{(i)} \sim p(x_k \mid x_{k-1}^{(i)}, u_k)\)；</li>
+              <li><strong>Weight（似然打分并归一化）</strong>：按传感器似然更新权重 \(\tilde{w}_k^{(i)} = w_{k-1}^{(i)}\, p(z_k \mid x_k^{(i)})\)，再归一化 \(w_k^{(i)} = \tilde{w}_k^{(i)} / \sum_j \tilde{w}_k^{(j)}\)（代码中常用 <code>logw = logw - max(logw)</code> 防数值下溢）；</li>
+              <li><strong>Resample（按需重采样）</strong>：计算<strong>有效粒子数</strong> \(\boxed{N_{\text{eff}} = \dfrac{1}{\sum_{i=1}^N (w_k^{(i)})^2}}\)（例如权重 \((0.7, 0.1, 0.1, 0.1)\) 的 \(N_{\text{eff}} = 1/0.52 \approx 1.92\)）。当 \(N_{\text{eff}} \lt N/2\)（粒子退化，少数粒子垄断权重）时，按权重有放回抽取新粒子群（系统重采样 Systematic Resampling），并<strong>将所有新粒子权重重置为 \(1/N\)</strong>！（注意：若机器人被突然抱走——<strong>绑架问题 Kidnapped robot</strong>，单纯重采样无法恢复已灭绝区域的粒子，必须随机注入新粒子！）</li>
+            </ol>
+          </li>
+        </ul>
+
+        <table>
+          <thead>
+            <tr><th>选型维度（P34 必背表）</th><th>Kalman Filter (KF)</th><th>Extended KF (EKF)</th><th>Particle Filter (PF / MCL)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>模型要求</td><td>严格线性 + 高斯噪声</td><td>局部可线性化的平滑非线性模型</td><td>任意非线性 / 非高斯（只要能采样和算似然）</td></tr>
+            <tr><td>信念形状（Belief）</td><td>单峰高斯（精确闭式解）</td><td>单峰高斯近似</td><td>任意形状，<strong>天然支持多峰分布（Multimodal）</strong></td></tr>
+            <tr><td>典型机器人场景</td><td>线性目标跟踪、直接多传感融合</td><td>已知初值的位姿跟踪（IMU+里程计、EKF-SLAM）</td><td><strong>未知初值全局定位（Global localisation）</strong>、对称环境</td></tr>
+            <tr><td>算力开销</td><td>极低（随状态维数矩阵运算）</td><td>低~中（多一步函数与雅可比求值）</td><td>高（强依赖粒子数量 \(N\)，高维状态空间易粒子匮乏）</td></tr>
+          </tbody>
+        </table>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L09 P30</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec09/p30.jpg" alt="Particle representation multimodal corridors" loading="lazy"/>
+            </div>
+            <div class="slide-note">为什么对称走廊 A/B 必须用粒子滤波：单高斯的均值可能落在墙里！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L09 P31</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec09/p31.jpg" alt="Particle filter cycle Neff" loading="lazy"/>
+            </div>
+            <div class="slide-note">粒子滤波循环与有效样本数 \(N_{\text{eff}} = 1/\sum (w^{(i)})^2\)。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L09 P33</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec09/p33.jpg" alt="Monte Carlo localisation on e-puck" loading="lazy"/>
+            </div>
+            <div class="slide-note">蒙特卡洛定位（MCL）从全局撒点到多峰消歧再到收敛的完整演化。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L09 P34</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec09/p34.jpg" alt="Choosing an estimator KF vs EKF vs PF" loading="lazy"/>
+            </div>
+            <div class="slide-note">高频选型主观题必背表：KF vs EKF vs Particle Filter。</div>
+          </div>
+        </div>
+
+        <h2>6. Lecture 12 配套 Tutorial 例题精解（点击展开分步推导）</h2>
+        <div class="quiz-wrap">
+          <details class="quiz-item">
+            <summary>Ex 3 [L12 Tutorial P07] 两个独立零均值无偏距离传感器测同一固定距离：\(z_A = 2.0\,\text{m}\;(\sigma_A = 0.1\,\text{m})\)，\(z_B = 2.3\,\text{m}\;(\sigma_B = 0.3\,\text{m})\)。求逆方差加权融合估计 \(\hat{x}\) 及其标准差 \(\sigma_f\)，并说明何时等权平均才合理。</summary>
+            <div class="quiz-ans">
+              <p>先算方差（千万别把标准差直接当方差代进去！）：\(\sigma_A^2 = 0.01\,\text{m}^2,\;\; \sigma_B^2 = 0.09\,\text{m}^2\)。逆方差（精度）分别为 \(w_A' = 100,\; w_B' = 11.111\)（传感器 A 的权重占 \(90\%\)，因为其方差只有 B 的 \(1/9\)！）：</p>
+              <div class="formula">\[
+              \hat{x} = \frac{0.09(2.0) + 0.01(2.3)}{0.01 + 0.09} = \frac{0.18 + 0.023}{0.10} = \mathbf{2.03\,\text{m}}, \qquad
+              \sigma_f = \sqrt{\frac{0.01 \times 0.09}{0.01 + 0.09}} = \sqrt{0.009} \approx \mathbf{0.0949\,\text{m}}
+              \]</div>
+              <p>只有当两个独立无偏传感器的<strong>误差方差相等（\(\sigma_A = \sigma_B\)）</strong>时，等权算术平均才是最优的。</p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Ex 4 [L12 Tutorial P08] 标量卡尔曼一步手算：上一时刻 \(\hat{x}_{k-1}=2.0\,\text{m},\; P_{k-1}=0.5\,\text{m}^2\)，位移输入 \(u_k=0.5\,\text{m}\)，\(A=B=H=1\)，过程噪声 \(Q=0.1\,\text{m}^2\)，本步测量 \(z_k=2.7\,\text{m}\)，测量噪声 \(R=0.2\,\text{m}^2\)。求 \(\hat{x}^-, P^-, K, \hat{x}_k, P_k\)。</summary>
+            <div class="quiz-ans">
+              <p><strong>1. Predict（预测）</strong>：</p>
+              <div class="formula">\[\hat{x}^- = 2.0 + 0.5 = \mathbf{2.5\,\text{m}}, \qquad P^- = 0.5 + 0.1 = \mathbf{0.6\,\text{m}^2}\]</div>
+              <p><strong>2. Update（更新）</strong>：</p>
+              <div class="formula">\[
+              K = \frac{P^-}{P^- + R} = \frac{0.6}{0.6 + 0.2} = \mathbf{0.75}, \qquad
+              \hat{x}_k = 2.5 + 0.75\times(2.7 - 2.5) = \mathbf{2.65\,\text{m}}, \qquad
+              P_k = (1 - 0.75)\times 0.6 = \mathbf{0.15\,\text{m}^2}
+              \]</div>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Q3. [PPT P36 Q1 &amp; Q4] (1) 静止陀螺仪平均读数为 \(+0.4^\circ/\text{s}\)，这是什么误差、怎么处理？(2) 机器人在对称大楼任意位置开机，KF、EKF、PF 选哪个？为什么？</summary>
+            <div class="quiz-ans">
+              <p>(1) 属于<strong>系统零偏（Systematic Bias）</strong>；应在静止标定阶段估计该均值偏移并从后续实时读数中减去（若随温度/时间缓慢变化，则把陀螺仪零偏增广进状态向量在线估计）。<br/>
+              (2) 必须选 <strong>Particle Filter（粒子滤波）</strong>！因为对称大楼未知起点的初始位姿信念是<strong>多峰分布（Multimodal）</strong>，KF 和 EKF 都只能用单个高斯分布近似，无法同时保留多个分离走廊的位置假设。</p>
+            </div>
+          </details>
+        </div>
+
+        <div class="source-list">
+          <div class="source-list-title">SLIDE MAP / 本讲已收录原页（19 页）</div>
+          <div class="source-item">P02, P07–09, P11 (Specs, MPU-6050 Noise Density, Errors &amp; Calibration) · P14 (Inverse-Variance Weighting &amp; Complementary Filter) · P17–20 (Bayes Filter &amp; 3-Door Corridor Example) · P23–24, P26–28 (5 Lines of KF, 1D Example, Q/R Tuning &amp; Diff-Drive EKF Jacobians) · P30–31, P33–34 (Particle Filter, \(N_{\text{eff}}\), MCL &amp; KF/EKF/PF Selection Table)</div>
+        </div>
+      </article>
+      <div class="chapter-actions">
+        <button class="mark-read">✓ 标记本讲已读</button>
+        <div>
+          <button class="prev-btn">← 上一讲</button>
+          <button class="next-btn">下一讲 →</button>
+        </div>
+      </div>
+    </section>
+
     <!-- LECTURES_CONTENT_END -->
   </main>
 
@@ -3366,7 +4148,9 @@ const chapters = [
   { id: "lec04", heading: "Lecture 4｜串联机械臂正逆运动学、DH 参数法与雅可比矩阵", short: "L04 正逆运动学与 DH" },
   { id: "lec05", heading: "Lecture 5｜并联机械臂（Delta / 3-RRR）、两类奇异点、控制与足式机器人", short: "L05 并联与足式机器人" },
   { id: "lec06", heading: "Lecture 6｜Webots 物理仿真建模与 MATLAB SCARA 运动学编程", short: "L06 Webots 与 SCARA" },
-  { id: "lec07", heading: "Lecture 7｜手眼协调、相机针孔几何反投影与感觉运动闭环实验", short: "L07 手眼协调与 3D 视觉" }
+  { id: "lec07", heading: "Lecture 7｜手眼协调、相机针孔几何反投影与感觉运动闭环实验", short: "L07 手眼协调与 3D 视觉" },
+  { id: "lec08", heading: "Lecture 8｜轮式移动机器人运动学、编码器里程计与不确定度传播", short: "L08 移动机器人与里程计" },
+  { id: "lec09", heading: "Lecture 9｜概率状态估计：传感器融合、卡尔曼/EKF 与粒子滤波", short: "L09 概率估计 KF/EKF/PF" }
   // LECTURES_DATA_END
 ];
 
