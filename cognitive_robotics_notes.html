@@ -482,10 +482,21 @@
         <span class="nav-label">SLAM：占据栅格、EKF 与图优化</span>
         <span class="nav-check" aria-hidden="true">✓</span>
       </button>
+      <button class="chapter-link" data-chapter="lec12" title="Lecture 12｜Module 3 综合习题、Webots 轮速-陀螺仪融合实验与动力学欧拉积分">
+        <span class="nav-num">L12</span>
+        <span class="nav-label">习题总复习、陀螺融合与欧拉动力学</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
+      <div class="module-tag">Module 4 · AI, Vision &amp; Robot Learning</div>
+      <button class="chapter-link" data-chapter="lec13" title="Lecture 13｜机器人深度学习计算机视觉：3D 表征、检测分割、6D 位姿、可供性与视觉伺服">
+        <span class="nav-num">L13</span>
+        <span class="nav-label">深度学习机器人视觉与视觉伺服</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
       <!-- LECTURES_NAV_END -->
     </nav>
     <div class="side-bottom">
-      <div class="badge">动态更新中 · 已收录 11 / 20 讲</div>
+      <div class="badge">动态更新中 · 已收录 13 / 20 讲</div>
       <div>课程考核：Exam 75% · Coursework 25%</div>
       <div style="margin-top:6px">提示：点击任意 <b>PPT 原页</b> 可全屏放大；<code>←</code> / <code>→</code> 切换讲次；<code>Esc</code> 退出放大。</div>
     </div>
@@ -511,8 +522,8 @@
       <h1>从物理具身到认知智能<br/>Cognitive Robotic Systems 精讲</h1>
       <p>将每讲最关键的 <strong>PPT 原页截图</strong> 与 <strong>深度中文拆解、矢量流程图、数学公式和英文考点</strong> 融为一体。在 VS Code 工作区中持续动态更新，一路覆盖 L01 → L20。</p>
       <div class="metrics">
-        <div class="metric"><strong>L01 – L11</strong><span>当前已收录</span></div>
-        <div class="metric"><strong>207 Slides</strong><span>精选 PPT 原页嵌入</span></div>
+        <div class="metric"><strong>L01 – L13</strong><span>当前已收录</span></div>
+        <div class="metric"><strong>243 Slides</strong><span>精选 PPT 原页嵌入</span></div>
         <div class="metric"><strong>75% Exam</strong><span>标出英文与理科考点</span></div>
         <div class="metric"><strong>LaTeX + Code</strong><span>公式推导与手算全覆盖</span></div>
       </div>
@@ -4813,6 +4824,926 @@ end</code></pre>
       </div>
     </section>
 
+    <!-- ========================================================= -->
+    <!-- LECTURE 12                                                -->
+    <!-- ========================================================= -->
+    <section class="chapter-panel" data-id="lec12" id="chapter-lec12" aria-label="Lecture 12｜Module 3 综合习题、Webots 轮速-陀螺仪融合实验与动力学欧拉积分">
+      <div class="chapter-topline">
+        <span class="chapter-index">LECTURE 12 · MODULE 3 CAPSTONE &amp; DYNAMICS BONUS</span>
+        <span class="paper-section">Lecture_12_Tutorial_Webots_CE3.pdf · 17 Pages · 精讲主线 + 13 页原图 + 机电欧拉数值积分专题</span>
+      </div>
+      <article class="paper">
+        <h1>Lecture 12｜Module 3 综合习题总括、Webots 轮速-陀螺仪打滑融合实验与机电欧拉动力学</h1>
+        <blockquote>
+          <p><strong>全讲核心主线</strong>：本讲是 Module 3（移动机器人感知、估计、规划与 SLAM）的收官实战课，分为三大核心板块：<strong>① 八大计算母题四步标准化解题范式</strong>（串联 L08–L11 所有定量计算，建立防丢分检查单）；<strong>② Webots Coding Exercise 3（CE3）编码器-陀螺仪航向融合与受控打滑（Controlled-Slip）实验机理</strong>（透彻回答为什么陀螺仪能救“单轮差速打滑”却救不了“双轮对称打滑”，以及打滑结束后为何位置误差永不自动清零）；<strong>③ 理工高频计算专题加餐——机电微分方程（并联/耦合弹簧质量系统、电机齿轮减速箱折算惯量）与一阶/二阶显式欧拉（Euler）数值积分递推</strong>。</p>
+        </blockquote>
+
+        <h2>1. Module 3 考场四步解题铁律与八大计算母题总表（Part A: Tutorial Synthesis）</h2>
+        <h3>1.1 任何机器人定量计算题的“四步防扣分模板”（The Four-Point Pattern）</h3>
+        <p>课程在 Tutorial 总结页（P13）明确给出了期末阅卷最看重的<strong>四步工程解题习惯</strong>——很多同学算对数字却丢步骤分，往往就是漏了第 1、2、4 步：</p>
+        <div class="card-grid">
+          <div class="mini-card">
+            <span class="tag">1 · PREDICT FIRST</span>
+            <h4>先做物理符号与量级预判</h4>
+            <p>动笔算三角函数前先看物理直觉：例如 \(\omega_R \gt \omega_L\) 必向<strong>左（逆时针）</strong>转，\(\Delta\theta \gt 0\)，从 \(x\) 轴出发新位置必有 \(y_1 \gt 0\)；卡尔曼更新后的方差 \(P\) 必<strong>严格小于</strong>预测方差 \(P^-\) 和观测方差 \(R\)。</p>
+          </div>
+          <div class="mini-card">
+            <span class="tag">2 · UNCERTAINTY UNITS</span>
+            <h4>严分标准差 \(\sigma\) 与方差 \(\sigma^2\)</h4>
+            <p>题目有时给 \(\sigma_A = 0.1\,\text{m}\)，有时直接给 \(R = 0.2\,\text{m}^2\) 或 \(S = \operatorname{diag}(0.0225, 0.0004)\)！逆方差权重和卡尔曼公式里<strong>一律代入方差 \(\sigma^2\)</strong>，算完标准差记得开根号并带上平方/一次单位。</p>
+          </div>
+          <div class="mini-card">
+            <span class="tag teal">3 · STATE ASSUMPTIONS</span>
+            <h4>显式声明坐标系与模型假设</h4>
+            <p>写明机体系朝向（\(+x\) 向前、\(+y\) 向左、逆时针偏航为正）、角度一律转<strong>弧度（radians）</strong>、纯滚动无滑移（rolling without slip）、噪声零均值且相互独立（zero-mean, independent）。</p>
+          </div>
+          <div class="mini-card">
+            <span class="tag teal">4 · INTERPRET RESULTS</span>
+            <h4>解释物理意义与适用边界</h4>
+            <p>算出数字不是终点：例如 \(\chi^2\) 门限被拒绝（\(d^2 = 10.78 \gt 5.99\)），结论是“拒绝与该候选路标关联”，但<strong>不能断言该观测是坏点噪声</strong>（它完全可能是未建图的新路标！）。</p>
+          </div>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L12 P02</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec12/p02.jpg" alt="Lecture 12 Two Halves Tutorial and Webots Lab" loading="lazy"/>
+            </div>
+            <div class="slide-note">L12 双线结构：Part A 八道核心手算题 + Part B Webots 陀螺标定与受控打滑融合实验。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L12 P03</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec12/p03.jpg" alt="Lecture 12 Agenda" loading="lazy"/>
+            </div>
+            <div class="slide-note">六大议程把 L08 里程计、L09 滤波融合、L10 路径规划、L11 SLAM 与 CE3 实验闭环打通。</div>
+          </div>
+        </div>
+
+        <h3>1.2 八大母题核心公式、标准答案与易错陷阱一表通览</h3>
+        <p>前面我们在 L08–L11 各讲末尾已经逐题展开了这 8 道题的分步手算；这里将全部 8 道题的<strong>题干原页、核心公式与考前核对数值</strong>汇总成一张总表，复习时可先遮住右列自己默算一遍：</p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>题号 &amp; 对应讲次</th>
+              <th>核心公式（弧度制 SI）</th>
+              <th>标准答案核对基准</th>
+              <th>头号扣分陷阱</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Ex 1 · L08</strong><br/>轮速转 ICC 与转弯半径</td>
+              <td>\(v = \frac{r(\omega_R+\omega_L)}{2},\; \omega = \frac{r(\omega_R-\omega_L)}{L}\)<br/>\(R = \frac{v}{\omega} = \frac{L(\omega_R+\omega_L)}{2(\omega_R-\omega_L)}\)</td>
+              <td>\(v = 0.198\,\text{m/s}\)<br/>\(\omega = +0.4125\,\text{rad/s}\)（逆时针左转）<br/>\(R = 0.48\,\text{m},\;\text{ICC}=(0,\,+0.48)\,\text{m}\)</td>
+              <td>把轴距 \(L\) 忘除以 2，或把左转 ICC 写到 \(-y\) 侧。</td>
+            </tr>
+            <tr>
+              <td><strong>Ex 2 · L08</strong><br/>编码器脉冲与中点积分</td>
+              <td>\(\Delta s_{L,R} = 2\pi r \frac{\Delta n_{L,R}}{N}\)<br/>\(\bar{\theta} = \theta_0 + \frac{\Delta\theta}{2},\; \Delta\theta = \frac{\Delta s_R-\Delta s_L}{L}\)</td>
+              <td>\(\Delta s_L = 0.05184\,\text{m},\; \Delta s_R = 0.06480\,\text{m}\)<br/>\(\Delta s = 0.05832\,\text{m},\; \Delta\theta = 0.0810\,\text{rad}\)<br/>\((x_1,y_1,\theta_1)=(0.05827,\;0.00236,\;0.0810)\)</td>
+              <td>误用欧拉前向角 \(\theta_0=0\) 算 \(y_1\) 会得出 \(y_1=0\)，漏掉横向位移！</td>
+            </tr>
+            <tr>
+              <td><strong>Ex 3 · L09</strong><br/>双传感器逆方差融合</td>
+              <td>\(w_i = \frac{1/\sigma_i^2}{\sum 1/\sigma_j^2},\; \hat{x}=\sum w_i z_i\)<br/>\(\sigma_{\text{fused}} = \left(\frac{1}{\sigma_A^2}+\frac{1}{\sigma_B^2}\right)^{-1/2}\)</td>
+              <td>\(\sigma_A=0.1,\sigma_B=0.3 \implies w_A=0.9, w_B=0.1\)<br/>\(\hat{x} = 2.03\,\text{m}\)<br/>\(\sigma_{\text{fused}} = \sqrt{0.009} \approx 0.0949\,\text{m}\)</td>
+              <td>误用 \(1/\sigma\) 加权（算成 \(0.75:0.25\)）而非逆<strong>方差</strong> \(1/\sigma^2\)（\(9:1\)）！</td>
+            </tr>
+            <tr>
+              <td><strong>Ex 4 · L09</strong><br/>一维标量卡尔曼单步</td>
+              <td>\(\hat{x}^- = \hat{x}_{k-1}+u_k,\; P^- = P_{k-1}+Q\)<br/>\(K = \frac{P^-}{P^-+R},\; \hat{x}=\hat{x}^-+K(z-\hat{x}^-)\)<br/>\(P = (1-K)P^-\)</td>
+              <td>预测：\(\hat{x}^-=2.5\,\text{m},\; P^-=0.6\,\text{m}^2\)<br/>增益：\(K = \frac{0.6}{0.6+0.2} = 0.75\)<br/>更新：\(\hat{x}=2.65\,\text{m},\; P=0.15\,\text{m}^2\)</td>
+              <td>题目给的 \(P,Q,R\) 已经是<strong>方差</strong> \(\text{m}^2\)，千万别再平方一次！</td>
+            </tr>
+            <tr>
+              <td><strong>Ex 5 · L10</strong><br/>4-邻接 A* 与平局打破</td>
+              <td>\(f(n)=g(n)+h(n)\)<br/>\(h(x,y)=|x_G-x|+|y_G-y|\)</td>
+              <td>最优代价 \(g^*=6\)（与 Dijkstra 相同）<br/>A* 弹出节点远少于 Dijkstra；<strong>较大 \(g\) 优先</strong>打破平局更快逼近终点。</td>
+              <td>在候选刚进队列而非<strong>从优先队列弹出目标</strong>时提前终止，会丢最优性保证。</td>
+            </tr>
+            <tr>
+              <td><strong>Ex 6 · L10</strong><br/>二维 RRT 单步手算扩展</td>
+              <td>\(q_{\text{near}} = \arg\min_{v\in V}\|q_{\text{rand}}-v\|_2\)<br/>\(q_{\text{new}} = q_{\text{near}} + \min(1,\frac{\eta}{d})(q_{\text{rand}}-q_{\text{near}})\)</td>
+              <td>最近点 \(q_{\text{near}}=(1.5,\,1.2)\)，距离 \(d=1.7\)<br/>步长 \(\eta=0.5 \lt 1.7\)<br/>\(q_{\text{new}} \approx (1.941,\; 1.435)\)</td>
+              <td>只找最近点忘了乘截断比例 \(\eta/d\)，以及漏答<strong>整条连线碰撞检测</strong>。</td>
+            </tr>
+            <tr>
+              <td><strong>Ex 7 · L11</strong><br/>非对称 Log-Odds 与限幅</td>
+              <td>\(\ell_t = \operatorname{clamp}(\ell_{t-1}+\Delta\ell,\,-2,\,2)\)<br/>\(p = \frac{1}{1+e^{-\ell}}\)</td>
+              <td>3 hit + 2 miss：\(\ell = +1.3,\; p \approx 0.786\)<br/>限幅 \([-2,2]\) 下从 \(0\) 需 3 次 hit 到 \(2\)；从 \(1.3\) 只需 1 次额外 hit 到 \(2\)。</td>
+              <td>带限幅（clamping）时不能直接总次数相乘，必须<strong>按顺序逐步加并截断</strong>！</td>
+            </tr>
+            <tr>
+              <td><strong>Ex 8 · L11</strong><br/>Mahalanobis 关联卡方门</td>
+              <td>\(d^2 = \boldsymbol{\nu}^\top S^{-1}\boldsymbol{\nu} \le \chi^2_{0.95,2}=5.99\)</td>
+              <td>\(d_1^2 = 1+4 = 5.00 \le 5.99\)（通过 ✓）<br/>\(d_2^2 \approx 1.78+9.00 = 10.78 \gt 5.99\)（拒绝 ✗）</td>
+              <td>测角残差必须用 <strong>rad</strong>；未过门限可能是<strong>新路标</strong>，不一定只是杂波噪声。</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页 · L12 P05 (Ex 1)</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec12/p05.jpg" alt="L12 Example 1 Diff-drive ICC" loading="lazy"/></div>
+            <div class="slide-note">Ex 1 原题：差速驱动轮速求 \(v,\omega,R\) 与机体坐标系 ICC。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页 · L12 P06 (Ex 2)</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec12/p06.jpg" alt="L12 Example 2 Encoder counts to pose" loading="lazy"/></div>
+            <div class="slide-note">Ex 2 原题：编码器脉冲计数求单步中点积分位姿（与采样时长 \(\Delta t\) 无关！）。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页 · L12 P07 (Ex 3)</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec12/p07.jpg" alt="L12 Example 3 Inverse variance fusion" loading="lazy"/></div>
+            <div class="slide-note">Ex 3 原题：注意底部小字考点——BLUE 最小方差线性无偏估计<strong>不需要高斯分布假设</strong>！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页 · L12 P08 (Ex 4)</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec12/p08.jpg" alt="L12 Example 4 Scalar Kalman step" loading="lazy"/></div>
+            <div class="slide-note">Ex 4 原题：一维标量卡尔曼预测与测量更新标准五式。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页 · L12 P09 (Ex 5)</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec12/p09.jpg" alt="L12 Example 5 A* search and tie-breaking" loading="lazy"/></div>
+            <div class="slide-note">Ex 5 原题：\(4\times 4\) 栅格 A* 搜索、Dijkstra 对比与大小 \(g\) 平局打破策略。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页 · L12 P10 (Ex 6)</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec12/p10.jpg" alt="L12 Example 6 One RRT extension" loading="lazy"/></div>
+            <div class="slide-note">Ex 6 原题：二维欧氏空间手算一次 RRT 采样-找最近点-步长截断扩展。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页 · L12 P11 (Ex 7)</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec12/p11.jpg" alt="L12 Example 7 Asymmetric occupancy log odds" loading="lazy"/></div>
+            <div class="slide-note">Ex 7 原题：非对称 Log-Odds 更新与饱和限幅 \([-2,2]\) 防过度自信机制。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页 · L12 P12 (Ex 8)</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec12/p12.jpg" alt="L12 Example 8 Data association chi-square gate" loading="lazy"/></div>
+            <div class="slide-note">Ex 8 原题：二维高斯新息 Mahalanobis 距离 \(d^2 \le 5.99\) 门限测试。</div>
+          </div>
+        </div>
+
+        <h2>2. Webots CE3 实验精讲：编码器-陀螺仪航向融合与受控打滑分析（Part B: Webots Lab）</h2>
+        <h3>2.1 传感器读取、陀螺静止零偏标定与逆方差融合方程</h3>
+        <p>在 Webots 移动机器人实验中，我们同时拥有两类本体感受（proprioceptive）传感器：</p>
+        <ul>
+          <li><strong>车轮编码器（<code>PositionSensor</code>）</strong>：返回左右轮自仿真启动以来的累计转角 \(\phi_L(t_k),\,\phi_R(t_k)\;\text{[rad]}\)。在无打滑假设下，单步轮程与航向增量为：
+            <div class="formula">\[
+            \Delta s_{L,k} = r\bigl(\phi_{L,k} - \phi_{L,k-1}\bigr), \quad
+            \Delta s_{R,k} = r\bigl(\phi_{R,k} - \phi_{R,k-1}\bigr), \quad
+            \Delta s_k = \frac{\Delta s_{R,k} + \Delta s_{L,k}}{2}, \quad
+            \Delta\theta_{\text{wheel},k} = \frac{\Delta s_{R,k} - \Delta s_{L,k}}{L}
+            \]</div>
+          </li>
+          <li><strong>三轴陀螺仪（<code>Gyro</code>）</strong>：直接测量车体绕竖直轴 \(+z\) 的惯性角速度 \(\omega_{z,k}^{\text{meas}} = \omega_{z,k}^{\text{true}} + b_\omega + \eta_{g,k}\;\text{[rad/s]}\)。它<strong>完全不依赖车轮与地面的接触摩擦</strong>，但自带常值/慢变<strong>零偏（bias \(b_\omega\)）</strong>与热噪声 \(\eta_g\)。</li>
+        </ul>
+        <p><strong>第一步：静止零偏标定（Static Bias Calibration）</strong>。发车前令左右轮电机指令为 0，在静止状态下采集前 \(N_{\text{cal}}\) 个控制周期（例如 \(1\text{–}2\,\text{s}\)）的读数均值作为零偏估计 \(\hat{b}_\omega\)，并在后续每步积分前扣除：</p>
+        <div class="formula">\[
+        \hat{b}_\omega = \frac{1}{N_{\text{cal}}}\sum_{j=1}^{N_{\text{cal}}} \omega_{z,j}^{\text{meas}}, \qquad
+        \Delta\theta_{\text{gyro},k} = \bigl(\omega_{z,k}^{\text{meas}} - \hat{b}_\omega\bigr)\,\Delta t
+        \]</div>
+        <p><strong>第二步：逆方差线性无偏融合（Heading Increment Fusion）</strong>。设扣除零偏后，单步航向增量误差 \(\varepsilon_{\text{wheel},k}\) 与 \(\varepsilon_{\text{gyro},k}\) 均近似零均值、相互独立，方差分别为 \(\sigma_{\text{wheel}}^2\) 与 \(\sigma_{\text{gyro}}^2\)。用权重 \(\alpha \in [0, 1]\) 融合两者：</p>
+        <div class="formula">\[
+        \Delta\hat{\theta}_k = (1 - \alpha)\,\Delta\theta_{\text{wheel},k} + \alpha\,\Delta\theta_{\text{gyro},k}
+        \]</div>
+        <p>根据最小方差准则（Ex 3 逆方差加权），使融合方差 \(\operatorname{Var}(\Delta\hat{\theta}_k) = (1-\alpha)^2\sigma_{\text{wheel}}^2 + \alpha^2\sigma_{\text{gyro}}^2\) 最小的最优权重 \(\alpha^*\) 满足：</p>
+        <div class="formula">\[
+        \alpha^* = \frac{\sigma_{\text{wheel}}^2}{\sigma_{\text{wheel}}^2 + \sigma_{\text{gyro}}^2}
+        \quad\Longleftrightarrow\quad
+        \frac{\sigma_{\text{wheel}}^2}{\sigma_{\text{gyro}}^2} = \frac{\alpha^*}{1 - \alpha^*}
+        \]</div>
+        <p>例如 Exit Check Q3 中当设定 <strong>\(\alpha = 0.8\)</strong> 时，该固定权重在独立无偏误差模型下严格对应<strong>轮速计单步航向误差方差是陀螺仪的 \(\dfrac{0.8}{1-0.8} = 4\) 倍</strong>（标准差之比为 \(2:1\)）！融合得到高精度的 \(\Delta\hat{\theta}_k\) 后，再结合轮速计的中心线位移 \(\Delta s_k\) 进行<strong>中点积分（Midpoint Integration）</strong>推进平面位姿 \((\hat{x}_k, \hat{y}_k, \hat{\theta}_k)\)。</p>
+
+        <pre><code># Webots Python Controller 核心骨架：陀螺零偏标定 + 轮速-陀螺航向融合 (CE3)
+dt = TIME_STEP / 1000.0
+bias_samples = []
+x_hat, y_hat, theta_hat = 0.0, 0.0, 0.0
+prev_phi_l, prev_phi_r = ps_left.getValue(), ps_right.getValue()
+
+while robot.step(TIME_STEP) != -1:
+    phi_l, phi_r = ps_left.getValue(), ps_right.getValue()
+    omega_z_meas = gyro.getValues()[2]   # ENU / Webots 车体 +z 轴偏航角速度 [rad/s]
+
+    # Phase 1: 前 N_CAL 步保持静止，标定陀螺常值零偏 b_hat
+    if len(bias_samples) &lt; N_CAL:
+        left_motor.setVelocity(0.0); right_motor.setVelocity(0.0)
+        bias_samples.append(omega_z_meas)
+        prev_phi_l, prev_phi_r = phi_l, phi_r
+        if len(bias_samples) == N_CAL:
+            b_hat = sum(bias_samples) / len(bias_samples)
+        continue
+
+    # Phase 2: 计算编码器里程增量与扣偏后的陀螺航向增量
+    ds_l = WHEEL_RADIUS * (phi_l - prev_phi_l)
+    ds_r = WHEEL_RADIUS * (phi_r - prev_phi_r)
+    prev_phi_l, prev_phi_r = phi_l, phi_r
+
+    ds = 0.5 * (ds_r + ds_l)
+    dtheta_wheel = (ds_r - ds_l) / AXLE_LENGTH
+    dtheta_gyro  = (omega_z_meas - b_hat) * dt
+    residual_theta = dtheta_wheel - dtheta_gyro   # 诊断打滑的关键残差信号！
+
+    # Phase 3: 航向融合 + 中点位姿更新（注意：绝不读取 Supervisor 真值参与估计！）
+    dtheta_fused = (1.0 - ALPHA) * dtheta_wheel + ALPHA * dtheta_gyro
+    theta_mid = theta_hat + 0.5 * dtheta_fused
+    x_hat += ds * math.cos(theta_mid)
+    y_hat += ds * math.sin(theta_mid)
+    theta_hat += dtheta_fused</code></pre>
+
+        <h3>2.2 受控打滑实验（Controlled-Slip）深度机理：为什么陀螺仪能救“单轮打滑”，却救不了“双轮齐滑”？</h3>
+        <p>在 Webots 中，我们通过在地板特定区域配置低摩擦系数的 <code>ContactProperties</code> 来制造<strong>受控打滑区</strong>，并用 <code>Supervisor</code> 节点仅在后台记录真实轨迹（Ground Truth）做离线对比。三种典型工况的行为差异是期末高频概念简答题（对应 P14–P15）：</p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>实验工况</th>
+              <th>轮-陀螺航向残差 \(r_\theta = \Delta\theta_{\text{wheel}} - \Delta\theta_{\text{gyro}}\)</th>
+              <th>融合估计器表现与物理原因</th>
+              <th>打滑结束后残留什么误差？</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. 正常抓地行驶</strong><br/>（Normal Grip）</td>
+              <td>\(r_\theta \approx 0\)（仅含零均值微小随机白噪声）</td>
+              <td>无滑移模型假设成立；固定逆方差权重 \(\alpha^*\) 达到理论最小方差，航向与位置均紧贴真值。</td>
+              <td>仅随路程缓慢随机游走（\(\propto \sqrt{D}\)）。</td>
+            </tr>
+            <tr>
+              <td><strong>2. 单侧/差速打滑</strong><br/>（Differential / Asymmetric Slip，如单侧轮压冰）</td>
+              <td><strong>\(|r_\theta| \gg 0\) 剧烈跳变！</strong><br/>打滑轮空转使 \(\Delta s_R - \Delta s_L\) 严重失真，违反零均值无偏假设。</td>
+              <td>纯轮速计瞬间产生巨大虚假航向角跳变，导致出冰面后走直线也变成大斜线（\(D\sin\delta\theta\)）；<strong>陀螺融合（\(\alpha=0.8\) 或自适应降权轮速）能强力锁住真实航向 \(\hat{\theta}\)！</strong></td>
+              <td>航向角几乎被陀螺仪救回，但<strong>冰面期间单轮空转虚增的 \(\Delta s\) 位移偏差</strong>已写入 \((\hat{x},\hat{y})\)。</td>
+            </tr>
+            <tr>
+              <td><strong>3. 双轮同比例对称打滑</strong><br/>（Symmetric Longitudinal Slip，如直线起步双轮同步空转）</td>
+              <td><strong>\(r_\theta \approx 0\)（具有欺骗性的静默失效！）</strong><br/>因左右轮空转量近似抵消 \(\delta s_R \approx \delta s_L\)，\(\Delta\theta_{\text{wheel}} \approx 0 \approx \Delta\theta_{\text{gyro}}\)。</td>
+              <td><strong>陀螺仪对此完全无能为力！</strong>陀螺只测旋转角速度 \(\omega_z\)，不测线速度 \(v\)；前向位移 \(\Delta s = \frac{\Delta s_R+\Delta s_L}{2}\) 依然 100% 来自空转的车轮编码器！</td>
+              <td>航向角虽然没歪，但<strong>纵向累计位置严重超前（过冲）</strong>，且脱离冰面后该位置偏置<strong>永久保留</strong>！</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="callout-exam">
+          <div class="callout-title">🔥 L12 Webots 实验必背三条黄金工程结论（P14–P15 简答满分要点）</div>
+          <p>1. <strong>为什么打滑结束后累积位置误差（accumulated position error）不会消失？靠什么能修正？</strong><br/>
+          因为轮编码器与陀螺仪都只测量<strong>局部增量（increments / derivatives）</strong>，属于无绝对参考的航位推算（dead reckoning）。位姿是对历史增量的积分，积分器具有“永久记忆”——打滑结束后只能停止产生<strong>新的</strong>大打滑误差，却无法抵消已积分进 \((\hat{x},\hat{y})\) 的历史位置偏移。要修正它，必须引入<strong>外感受绝对/环境参考测量（exteroceptive / absolute reference）</strong>，如 LiDAR/相机观测已知地图路标（EKF/MCL 定位）、SLAM 回环闭合或室内 UWB/运动捕捉/室外 GPS。<br/>
+          2. <strong>为什么固定权重 \(\alpha\) 在打滑时不再最优？</strong> 逆方差权重公式 \(\alpha^* = \sigma_{\text{wheel}}^2/(\sigma_{\text{wheel}}^2+\sigma_{\text{gyro}}^2)\) 的前提是<strong>两个传感器均无偏（zero-mean unbiased）</strong>；一旦发生差速打滑，\(\Delta\theta_{\text{wheel}}\) 含有巨大的非零系统偏差（bias），不再满足无偏假设（此时可用残差门限 \(|r_\theta| \gt \tau\) 触发自适应剔除轮速航向）。<br/>
+          3. <strong>为什么 Ground Truth 绝不能进入估计器，且测试前必须先写下预测假设（pre-registered hypotheses）？</strong> 真实机器人没有上帝视角 `Supervisor`，把真值漏进控制器属于数据泄漏作弊（data leakage）；实验前先根据物理模型写下定量/定性预测，才能区分真正的模型验证与“看结果事后编解释（post-hoc rationalisation）”。</p>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L12 P13</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec12/p13.jpg" alt="L12 Four key points to remember" loading="lazy"/></div>
+            <div class="slide-note">Part A 四点解题总纲：先预判、分清 \(\sigma\) 与 \(\sigma^2\)、列明假设、解读物理边界。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L12 P14</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec12/p14.jpg" alt="L12 Exit Check Q1 to Q5" loading="lazy"/></div>
+            <div class="slide-note">Exit Check 五道核心思辨与计算题（下方自测区已附全部满分英文/中文标准答案）。</div>
+          </div>
+        </div>
+        <div class="slide-card">
+          <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L12 P15</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+          <div class="slide-img-wrap"><img src="assets/slides/lec12/p15.jpg" alt="L12 Key Takeaways" loading="lazy"/></div>
+          <div class="slide-note">Lecture 12 四大总结：方程化为代码、加权必须有方差依据、受控对照检验预测、认清纯航位推算的物理极限。</div>
+        </div>
+
+        <h2>3. 【理工必考动力学加餐】欧拉数值积分法、弹簧-质量振动与齿轮箱折算惯量</h2>
+        <p>在物理仿真器（如 Webots 的 ODE 步进器）以及往届期末理工计算大题中，<strong>将机电系统的牛顿动力学微分方程转化为一阶/二阶显式欧拉（Explicit Euler Method）离散递推式并手算前两步</strong>是极高频的经典大题。下面把整套推导与手算模板一次讲透！</p>
+
+        <h3>3.1 一阶与二阶显式前向欧拉法（1st &amp; 2nd-Order Forward Euler Method）</h3>
+        <p>欧拉法的核心物理直觉只有一句话：<strong>下一时刻的值 = 当前时刻的值 + 步长 \(h\) \(\times\) 当前时刻的变化率（斜率）</strong>，时间网格为 \(t_n = t_0 + n h\)。</p>
+        <ul>
+          <li><strong>一阶常微分方程 \(\dot{y} = f(t, y)\)</strong>：先把导数项 \(\dot{y}\) 单独移到等号左边，其余项全部移到右边并在 \(n-1\) 时刻取值：
+            <div class="formula">\[
+            \dot{y} = f(t, y) \quad\Longrightarrow\quad y_n = y_{n-1} + h \cdot f(t_{n-1},\, y_{n-1})
+            \]</div>
+            <em>例 1</em>：\(\dot{y} = \alpha e^{\alpha t} \implies y_n = y_{n-1} + h\,\alpha e^{\alpha t_{n-1}}\)。<br/>
+            <em>例 2</em>：一阶惯性系统 \(\dot{y} + 0.25y = 0.25u(t) \implies \dot{y} = -0.25y + 0.25u \implies y_n = y_{n-1} + h\bigl(-0.25y_{n-1} + 0.25u_{n-1}\bigr)\)。
+          </li>
+          <li><strong>二阶常微分方程 \(\ddot{y} = g(t, y, \dot{y})\)（状态降阶法）</strong>：引入<strong>速度状态变量 \(v = \dot{y}\)</strong>，则加速度 \(\dot{v} = \ddot{y} = g(t, y, v)\)。原二阶方程等价于两个耦合的一阶方程，显式前向欧拉递推格式为：
+            <div class="formula">\[
+            \begin{cases}
+            v_n = v_{n-1} + h \cdot g\bigl(t_{n-1},\; y_{n-1},\; v_{n-1}\bigr) \\[6pt]
+            y_n = y_{n-1} + h \cdot v_{n-1}
+            \end{cases}
+            \]</div>
+            <em>例</em>：\(\ddot{y} + \dot{y} + 0.25y = 0.25u(t)\)。先移项写成加速度显式 \(\dot{v} = \ddot{y} = -v - 0.25y + 0.25u\)，立刻写出递推式：\(v_n = v_{n-1} + h(-v_{n-1} - 0.25y_{n-1} + 0.25u_{n-1})\)，\(y_n = y_{n-1} + h v_{n-1}\)。
+          </li>
+        </ul>
+        <div class="callout-exam">
+          <div class="callout-title">⚠️ 二阶显式欧拉手算头号易错点：\(y_n\) 乘的是旧速度 \(v_{n-1}\)！</div>
+          <p>在标准<strong>显式前向欧拉（Explicit Forward Euler）</strong>中，\(v_n\) 和 \(y_n\) 右端<strong>全部采用上一拍 \(t_{n-1}\) 的旧状态 \((y_{n-1}, v_{n-1})\)</strong>！因此若系统从静止启动 \(y_0 = 0,\, v_0 = 0\)，第 1 步（\(t_1 = h\)）算出的速度 \(v_1 = 0 + h\ddot{y}_0 \neq 0\)，但<strong>第 1 步的位置 \(y_1 = y_0 + h v_0 = 0 + h\times 0 = 0\)</strong>！直到第 2 步（\(t_2 = 2h\)）位置 \(y_2 = y_1 + h v_1\) 才开始变成非零值！（除非题目明确要求半隐式 Symplectic Euler，否则考试一律按标准前向欧拉 \(y_n = y_{n-1} + h v_{n-1}\) 作答！）</p>
+        </div>
+
+        <h3>3.2 机械平移弹簧-质量系统建模（并联单滑块 &amp; 串联双质量耦合系统）</h3>
+        <p><strong>模型 A：并联双弹簧单质量块系统</strong>。设质量为 \(M\) 的滑块在光滑水平面上受向右外力 \(F(t)\)，通过两个<strong>并联（in parallel）</strong>弹簧 \(k_1, k_2\) 连接固定墙壁，取向右位移 \(x(t)\) 为正：</p>
+        <ol>
+          <li><strong>胡克定律受力分析</strong>：两并联弹簧经历相同拉伸量 \(x\)，均产生向左恢复力 \(F_{k1} = -k_1 x\)，\(F_{k2} = -k_2 x\)。</li>
+          <li><strong>牛顿第二定律 \(\sum F = M\ddot{x}\)</strong>：
+            <div class="formula">\[
+            F(t) - k_1 x - k_2 x = M\ddot{x} \quad\Longrightarrow\quad M\ddot{x} + (k_1 + k_2)x = F(t)
+            \]</div>
+          </li>
+          <li><strong>传递函数与无阻尼固有频率</strong>（零初始条件下取拉普拉斯变换 \(\ddot{x} \leftrightarrow s^2 X(s)\)）：
+            <div class="formula">\[
+            G(s) = \frac{X(s)}{F(s)} = \frac{1}{M s^2 + (k_1 + k_2)}, \qquad \omega_n = \sqrt{\frac{k_{\text{eq}}}{M}} = \sqrt{\frac{k_1 + k_2}{M}}\;\text{[rad/s]}
+            \]</div>
+          </li>
+          <li><strong>二阶欧拉离散化（步长 \(h\)，令 \(v = \dot{x}\)）</strong>：
+            <div class="formula">\[
+            v_n = v_{n-1} + \frac{h}{M}\Bigl[F(t_{n-1}) - (k_1 + k_2)x_{n-1}\Bigr], \qquad x_n = x_{n-1} + h\,v_{n-1}
+            \]</div>
+          </li>
+        </ol>
+
+        <p><strong>模型 B：串联双质量块耦合振动系统</strong>。设底座位移为 \(x_1(t)\)（底座固定时 \(x_1=0\)），弹簧 \(k_1\) 连接底座与质量块 \(m_1\)（位移 \(x_2\)），弹簧 \(k_2\) 连接 \(m_1\) 与顶部质量块 \(m_2\)（位移 \(x_3\)，受同向外力 \(F(t)\)），规定 \(x_1, x_2, x_3, F\) 同向（例如均向下为正）。<strong>防错秘诀：假想当前质量块往正方向走得比邻居更远，所有相连弹簧都会把它往回拉！</strong></p>
+        <ul>
+          <li>对 \(m_2\)（位移 \(x_3\)）：受正向外力 \(F(t)\) 与弹簧 \(k_2\) 的拉回力 \(-k_2(x_3 - x_2)\)，故 \(m_2\ddot{x}_3 = F(t) - k_2(x_3 - x_2)\)。</li>
+          <li>对 \(m_1\)（位移 \(x_2\)）：受底部弹簧 \(k_1\) 拉回力 \(-k_1(x_2 - x_1)\) 与上部弹簧 \(k_2\) 作用力 \(+k_2(x_3 - x_2)\)（牛顿第三定律，与作用在 \(m_2\) 上的弹簧力等大反向！），故 \(m_1\ddot{x}_2 = -k_1(x_2 - x_1) + k_2(x_3 - x_2)\)。</li>
+        </ul>
+        <p>当<strong>底座固定（\(x_1 = 0\)）</strong>时，整理成对称的质量-刚度矩阵方程与 4 状态欧拉迭代式（令 \(v_2 = \dot{x}_2,\, v_3 = \dot{x}_3\)）：</p>
+        <div class="formula">\[
+        \begin{bmatrix} m_1 &amp; 0 \\ 0 &amp; m_2 \end{bmatrix}
+        \begin{bmatrix} \ddot{x}_2 \\ \ddot{x}_3 \end{bmatrix}
+        +
+        \begin{bmatrix} k_1 + k_2 &amp; -k_2 \\ -k_2 &amp; k_2 \end{bmatrix}
+        \begin{bmatrix} x_2 \\ x_3 \end{bmatrix}
+        =
+        \begin{bmatrix} 0 \\ F(t) \end{bmatrix}
+        \implies
+        \begin{cases}
+        v_{2,n} = v_{2,n-1} + \dfrac{h}{m_1}\bigl[k_2 x_{3,n-1} - (k_1+k_2)x_{2,n-1}\bigr], &amp; x_{2,n} = x_{2,n-1} + h\,v_{2,n-1} \\[6pt]
+        v_{3,n} = v_{3,n-1} + \dfrac{h}{m_2}\bigl[F(t_{n-1}) + k_2 x_{2,n-1} - k_2 x_{3,n-1}\bigr], &amp; x_{3,n} = x_{3,n-1} + h\,v_{3,n-1}
+        \end{cases}
+        \]</div>
+
+        <h3>3.3 电机-齿轮减速箱折算转动惯量（Motor &amp; Gear-Train Reflected Inertia）完整四步推导</h3>
+        <p>几乎所有机器人关节（如 UR5e 谐波减速器、移动底盘行星减速电机）都通过齿轮系驱动大负载。设<strong>输入电机轴（Gear 1）</strong>输出驱动扭矩 \(T\)，轴惯量 \(I_1\)、转角 \(\theta_1\)、半径 \(r_1\)、齿数 \(n_1\)；<strong>输出负载轴（Gear 2）</strong>负载惯量 \(I_2\)、转角 \(\theta_2\)、半径 \(r_2\)、齿数 \(n_2\)。求仅含输入端 \(\theta_1\) 与驱动力矩 \(T\) 的等效微分方程：</p>
+        <ol>
+          <li><strong>Step 1 啮合运动学（无滑移弧长相等）</strong>：两齿轮啮合点线位移相等 \(r_1\theta_1 = r_2\theta_2\)，且齿轮半径与齿数成正比 \(\dfrac{r_1}{r_2} = \dfrac{n_1}{n_2}\)，对时间求二阶导数得角加速度比：
+            <div class="formula">\[
+            \frac{\theta_2}{\theta_1} = \frac{r_1}{r_2} = \frac{n_1}{n_2} \quad\Longrightarrow\quad \ddot{\theta}_2 = \frac{n_1}{n_2}\,\ddot{\theta}_1
+            \]</div>
+          </li>
+          <li><strong>Step 2 啮合力矩比（虚功/机械功率守恒）</strong>：理想无损齿轮传递的机械功相等 \(T_1\theta_1 = T_2\theta_2\)（扭矩比与转速比成反比），故负载轴所需扭矩 \(T_2\) 折算回电机轴的反作用负载力矩 \(T_1\) 为：
+            <div class="formula">\[
+            \frac{T_1}{T_2} = \frac{\theta_2}{\theta_1} = \frac{n_1}{n_2} \quad\Longrightarrow\quad T_1 = \frac{n_1}{n_2}\,T_2
+            \]</div>
+          </li>
+          <li><strong>Step 3 两轴分别列转动牛顿第二定律（\(\sum \tau = I\ddot{\theta}\)）</strong>：
+            <ul>
+              <li>电机输入轴：电机电磁力矩 \(T\) 克服啮合反力矩 \(T_1\) 加速自身惯量 \(I_1\)：\(T - T_1 = I_1\ddot{\theta}_1\)；</li>
+              <li>负载输出轴：齿轮传递力矩 \(T_2\) 加速负载惯量 \(I_2\)：\(T_2 = I_2\ddot{\theta}_2\)。</li>
+            </ul>
+          </li>
+          <li><strong>Step 4 代入消去中间变量 \((T_1, T_2, \ddot{\theta}_2)\)</strong>：将 \(T_2 = I_2\left(\frac{n_1}{n_2}\ddot{\theta}_1\right)\) 代入 \(T_1 = \frac{n_1}{n_2}T_2 = \left(\frac{n_1}{n_2}\right)^2 I_2\ddot{\theta}_1\)，再代回电机轴方程，即得<strong>齿轮系折算惯量核心定理</strong>：
+            <div class="formula">\[
+            T = \left[\,I_1 + \left(\frac{n_1}{n_2}\right)^2 I_2\,\right]\ddot{\theta}_1 = I_{\text{eq}}\,\ddot{\theta}_1
+            \]</div>
+          </li>
+        </ol>
+        <p><strong>深刻机器人工程洞察</strong>：从电机端看过去，负载惯量 \(I_2\) 是按<strong>齿数比的平方 \((n_1/n_2)^2\)</strong> 折算到电机轴上的！若采用 \(1:100\) 的谐波减速器（\(n_1/n_2 = 1/100\)），巨大的机械臂连杆惯量折算到电机转子上会缩小 <strong>\(10{,}000\) 倍</strong>——这就是为什么小巧的高速无刷电机配合减速箱能够稳稳驱动沉重机械臂的根本力学原因！</p>
+
+        <h2>4. 课后自测与理工计算真题演练（点击展开分步答案）</h2>
+        <div class="quiz-wrap">
+          <details class="quiz-item">
+            <summary>Q1 [L12 Exit Check Q1 &amp; Q5] 在直线行驶中，“双轮相似打滑”与“单侧差速打滑”对轮-陀螺航向残差 \(r_\theta = \Delta\theta_{\text{wheel}} - \Delta\theta_{\text{gyro}}\) 的影响有何不同？为什么打滑结束后累积位置误差依然存在，什么额外测量能修正它？</summary>
+            <div class="quiz-ans">
+              <p><strong>① 两种打滑对航向残差的不同影响</strong>：<br/>
+              • <strong>双轮相似纵向打滑（Similar slip at both wheels）</strong>：左右轮虚假行程增量近似相等（\(\delta s_L \approx \delta s_R\)），在 \(\Delta\theta_{\text{wheel}} = (\Delta s_R - \Delta s_L)/L\) 中相互抵消，使得 \(\Delta\theta_{\text{wheel}} \approx 0 \approx \Delta\theta_{\text{gyro}}\)，因此<strong>航向残差几乎保持为 0</strong>（无法通过残差察觉打滑，但前向位移 \(\Delta s\) 已严重高估）。<br/>
+              • <strong>差速打滑（Differential slip）</strong>：左右轮滑移率不等（\(\delta s_L \neq \delta s_R\)），导致 \(\Delta\theta_{\text{wheel}}\) 产生剧烈虚假转角，而陀螺仪测得真实车体角速度不变，因此<strong>轮-陀螺航向残差 \(|r_\theta|\) 会显著增大</strong>。<br/>
+              <strong>② 为何位置误差残留及如何修正</strong>：编码器与陀螺仪只提供相对运动增量，位姿估计器通过对增量积分工作（无绝对位置恢复力）。打滑停止只意味着不再引入新的大滑移增量，但此前积分进 \((\hat{x},\hat{y})\) 的位置偏移会一直保留。需引入<strong>外部绝对或环境地标测量</strong>（如 LiDAR/视觉地图匹配定位、已知路标测距测角、SLAM 回环闭合、UWB/GPS）才能观测并消除累积位置误差。</p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Q2 [L12 Exit Check Q3 · 定量快算] 在航向增量融合式 \(\Delta\hat{\theta} = (1-\alpha)\Delta\theta_{\text{wheel}} + \alpha\Delta\theta_{\text{gyro}}\) 中，若选取 \(\alpha = 0.8\)，在独立无偏误差模型下隐含的轮速与陀螺航向增量误差方差之比 \(\sigma_{\text{wheel}}^2 / \sigma_{\text{gyro}}^2\) 是多少？</summary>
+            <div class="quiz-ans">
+              <p>由逆方差加权最优权重公式 \(\alpha = \dfrac{1/\sigma_{\text{gyro}}^2}{1/\sigma_{\text{wheel}}^2 + 1/\sigma_{\text{gyro}}^2} = \dfrac{\sigma_{\text{wheel}}^2}{\sigma_{\text{wheel}}^2 + \sigma_{\text{gyro}}^2}\)，代入 \(\alpha = 0.8\)：</p>
+              <div class="formula">\[
+              0.8 = \frac{\sigma_{\text{wheel}}^2}{\sigma_{\text{wheel}}^2 + \sigma_{\text{gyro}}^2}
+              \implies 0.8\sigma_{\text{wheel}}^2 + 0.8\sigma_{\text{gyro}}^2 = \sigma_{\text{wheel}}^2
+              \implies 0.2\sigma_{\text{wheel}}^2 = 0.8\sigma_{\text{gyro}}^2
+              \implies \frac{\sigma_{\text{wheel}}^2}{\sigma_{\text{gyro}}^2} = \frac{0.8}{0.2} = \mathbf{4}
+              \]</div>
+              <p>即隐含假设车轮里程计单步航向增量的<strong>误差方差是陀螺仪的 4 倍</strong>（标准差 \(\sigma_{\text{wheel}} / \sigma_{\text{gyro}} = 2\)）。</p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Q3 [经典机电动力学 + 二阶欧拉手算大题] 电机轴惯量 \(I_1 = 0.2\,\text{kg}\cdot\text{m}^2\)、齿数 \(n_1 = 10\)，通过齿轮驱动负载惯量 \(I_2 = 0.8\,\text{kg}\cdot\text{m}^2\)、齿数 \(n_2 = 20\)。施加恒定驱动扭矩 \(T = 2\,\text{N}\cdot\text{m}\)，初值静止 \(\theta_1(0)=0,\;\dot{\theta}_1(0)=0\)。取步长 \(h = 0.1\,\text{s}\)，用显式二阶欧拉法手算 \(t = 0.2\,\text{s}\) 时的电机轴角速度 \(\dot{\theta}_1\) 与转角 \(\theta_1\)！</summary>
+            <div class="quiz-ans">
+              <p><strong>Step 1：求电机轴折算等效惯量 \(I_{\text{eq}}\) 与角加速度 \(\ddot{\theta}_1\)</strong>：</p>
+              <div class="formula">\[
+              I_{\text{eq}} = I_1 + \left(\frac{n_1}{n_2}\right)^2 I_2 = 0.2 + \left(\frac{10}{20}\right)^2 \times 0.8 = 0.2 + 0.25 \times 0.8 = \mathbf{0.4\,\text{kg}\cdot\text{m}^2}
+              \]</div>
+              <div class="formula">\[
+              \ddot{\theta}_1 = \frac{T}{I_{\text{eq}}} = \frac{2}{0.4} = \mathbf{5\,\text{rad/s}^2}
+              \]</div>
+              <p><strong>Step 2：建立显式欧拉迭代式</strong>（令 \(y = \theta_1,\; v = \dot{\theta}_1\)，初值 \(y_0 = 0,\; v_0 = 0\)，步长 \(h = 0.1\,\text{s}\)）：</p>
+              <div class="formula">\[
+              v_n = v_{n-1} + h \cdot 5, \qquad y_n = y_{n-1} + h \cdot v_{n-1}
+              \]</div>
+              <p><strong>Step 3：逐步手算两步至 \(t = 0.2\,\text{s}\)</strong>：<br/>
+              • <strong>第 1 步（\(n=1,\; t_1 = 0.1\,\text{s}\)）</strong>：<br/>
+              \(v_1 = v_0 + 0.1 \times 5 = 0 + 0.5 = \mathbf{0.5\,\text{rad/s}}\)；<br/>
+              \(y_1 = y_0 + 0.1 \times v_0 = 0 + 0.1 \times 0 = \mathbf{0\,\text{rad}}\)（注意显式欧拉用旧速度 \(v_0=0\)！）。<br/>
+              • <strong>第 2 步（\(n=2,\; t_2 = 0.2\,\text{s}\)）</strong>：<br/>
+              \(v_2 = v_1 + 0.1 \times 5 = 0.5 + 0.5 = \mathbf{1.0\,\text{rad/s}}\)；<br/>
+              \(y_2 = y_1 + 0.1 \times v_1 = 0 + 0.1 \times 0.5 = \mathbf{0.05\,\text{rad}}\)。<br/>
+              （<em>物理对比</em>：连续解析真值为 \(\theta_1(0.2) = \frac{1}{2}\times 5 \times 0.2^2 = 0.10\,\text{rad}\)，可见显式欧拉在步长较大时存在 \(O(h)\) 截断滞后误差，缩减步长 \(h\) 即可收敛到真值。）</p>
+            </div>
+          </details>
+        </div>
+
+        <div class="source-list">
+          <div class="source-list-title">SLIDE MAP / 本讲已收录原页（13 页）+ 动力学欧拉专题</div>
+          <div class="source-item">P02–03 (Tutorial &amp; Webots Lab Overview) · P05–12 (Eight Worked Examples Reference Cards across L08–L11) · P13 (Four-Step Engineering Calculation Pattern) · P14–15 (Controlled-Slip Exit Check Q1–Q5 &amp; Key Takeaways) · Bonus Mechanics Module (1st/2nd-Order Explicit Euler ODE Discretisation, Parallel &amp; Coupled 2-DOF Spring-Mass Systems, Motor-Gear Reflected Inertia Derivation)</div>
+        </div>
+      </article>
+      <div class="chapter-actions">
+        <button class="mark-read">✓ 标记本讲已读</button>
+        <div>
+          <button class="prev-btn">← 上一讲</button>
+          <button class="next-btn">下一讲 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- LECTURE 13                                                -->
+    <!-- ========================================================= -->
+    <section class="chapter-panel" data-id="lec13" id="chapter-lec13" aria-label="Lecture 13｜机器人深度学习计算机视觉：3D 表征、检测分割、6D 位姿、可供性与视觉伺服">
+      <div class="chapter-topline">
+        <span class="chapter-index">LECTURE 13 · MODULE 4 START</span>
+        <span class="paper-section">Lecture_13_Deep Learning based Computer Vision for Robotics_final.pdf · 67 Pages · Dr Changjae Oh · 精讲主线 + 24 页原图</span>
+      </div>
+      <article class="paper">
+        <h1>Lecture 13｜机器人深度学习计算机视觉：从 3D 几何表征、检测分割、6D 位姿到可供性与视觉伺服</h1>
+        <blockquote>
+          <p><strong>全讲核心主线</strong>：从本讲起正式进入 <strong>Module 4（AI、视觉与机器人学习）</strong>！互联网计算机视觉（Passive CV）的目标是“在一张静态图片上拿高 mAP”，而<strong>机器人视觉（Robot Vision）</strong>是<strong>具身的（Embodied）、主动的（Active）且处境化的（Environmentally Situated）</strong>——任何感知误差都会立刻转化为机械臂撞击或抓空，而机器人也能主动移动相机去消除遮挡。本讲沿着“感知如何一步步接通物理动作”展开六层递进阶梯：<strong>① 任务驱动的视觉输出与 R-E-A-V 准则 → ② 六大 3D 场景表征对比 → ③ 目标检测与实例分割（Faster/Mask R-CNN、YOLO、Grounding DINO、SAM 2） → ④ 6D 物体位姿估计（DenseFusion、SAM-6D、FoundationPose） → ⑤ 可供性（Affordances）弥合感知-规划鸿沟 → ⑥ 闭环视觉伺服（IBVS 交互矩阵控制律 vs. PBVS）</strong>。</p>
+        </blockquote>
+
+        <h2>1. 机器人视觉为何特殊？任务依赖性与视觉输出阶梯（Overview &amp; Robot Vision）</h2>
+        <h3>1.1 同一场景、不同任务：Navigation vs. Manipulation 的视觉需求</h3>
+        <p>面对同一间厨房或桌面，不同机器人任务需要截然不同的视觉抽象（P04–P08）：</p>
+        <ul>
+          <li><strong>移动导航（Navigation）</strong>：关心宏观<strong>自由空间（free space）、障碍物边界与自身运动估计</strong>，完成定位（Localisation）→ 路径规划（Path planning）→ 安全到达（Execution）。</li>
+          <li><strong>灵巧操作（Manipulation，如从杂乱货架抓取指定容器 P07）</strong>：关心毫米级的<strong>目标可见表面、相邻物体避障间隙（clearance）、可行抓取接触几何</strong>，并在抓取过程中持续重观测（re-observe）以验证物体是否真正被提起。</li>
+        </ul>
+        <p>相比传统离线计算机视觉，课程总结了机器人视觉的三大本质属性（P12, P19–P20）与四大设计目标 <strong>R-E-A-V</strong>（P17，呼应 L02）：</p>
+        <div class="card-grid">
+          <div class="mini-card">
+            <span class="tag">EMBODIED</span>
+            <h4>具身因果耦合</h4>
+            <p>机器人拥有物理身体；它的动作会直接改变外部世界，并<strong>立刻改变下一帧传感器看到的内容</strong>（例如手臂伸过去挡住相机，或推开障碍露出目标）。</p>
+          </div>
+          <div class="mini-card">
+            <span class="tag">ACTIVE</span>
+            <h4>主动感知（Active Perception）</h4>
+            <p>机器人不是被动看死图的数据集测试器——它知道<strong>为什么</strong>要看，能主动决定<strong>看什么、何时看、把相机移到哪个视角看</strong>以消除遮挡与反光。</p>
+          </div>
+          <div class="mini-card">
+            <span class="tag teal">SITUATED</span>
+            <h4>真实时空处境化</h4>
+            <p>必须处理此时此地（"here and now"）的光照突变、运动模糊与机载实时算力约束，而不能离线跑几分钟后处理。</p>
+          </div>
+          <div class="mini-card">
+            <span class="tag teal">R-E-A-V DESIDERATA</span>
+            <h4>理想机器人感知四准则</h4>
+            <p><strong>Robust</strong>（抗噪抗未知）、<strong>Efficient</strong>（机载实时运行）、<strong>Active</strong>（面向动作目标主动观测）、<strong>Verifiable</strong>（有可靠性保证，失败或高不确定时能自知报警）。</p>
+          </div>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L13 P02</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec13/p02.jpg" alt="L13 Lecture Outline" loading="lazy"/></div>
+            <div class="slide-note">Lecture 13 六大递进模块：从像素框一直打通到闭环视觉误差控制律。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L13 P06</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec13/p06.jpg" alt="L13 Perception depends on task" loading="lazy"/></div>
+            <div class="slide-note">同一场景需要任务相关的视觉表征：导航看可通行区域，操作看表面与夹爪间隙。</div>
+          </div>
+        </div>
+
+        <h3>1.2 必考对比表：四种视觉输出提供了什么？距离真正执行动作还缺什么？（P13–P14）</h3>
+        <p>在考试中经常问：“如果检测器已经完美框出了杯子（2D IoU = 0.95），机械臂能直接去抓吗？”答案是<strong>绝对不能</strong>！P13–P14 清晰揭示了每种视觉输出的能力边界与下游物理后果（标签错了会抓错物体；<strong>就算标签完全正确，只要深度估偏几厘米照样撞翻货架！</strong>）：</p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>视觉输出类型（Visual Output）</th>
+              <th>它能提供什么（What it provides）</th>
+              <th>距离机器人安全执行动作还缺什么（What is still needed）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>2D 边界框（Bounding Box）</strong></td>
+              <td>图像平面上的候选矩形区域与物体类别标签。</td>
+              <td>框内混有大量背景像素；完全缺少<strong>真实 3D 深度、物体三维朝向与抓取几何</strong>。</td>
+            </tr>
+            <tr>
+              <td><strong>实例掩码（Instance Mask）</strong></td>
+              <td>属于<strong>单个目标个体</strong>的精确可见像素集合（剔除背景与邻近同类物体）。</td>
+              <td>仍只是 2D 像素集合；还需结合深度图恢复 <strong>3D 表面点云、遮挡背面估计与无碰撞接近方向（approach）</strong>。</td>
+            </tr>
+            <tr>
+              <td><strong>6D 物体位姿（6D Object Pose）</strong></td>
+              <td>物体坐标系相对于相机的完整 3D 位置 \((x,y,z)\) 与 3D 姿态 \(R \in SO(3)\)。</td>
+              <td>还需手眼外参转换、抓取位姿合成、<strong>机械臂逆运动学（IK）可达性与环境碰撞检测</strong>（且仅适用于已知刚体）。</td>
+            </tr>
+            <tr>
+              <td><strong>可供性（Affordance）</strong></td>
+              <td>直接指出物体上<strong>可交互的接触区域与施力/运动方向</strong>（如拉手位置与抽屉拉出轴，支持铰接体与柔性体）。</td>
+              <td>仍需验证<strong>机械臂运动学可达性（reachability）、无碰撞轨迹规划以及动作执行后的闭环成败校验（verification）</strong>。</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L13 P08</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec13/p08.jpg" alt="L13 Perception to action pipeline" loading="lazy"/></div>
+            <div class="slide-note">感知-规划-控制闭环：动作改变了物理世界，因此机器人必须持续重观测。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L13 P13</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec13/p13.jpg" alt="L13 Visual outputs and action requirements" loading="lazy"/></div>
+            <div class="slide-note">核心考点表：四种视觉输出的能力与下游缺口。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L13 P14</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec13/p14.jpg" alt="L13 Perception error changes robot action" loading="lazy"/></div>
+            <div class="slide-note">评估机器人感知不能只看图像指标，更要看下游物理动作后果（错标→抓错，深度偏→碰撞）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L13 P20</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec13/p20.jpg" alt="L13 Robot vision vs Computer vision" loading="lazy"/></div>
+            <div class="slide-note">Robot Vision vs. Computer Vision 三大核心分野：Embodied · Active · Situated。</div>
+          </div>
+        </div>
+
+        <h2>2. 传感器与六大 3D 几何表征优缺点全解（Sensing &amp; 3D Representations）</h2>
+        <p>RGB 相机把三维世界投影成二维像素，丢失了度量深度。机器人通常借助双目立体视觉（Stereo）、结构光/飞行时间深度相机（RGB-D，如 RealSense / Kinect）或激光雷达（LiDAR）获取三维几何测量。拿到原始深度后，<strong>在内存和神经网络里该用什么数据结构表征 3D 世界？</strong>这是 Part 2（P25–P31）的核心必考题，共有 <strong>6 种经典表征</strong>：</p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>3D 表征形式</th>
+              <th>数学/数据结构定义</th>
+              <th>核心优势（Pros）</th>
+              <th>核心局限（Cons）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. 2.5D 表征</strong><br/>（Depth Map / Range Image / BEV 鸟瞰图，P26）</td>
+              <td>二维张量 \(I \in \mathbb{R}^{H\times W}\)，每个网格存储距离（可选附带反射强度）。</td>
+              <td>• 紧凑高效，直接复用成熟 <strong>2D CNN</strong>；<br/>• 与原始传感器测量天然对齐；<br/>• 鸟瞰图（BEV）直接耦合自动驾驶/导航的状态与动作空间。</td>
+              <td>• 沿投影维发生遮挡<strong>信息丢失</strong>（并非真 3D）；<br/>• 栅格化带来分辨率损失；<br/>• <strong>2D 图像上相邻的两个像素在真实 3D 空间可能相隔甚远</strong>（深度边缘跳变）。</td>
+            </tr>
+            <tr>
+              <td><strong>2. 点云</strong><br/>（Point Cloud，P27）</td>
+              <td>无序三维点集合 \(\mathcal{P} = \{\mathbf{p}_i \in \mathbb{R}^3\}_{i=1}^N\)（可附 RGB/法向）。</td>
+              <td>• <strong>原汁原味保留精细表面几何</strong>，无体素离散化截断误差；<br/>• 传感器（LiDAR / 深度反投影）直接输出，内存仅随表面积增长。</td>
+              <td>• 无序性与近密远疏的不均匀采样，不能直接套卷积（需 PointNet/PointNet++）；<br/>• 缺乏显式表面拓扑连接，不直接区分“未观测遮挡区”与“自由空间”。</td>
+            </tr>
+            <tr>
+              <td><strong>3. 稠密体素栅格</strong><br/>（Voxel Grid，P28）</td>
+              <td>规则三维网格 \(V \in [0,1]^{X\times Y\times Z}\)，每个体素编码占据状态。</td>
+              <td>• 规则拓扑极易用 <strong>3D CNN</strong> 处理；<br/>• <strong>极易查询占据与自由空间（free space）</strong>，天然适配机械臂避障碰撞检测。</td>
+              <td>• <strong>内存与算力呈立方级爆炸 \(O(N^3)\)</strong>，高分辨率下难以扩展；<br/>• 体渲染（volume rendering）开销大。</td>
+            </tr>
+            <tr>
+              <td><strong>4. 八叉树 / 层次化栅格</strong><br/>（Octree / KD-Tree，P29）</td>
+              <td>对非均匀空间递归八等分（空旷区用大块，表面附近细分小格）。</td>
+              <td>• <strong>大幅压缩内存</strong>（如 OctoMap）；<br/>• 支持由粗到细（coarse-to-fine）多分辨率空间查询。</td>
+              <td>• 树状不规则结构<strong>难以直接喂给常规神经网络</strong>（需 OctNet 等专门架构）；<br/>• 动态场景频繁插入/更新树结构开销较高。</td>
+            </tr>
+            <tr>
+              <td><strong>5. 多边形网格</strong><br/>（Polygon Mesh，P30）</td>
+              <td>顶点集与三角面片集 \(\mathcal{M} = (\mathcal{V}, \mathcal{F})\)。</td>
+              <td>• <strong>显式连续表面</strong>，内存高效；<br/>• 极易做纹理贴图、光栅化渲染与物理形变仿真（CAD/Webots 标准格式）。</td>
+              <td>• <strong>受拓扑结构约束</strong>（难以自由分裂、合并或改变亏格孔洞）；<br/>• 神经网络直接生成任意拓扑 Mesh 较困难（常需模板形变或 GNN）。</td>
+            </tr>
+            <tr>
+              <td><strong>6. 隐式神经表征</strong><br/>（Implicit Representation: SDF / OccNet / NeRF，P31）</td>
+              <td>在连续 3D 空间学习神经网络函数 \(f_\theta(\mathbf{x}): \mathbb{R}^3 \to \mathbb{R}\)，零水平集 \(\{\mathbf{x}\mid f_\theta(\mathbf{x})=0\}\) 即物体表面。</td>
+              <td>• <strong>连续空间无限分辨率</strong>，彻底摆脱 \(O(N^3)\) 网格内存瓶颈；<br/>• 天然能优雅表达任意复杂拓扑表面与可微光度渲染。</td>
+              <td>• 提取显式网格需跑密集采样（如 Marching Cubes），单次推理/在线更新计算量较大。</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L13 P26 &amp; P27</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec13/p26.jpg" alt="L13 2.5D Representation" loading="lazy"/></div>
+            <div class="slide-note">2.5D 深度图/鸟瞰图：2D CNN 友好但存在投影维度丢失与边缘像素 3D 跳变。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L13 P27</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec13/p27.jpg" alt="L13 Point Cloud" loading="lazy"/></div>
+            <div class="slide-note">三维点云（Point Cloud）：精确保持精细三维几何结构。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L13 P28</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec13/p28.jpg" alt="L13 Voxel Representation" loading="lazy"/></div>
+            <div class="slide-note">体素（Voxel）：自由空间查询与 3D CNN 最直接，但受限于 \(O(N^3)\) 立方级内存消耗。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L13 P29</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec13/p29.jpg" alt="L13 Octree Representation" loading="lazy"/></div>
+            <div class="slide-note">八叉树（Octree）：层次化稀疏压缩体素，但网络学习与动态更新更复杂。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L13 P30</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec13/p30.jpg" alt="L13 Mesh Representation" loading="lazy"/></div>
+            <div class="slide-note">多边形网格（Mesh）：顶点+面片显式表达表面，易形变贴图但受拓扑限制。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L13 P31</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec13/p31.jpg" alt="L13 Implicit Representation" loading="lazy"/></div>
+            <div class="slide-note">隐式表征（Implicit Function）：用连续空间函数 \(f_\theta(x,y,z)\) 表达任意拓扑精细表面。</div>
+          </div>
+        </div>
+
+        <h2>3. 深度目标检测、实例分割与开放词汇基础模型（Detection &amp; Segmentation）</h2>
+        <h3>3.1 两阶段 vs. 单阶段目标检测：Fast/Faster R-CNN 与 YOLO（P34–P37）</h3>
+        <p>当机器人需要“从货架上找到目标容器”时，第一步是在图像中定位候选区域：</p>
+        <ul>
+          <li><strong>两阶段检测器（Two-Stage Detectors: Fast R-CNN → Faster R-CNN，P35–P36）</strong>：
+            <ol>
+              <li>整张图只跑<strong>一次</strong>共享卷积骨干网（Backbone CNN）提取全局特征图（避免了早期 R-CNN 对几千个框重复跑 CNN 的巨大浪费）；</li>
+              <li><strong>Faster R-CNN</strong> 引入全卷积的<strong>区域提议网络（Region Proposal Network, RPN）</strong>在特征图上滑动生成候选目标区域（proposals），实现端到端训练；</li>
+              <li>通过 RoI Pooling / RoIAlign 从共享特征图上为每个候选框切出固定尺寸特征，送入两个并行输出头：<strong>类别分类头（Class probabilities）</strong>与<strong>边界框坐标偏移精修头（Box-coordinate offsets regression）</strong>。特点是精度高、小目标表现稳，但两步串行延迟略高。</li>
+            </ol>
+          </li>
+          <li><strong>单阶段检测器（Single-Stage Detector: YOLO，P37）</strong>：将图像划分为 \(S \times S\) 网格，<strong>仅需一次前向传播（one network pass）</strong>直接在每个网格同时预测边界框 \((x, y, w, h)\)、目标置信度（confidence score）与类别概率。随后将置信度与类别概率相乘，并用<strong>非极大值抑制（Non-Maximum Suppression, NMS）</strong>剔除指向同一物体的重复高重叠框。
+            <div class="formula">\[
+            \operatorname{IoU}(B_1, B_2) = \frac{\operatorname{Area}(B_1 \cap B_2)}{\operatorname{Area}(B_1 \cup B_2)} \in [0, 1]
+            \]</div>
+            <strong>两个阈值分别控制什么误差？（P38 高频细节）</strong>：① <strong>置信度阈值（Confidence threshold）</strong>权衡漏检（False Negatives，阈值太高）与误检虚警（False Positives，阈值太低）；② <strong>NMS 的 IoU 阈值</strong>控制去重力度——设太高会留下同一物体的重复框，设太低则会在<strong>密集堆叠场景（如并排紧挨的两个杯子）</strong>把真实相邻目标误删！
+          </li>
+        </ul>
+
+        <h3>3.2 语义分割 vs. 实例分割（Mask R-CNN）与开放世界视觉（Grounding DINO + SAM 2）</h3>
+        <ul>
+          <li><strong>为什么抓取必须用实例分割（Instance Segmentation）而非语义分割（Semantic Segmentation）？（P38–P40）</strong><br/>
+          语义分割只给每个像素打上类别标签（把桌上三个挨在一起的杯子连成一整坨 <code>"cup"</code> 像素块）；而<strong>实例分割</strong>不仅区分像素类别，还把同一类别的<strong>不同个体（individual instances）</strong>拆成各自独立的二值掩码 \(M_k(u,v) \in \{0,1\}\)。在机械臂抓取中，只有拿到单个目标的实例掩码 \(M_k\)，才能用针孔反投影精准过滤出<strong>只属于这一个杯子</strong>的 3D 点云：
+            <div class="formula">\[
+            \mathcal{P}_k = \left\{\, Z(u,v)\,K^{-1}\begin{bmatrix}u \\ v \\ 1\end{bmatrix} \;\middle|\; M_k(u,v) = 1 \text{ 且 } Z(u,v) \gt 0 \,\right\}
+            \]</div>
+            同时利用掩码轮廓避开紧邻杂物！（代表架构 <strong>Mask R-CNN</strong>：在 Faster R-CNN 的分类头和回归框头旁边，新增第三条<strong>并行的全卷积掩码头 mask branch</strong>，对每个 RoI 预测像素级可见掩码。）
+          </li>
+          <li><strong>从封闭词表走向开放世界（Recent Foundation Models，P41）</strong>：传统 Faster/Mask R-CNN 或 YOLO 只能识别训练集里固定的几十个类别（如 COCO 80 类），遇到没见过的新物体就抓瞎。现代认知机器人广泛采用<strong>“开放词汇检测 + 提示式视频分割”黄金组合</strong>：
+            <ul>
+              <li><strong>Grounding DINO</strong>：输入任意自由自然语言短语（如 <code>"the green medicine bottle on the right"</code>），通过跨模态图文特征对齐直接框出训练集固定标签集之外的任意候选目标（Open-set / Zero-shot Detection）。</li>
+              <li><strong>SAM 2（Segment Anything Model 2）</strong>：接收点、框（例如 Grounding DINO 刚输出的框！）或粗掩码作为提示（Prompt），输出极精细的实例掩码，并通过内置的<strong>流式视频记忆库（Video memory）</strong>在后续机器人运动视频帧中实时跨帧跟踪并传播目标掩码！</li>
+            </ul>
+          </li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L13 P36</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec13/p36.jpg" alt="L13 Faster R-CNN" loading="lazy"/></div>
+            <div class="slide-note">Faster R-CNN 两阶段架构：RPN 提议候选区域 + 共享特征分类与框精修。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L13 P37</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec13/p37.jpg" alt="L13 YOLO direct box prediction" loading="lazy"/></div>
+            <div class="slide-note">YOLO 单阶段网格直接预测框与类别分数，经 NMS 去重实现极高帧率实时检测。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L13 P39</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec13/p39.jpg" alt="L13 Mask R-CNN" loading="lazy"/></div>
+            <div class="slide-note">Mask R-CNN：每个候选区域三头并行输出类别、边框与像素级实例掩码。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L13 P41</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec13/p41.jpg" alt="L13 Grounding DINO and SAM 2" loading="lazy"/></div>
+            <div class="slide-note">现代机器人开放视觉标配：Grounding DINO 文本开放检测 + SAM 2 提示分割与视频记忆跟踪。</div>
+          </div>
+        </div>
+
+        <h2>4. 6D 物体位姿估计与抓取位姿链式合成（6D Object Pose Estimation）</h2>
+        <h3>4.1 6D 位姿定义与机械臂抓取齐次变换链（与 L03 完美联动！）</h3>
+        <p>刚体在三维空间中的完整位姿共有 <strong>6 个自由度（6D Pose，P43–P44）</strong>：3 个平移自由度 \(\mathbf{t} = [x, y, z]^\top \in \mathbb{R}^3\) 与 3 个旋转自由度 \(R \in SO(3)\)（拼成齐次变换矩阵 \({}^{C}_{O}H \in SE(3)\)）。为什么 2D 框远远不够？因为一个横躺的马克杯和一个竖立的马克杯在图像上可能有几乎一模一样的 2D 外接框，但夹爪的接近姿态必须随杯把和杯口的三维朝向完全改变！</p>
+        <p>一旦视觉网络估计出物体坐标系 \(\{O\}\) 在相机系 \(\{C\}\) 下的位姿 \({}^{C}_{O}\hat{H}\)，并且我们在物体模型上预先定义了理想的夹爪相对抓取位姿 \({}^{O}_{G}H\)（例如夹爪对准把手），结合手眼标定矩阵 \({}^{B}_{C}H\)（基座系 \(\{B\}\) 到相机系 \(\{C\}\)），<strong>目标夹爪在机器人基座系下的期望位姿 \({}^{B}_{G}H_{\text{des}}\)</strong> 直接由 L03 内标抵消链乘给出（P47）：</p>
+        <div class="formula">\[
+        {}^{B}_{G}H_{\text{des}} = {}^{B}_{C}H \cdot {}^{C}_{O}\hat{H} \cdot {}^{O}_{G}H \;\in\; SE(3)
+        \]</div>
+        <p>随后再调用机械臂逆运动学 \(\mathbf{q}^* = \operatorname{IK}\bigl({}^{B}_{G}H_{\text{des}}\bigr)\) 与工作空间碰撞检测，即可生成可执行抓取轨迹！</p>
+
+        <h3>4.2 从已知物体到零样本新物体：DenseFusion、SAM-6D 与 FoundationPose（P45–P49）</h3>
+        <ul>
+          <li><strong>DenseFusion（逐点异构特征稠密融合，P45–P46）</strong>：RGB 图像擅长纹理颜色特征（CNN 提取），Depth 点云擅长三维曲面几何特征（PointNet 提取）。如果把整块掩码傻瓜式全局平均池化成一个向量，一旦物体被旁边杂物遮挡一半，全局特征就会被严重污染！DenseFusion 的精髓在于<strong>在每一个可见 3D 表面点上，将该点的局部像素 RGB 特征与对应的 3D 几何特征逐点拼接（point-wise / pixel-wise fusion）</strong>，让每个点各自投票预测一个 6D 位姿假设及置信度，选出最高置信度位姿后再经迭代精修网络（Iterative Refinement）微调对齐。</li>
+          <li><strong>SAM-6D（P48）与 FoundationPose（P49）——迈向未见过的新物体（Novel Objects）</strong>：
+            <ul>
+              <li><strong>SAM-6D</strong>：针对任意新目标，给定其 3D CAD 模型与单帧 RGB-D 图像，先用开放实例分割模块挑出与目标匹配的掩码，再用 6D 位姿匹配模块估计旋转与平移。</li>
+              <li><strong>FoundationPose（NVIDIA 2024 里程碑工作）</strong>：提供<strong>两种极灵活的新物体注册方式</strong>——① 直接给一个 3D CAD 模型；② 若没有 CAD，只需绕物体拍<strong>几张参考视角 RGB-D 图（reference views）</strong>现场隐式重建神经物体场！在首帧完成 6D 位姿注册后，即可在后续视频流中高速精修并连续输出 6D 位姿跟踪序列。</li>
+            </ul>
+          </li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L13 P45</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec13/p45.jpg" alt="L13 DenseFusion architecture" loading="lazy"/></div>
+            <div class="slide-note">DenseFusion：在每个三维观测点上将对应像素的 CNN 颜色特征与点云几何特征逐点稠密融合，抗遮挡能力极强。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L13 P48</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec13/p48.jpg" alt="L13 SAM-6D" loading="lazy"/></div>
+            <div class="slide-note">SAM-6D：结合实例分割选掩码与 CAD 条件化新物体 6D 位姿估计。</div>
+          </div>
+        </div>
+        <div class="slide-card">
+          <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L13 P49</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+          <div class="slide-img-wrap"><img src="assets/slides/lec13/p49.jpg" alt="L13 FoundationPose" loading="lazy"/></div>
+          <div class="slide-note">FoundationPose：支持 CAD 模型或少量实拍参考图两种新物体描述方式，实现零样本 6D 位姿注册与高频跟踪。</div>
+        </div>
+
+        <h2>5. 可供性（Affordances）：跨越“感知-规划鸿沟”（Bridging the Perception–Planning Gap）</h2>
+        <p>为什么有了 6D 位姿估计还不够？（P51–P59）想象两个极常见的家庭任务：<strong>拉开一个没见过的衣柜抽屉</strong>，或者<strong>把桌上的毛巾对折（folding a cloth）</strong>：</p>
+        <ol>
+          <li>传统研究把视觉和规划割裂成两半，中间只靠一个干巴巴的“估计状态（类别标签/刚体框）”交接（P51–P52）：视觉学者觉得“我已经认出这是抽屉/毛巾了”，规划学者却傻眼了——<strong>毛巾是无穷维柔性可变形体（根本没有单一刚体 6D 位姿！），抽屉只能沿着导轨轴向拉出，认出类别既没告诉我手该捏在哪里，也没告诉我往哪个方向拉才不会把门掰断！</strong></li>
+          <li><strong>可供性（Affordance，源自生态心理学家 J. J. Gibson）</strong>正是打通这道<strong>感知-规划鸿沟（Perception–Planning Gap，P53–P56）</strong>的桥梁：它不再以“物体叫什么名字”为中心，而是直接从视觉几何预测<strong>相对于机器人身体能力的交互可能性（where to make contact &amp; how the object will move）</strong>——例如像素级“可抓握度热力图”、铰接轴方向向量，或者遵循 P58 的两步推理链：<strong>先推断期望的物体运动（First infer desired object motion），再反推期望的机器人接触动作（Then infer desired robot actions）</strong>！</li>
+        </ol>
+        <p>在完整的机器人操作分层规划架构（Planning Hierarchy，P57）中，可供性恰好处于承上启下的中间层：</p>
+        <ul>
+          <li><strong>顶层 · 任务规划（Task Planning）</strong>：选择高层技能序列（例如做菜：<em>添加食材 → 搅拌 → 倾倒</em>）；</li>
+          <li><strong>中层 · 技能与可供性（Skill / Affordance）</strong>：为当前技能指定具体的物理接触点（contact points）、施力方向或物体子目标（如叠衣服时抓哪两个角往哪折）；</li>
+          <li><strong>底层 · 运动规划与控制（Motion Planning &amp; Control）</strong>：计算无碰撞关节轨迹 \(\mathbf{q}(t)\) 并输出底层电机跟踪指令。</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L13 P53</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec13/p53.jpg" alt="L13 Recognition does not specify interaction" loading="lazy"/></div>
+            <div class="slide-note">识别 ≠ 交互：框和掩码只告诉物体在哪，而拉开抽屉需要可达接触点与受约束的可行拉动方向。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L13 P57</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec13/p57.jpg" alt="L13 Planning hierarchy for robot manipulation" loading="lazy"/></div>
+            <div class="slide-note">机器人操作三层架构：Task Planning（技能序列）→ Skill / Affordance（接触点与子目标）→ Motion Planning &amp; Control（轨迹与力矩）。</div>
+          </div>
+        </div>
+
+        <h2>6. 基于视觉的闭环控制：视觉伺服（IBVS vs. PBVS）核心公式推导（Vision-Based Action）</h2>
+        <h3>6.1 开环“看一眼闭眼抓” vs. 闭环视觉反馈（Open-Loop vs. Closed-Loop Manipulation，P61）</h3>
+        <ul>
+          <li><strong>开环执行（Open-loop / "Look-then-move"）</strong>：只在运动开始前拍一帧图像算出目标位姿，随后机械臂全程不看相机走完规划轨迹。一旦手眼标定有 \(1^\circ\) 偏差、关节有柔顺下垂，或者<strong>目标物体在抓取途中被人碰动移位了（P65）</strong>，开环必抓空！</li>
+          <li><strong>闭环执行（Closed-loop / Visual Servoing）</strong>：在运动过程中高频采集新图像，用实时视觉误差持续修正相机/末端速度指令（若遮挡或避障间隙不足则立即暂停重规划 P65）。</li>
+        </ul>
+
+        <h3>6.2 必考公式：基于图像的视觉伺服（IBVS, Image-Based Visual Servoing，P63）</h3>
+        <p><strong>IBVS</strong> 彻底绕开了繁琐且易受内参误差影响的“三维位姿重构”，<strong>直接在 2D 图像特征空间里定义控制误差并消除它</strong>！设当前从图像提取的视觉特征向量为 \(\mathbf{s}(t) \in \mathbb{R}^k\)（例如 \(m\) 个角点/质心的二维图像坐标 \(\mathbf{s} = [u_1, v_1, \dots, u_m, v_m]^\top\)，此时 \(k = 2m\)），期望目标到达抓取位姿时在图像上呈现的参考特征为 \(\mathbf{s}^*\)：</p>
+        <ol>
+          <li><strong>定义图像特征误差向量 \(\mathbf{e}(t)\)</strong>：
+            <div class="formula">\[
+            \mathbf{e}(t) = \mathbf{s}(t) - \mathbf{s}^*
+            \]</div>
+          </li>
+          <li><strong>图像特征微分运动学——交互矩阵（Interaction Matrix / Image Jacobian \(L_s\)）</strong>：设相机在自身坐标系下的 6 维空间运动旋量（spatial velocity twist）为 \(\mathbf{v}_c = [v_x, v_y, v_z, \omega_x, \omega_y, \omega_z]^\top \in \mathbb{R}^6\)，特征随时间的变化率 \(\dot{\mathbf{s}}\) 与相机速度呈线性映射：
+            <div class="formula">\[
+            \dot{\mathbf{s}} = L_s(\mathbf{s}, Z)\,\mathbf{v}_c, \qquad L_s \in \mathbb{R}^{k \times 6}
+            \]</div>
+            （注：由于 \(\mathbf{s}^*\) 为常数目标，\(\dot{\mathbf{e}} = \dot{\mathbf{s}} = L_s \mathbf{v}_c\)；对于针孔相机单点特征，\(L_s\) 的元素显式依赖于该点像素坐标及粗略深度 \(Z\)。）
+          </li>
+          <li><strong>设计指数收敛比例控制律</strong>：我们希望图像误差按一阶线性系统指数衰减归零，即令期望误差变化率 \(\dot{\mathbf{e}} = -\lambda\,\mathbf{e}\)（其中增益 \(\lambda \gt 0\)）。代入 \(L_s \mathbf{v}_c = -\lambda \mathbf{e}\)，用 Moore–Penrose 伪逆 \(L_s^+\)（当 \(k \gt 6\) 且列满秩时 \(L_s^+ = (L_s^\top L_s)^{-1}L_s^\top\)）解出<strong>相机速度控制指令</strong>：
+            <div class="formula">\[
+            \mathbf{v}_c = -\lambda\,L_s^+\,\mathbf{e} = -\lambda\,L_s^+\bigl(\mathbf{s} - \mathbf{s}^*\bigr)
+            \]</div>
+            若相机固连在机械臂末端（Eye-in-Hand），只需再乘机械臂相机雅可比逆矩阵 \(\dot{\mathbf{q}} = J_c(\mathbf{q})^{-1}\mathbf{v}_c\) 即可直接驱动各关节电机！
+          </li>
+        </ol>
+
+        <h3>6.3 IBVS vs. PBVS（基于位置的视觉伺服，P64）全面对比表</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>对比维度</th>
+              <th>IBVS（Image-Based Visual Servoing，P63）</th>
+              <th>PBVS（Position-Based Visual Servoing，P64）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>误差定义空间</strong></td>
+              <td><strong>2D 图像特征空间</strong>：\(\mathbf{e} = \mathbf{s} - \mathbf{s}^*\)（像素点、边缘、质心）。</td>
+              <td><strong>3D 笛卡尔位姿空间 \(SE(3)\)</strong>：先从图像估计当前 3D 位姿 \({}^C_O\hat{H}\)，再与期望 3D 位姿比较。</td>
+            </tr>
+            <tr>
+              <td><strong>对相机标定与 3D 模型敏感度</strong></td>
+              <td><strong>极强鲁棒性！</strong>只要 \(L_s\) 正定方向大致正确（仅需粗略深度 \(Z\)），即使相机内参微偏，闭环也能把像素误差 \(\mathbf{e}\) 逼到 0！</td>
+              <td><strong>高度敏感！</strong>相机内参标定误差或物体 3D CAD 尺寸误差会直接偏置重构出的 3D 位姿，闭环也无法消除稳态物理偏差。</td>
+            </tr>
+            <tr>
+              <td><strong>3D 笛卡尔空间轨迹形状</strong></td>
+              <td>图像上特征走直线，但反算出来的<strong>三维相机轨迹可能是弯曲的</strong>（甚至大旋转时出现“相机先往后退再前进 camera retreat”现象）。</td>
+              <td>直接在 3D 笛卡尔空间做直线插值与姿态球面插值，<strong>机械臂三维运动轨迹平滑直观、易做避障</strong>。</td>
+            </tr>
+            <tr>
+              <td><strong>目标出视野（FOV）风险与奇异性</strong></td>
+              <td>特征直接受控在图像平面内，<strong>极易保持目标始终留在视野内</strong>；但存在交互矩阵 \(L_s\) 奇异点与局部极小值。</td>
+              <td>只控 3D 位姿不管图像坐标，转弯或靠近途中<strong>目标很容易意外飘出相机视野（leave FOV）</strong>导致跟踪丢失！</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L13 P63</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec13/p63.jpg" alt="L13 Image-based visual servoing equations" loading="lazy"/></div>
+            <div class="slide-note">必背三行公式！IBVS：\(\mathbf{e}=\mathbf{s}-\mathbf{s}^*\)，\(\dot{\mathbf{s}}=L\mathbf{v}_c\)，\(\mathbf{v}_c=-\lambda L^+\mathbf{e}\)。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L13 P64</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec13/p64.jpg" alt="L13 Position-based visual servoing" loading="lazy"/></div>
+            <div class="slide-note">PBVS：先从视觉重建 3D 位姿再在三维空间消差，轨迹直观但受相机标定与 3D 估计精度严重制约。</div>
+          </div>
+        </div>
+        <div class="slide-card">
+          <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L13 P66</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+          <div class="slide-img-wrap"><img src="assets/slides/lec13/p66.jpg" alt="L13 Integrated perception design" loading="lazy"/></div>
+          <div class="slide-note">全讲收束——机器人集成视觉感知五步标准流水线：Detect &amp; segment → Recover 3D geometry → Estimate pose/affordance → Closed-loop execute → Verify outcome。</div>
+        </div>
+
+        <h2>7. 本讲高频考点自测（点击展开参考答案）</h2>
+        <div class="quiz-wrap">
+          <details class="quiz-item">
+            <summary>Q1 [概念辨析] 为什么从放满同款水杯的托盘里抓取其中一个水杯时，必须使用 Instance Segmentation 而非 Semantic Segmentation 或 2D Bounding Box？拿到该水杯的实例掩码后，距离真正控制夹爪抓取还需要哪些步骤？</summary>
+            <div class="quiz-ans">
+              <p><strong>① 为什么需要实例分割</strong>：2D 边界框矩形内包含大量背景与相邻水杯的干扰像素；语义分割虽精确到像素，但会把紧挨着的多个同类别水杯合并成同一块 <code>cup</code> 区域，无法区分个体身份。只有<strong>实例分割（如 Mask R-CNN / SAM 2）</strong>能单独分离出目标那一个水杯的可见像素掩码。<br/>
+              <strong>② 拿到掩码后还需什么</strong>：掩码仅是二维图像区域，仍需：① 结合对齐的深度图（Depth）与相机内参反投影恢复目标的 <strong>3D 表面点云及周围障碍物三维几何</strong>；② 估计该物体的 <strong>6D 位姿或抓取可供性（接触点与接近方向）</strong>；③ 求解机械臂<strong>逆运动学（IK）可达性并进行夹爪与邻近水杯的碰撞检测</strong>；④ 执行闭环抓取并在抬起后<strong>视觉验证（verification）</strong>是否抓取成功。</p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Q2 [3D 表征权衡] 对比 2.5D Depth Map、3D Voxel Grid、Point Cloud 与 Implicit Representation（如 SDF/NeRF）在内存开销、神经网络兼容性以及机械臂避障自由空间查询上的优缺点。</summary>
+            <div class="quiz-ans">
+              <p>• <strong>2.5D 深度图</strong>：2D 张量最省内存、直接用成熟 2D CNN，但丢失被遮挡背面信息，且图像相邻像素在 3D 可能跨深度断层相距很远。<br/>
+              • <strong>3D Voxel Grid（体素栅格）</strong>：规则网格可直接套 3D CNN，且<strong>最容易直接查询任意空间点是否属于自由空间（free space）以做碰撞检测</strong>，但内存与分辨率呈立方级 \(O(N^3)\) 爆炸。<br/>
+              • <strong>Point Cloud（点云）</strong>：无离散化网格损失、忠实保留表面精细几何且内存仅随表面积增长，但点集无序不规则（需 PointNet 类架构）且不显式区分自由空间与未观测遮挡区。<br/>
+              • <strong>Implicit Representation（隐式神经函数）</strong>：用连续函数 \(f_\theta(\mathbf{x})\) 表达零水平集表面，具备<strong>连续无限分辨率与紧凑参数量</strong>，无拓扑限制，但在线动态更新与显式网格提取计算开销较大。</p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Q3 [推导与对比] 写出基于图像的视觉伺服（IBVS）的三行核心控制方程，解释交互矩阵 \(L_s\) 与伪逆 \(L_s^+\) 的物理作用，并对比 IBVS 与 PBVS 的核心优劣！</summary>
+            <div class="quiz-ans">
+              <p><strong>① IBVS 三行核心公式</strong>：<br/>
+              1) 图像特征误差：\(\mathbf{e} = \mathbf{s} - \mathbf{s}^*\)（当前图像特征减去期望图像特征）；<br/>
+              2) 特征微分运动关系：\(\dot{\mathbf{s}} = L_s \mathbf{v}_c\)，其中<strong>交互矩阵（Image Jacobian）\(L_s \in \mathbb{R}^{k\times 6}\)</strong> 将相机的 6 维三维空间线速度/角速度 \(\mathbf{v}_c\) 映射为二维图像特征的变化速率 \(\dot{\mathbf{s}}\)；<br/>
+              3) 比例反馈速度控制律：令 \(\dot{\mathbf{e}} = -\lambda\mathbf{e}\;(\lambda\gt 0)\)，通过 Moore–Penrose 伪逆 \(L_s^+\) 反解最小范数最小二乘相机速度指令：\(\mathbf{v}_c = -\lambda L_s^+(\mathbf{s}-\mathbf{s}^*)\)。<br/>
+              <strong>② IBVS vs. PBVS</strong>：IBVS 直接在图像平面闭环，<strong>对相机标定误差极不敏感且容易把目标保持在视野（FOV）内</strong>，但三维笛卡尔轨迹可能弯曲且有图像雅可比奇异点；PBVS 先重构 3D 位姿再在 \(SE(3)\) 闭环，三维运动轨迹平直直观，但<strong>严重依赖相机标定与 3D 位姿估计精度，且运动中目标容易脱离相机视野</strong>。</p>
+            </div>
+          </details>
+        </div>
+
+        <div class="source-list">
+          <div class="source-list-title">SLIDE MAP / 本讲已收录原页（24 页）</div>
+          <div class="source-item">P02, P06, P08, P13–14, P20 (Task-Dependent Perception, Output Hierarchy Table, Downstream Physical Error &amp; Embodied/Active/Situated Vision) · P26–31 (Six 3D Representations: 2.5D, Point Cloud, Voxel, Octree, Mesh, Implicit) · P36–37, P39, P41 (Faster R-CNN, YOLO, Mask R-CNN, Grounding DINO &amp; SAM 2) · P45, P48–49 (6D Pose: DenseFusion, SAM-6D, FoundationPose) · P53, P57 (Perception–Planning Gap, Affordances &amp; 3-Tier Manipulation Hierarchy) · P63–64, P66 (IBVS Interaction Matrix Control Law, PBVS &amp; Integrated 5-Step Pipeline)</div>
+        </div>
+      </article>
+      <div class="chapter-actions">
+        <button class="mark-read">✓ 标记本讲已读</button>
+        <div>
+          <button class="prev-btn">← 上一讲</button>
+          <button class="next-btn">下一讲 →</button>
+        </div>
+      </div>
+    </section>
+
     <!-- LECTURES_CONTENT_END -->
   </main>
 
@@ -4850,7 +5781,9 @@ const chapters = [
   { id: "lec08", heading: "Lecture 8｜轮式移动机器人运动学、编码器里程计与不确定度传播", short: "L08 移动机器人与里程计" },
   { id: "lec09", heading: "Lecture 9｜概率状态估计：传感器融合、卡尔曼/EKF 与粒子滤波", short: "L09 概率估计 KF/EKF/PF" },
   { id: "lec10", heading: "Lecture 10｜路径规划与导航算法：Dijkstra、Bellman-Ford、A*、RRT 与 RRT*", short: "L10 路径规划 A*/RRT*" },
-  { id: "lec11", heading: "Lecture 11｜同步定位与建图（SLAM）：占据栅格、EKF-SLAM 与位姿图优化", short: "L11 SLAM 建图与图优化" }
+  { id: "lec11", heading: "Lecture 11｜同步定位与建图（SLAM）：占据栅格、EKF-SLAM 与位姿图优化", short: "L11 SLAM 建图与图优化" },
+  { id: "lec12", heading: "Lecture 12｜Module 3 综合习题、Webots 轮速-陀螺仪融合实验与动力学欧拉积分", short: "L12 习题·陀螺融合·欧拉动力学" },
+  { id: "lec13", heading: "Lecture 13｜机器人深度学习计算机视觉：3D 表征、检测分割、6D 位姿、可供性与视觉伺服", short: "L13 深度学习视觉与视觉伺服" }
   // LECTURES_DATA_END
 ];
 
