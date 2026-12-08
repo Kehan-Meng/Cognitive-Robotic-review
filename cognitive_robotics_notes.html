@@ -197,6 +197,11 @@
       font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;
       background:#f1f0f8;color:#5f4695;border-radius:5px;padding:2px 6px;font-size:.86em;
     }
+    .paper pre{
+      background:var(--code);color:#e3e7ff;border-radius:12px;
+      padding:16px 20px;overflow:auto;line-height:1.55;font-size:12.8px;margin:16px 0;
+    }
+    .paper pre code{background:none;color:inherit;padding:0;white-space:pre;font-size:inherit}
     .formula{
       background:var(--formula);border:1px solid #e2dfff;padding:14px 12px;
       margin:16px 0;border-radius:10px;overflow-x:auto;text-align:center;line-height:1.45;
@@ -446,10 +451,20 @@
         <span class="nav-label">并联机械臂、奇异点与足式机器人</span>
         <span class="nav-check" aria-hidden="true">✓</span>
       </button>
+      <button class="chapter-link" data-chapter="lec06" title="Lecture 6｜Webots 物理仿真建模与 MATLAB SCARA 运动学编程">
+        <span class="nav-num">L06</span>
+        <span class="nav-label">Webots 仿真与 SCARA 编程</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
+      <button class="chapter-link" data-chapter="lec07" title="Lecture 7｜手眼协调、相机针孔几何反投影与感觉运动闭环实验">
+        <span class="nav-num">L07</span>
+        <span class="nav-label">手眼协调与 3D 像素反投影</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
       <!-- LECTURES_NAV_END -->
     </nav>
     <div class="side-bottom">
-      <div class="badge">动态更新中 · 已收录 5 / 20 讲</div>
+      <div class="badge">动态更新中 · 已收录 7 / 20 讲</div>
       <div>课程考核：Exam 75% · Coursework 25%</div>
       <div style="margin-top:6px">提示：点击任意 <b>PPT 原页</b> 可全屏放大；<code>←</code> / <code>→</code> 切换讲次；<code>Esc</code> 退出放大。</div>
     </div>
@@ -475,10 +490,10 @@
       <h1>从物理具身到认知智能<br/>Cognitive Robotic Systems 精讲</h1>
       <p>将每讲最关键的 <strong>PPT 原页截图</strong> 与 <strong>深度中文拆解、矢量流程图、数学公式和英文考点</strong> 融为一体。在 VS Code 工作区中持续动态更新，一路覆盖 L01 → L20。</p>
       <div class="metrics">
-        <div class="metric"><strong>L01 – L05</strong><span>当前已收录</span></div>
-        <div class="metric"><strong>102 Slides</strong><span>精选 PPT 原页嵌入</span></div>
+        <div class="metric"><strong>L01 – L07</strong><span>Module 1–2 已全收录</span></div>
+        <div class="metric"><strong>137 Slides</strong><span>精选 PPT 原页嵌入</span></div>
         <div class="metric"><strong>75% Exam</strong><span>标出英文与理科考点</span></div>
-        <div class="metric"><strong>LaTeX + Zoom</strong><span>公式渲染与点击放大</span></div>
+        <div class="metric"><strong>LaTeX + Code</strong><span>公式推导与 MATLAB 实战</span></div>
       </div>
     </header>
 
@@ -2628,6 +2643,696 @@
       </div>
     </section>
 
+    <!-- ========================================================= -->
+    <!-- LECTURE 06                                                -->
+    <!-- ========================================================= -->
+    <section class="chapter-panel" data-id="lec06" id="chapter-lec06" aria-label="Lecture 6｜Webots 物理仿真建模与 MATLAB SCARA 运动学编程">
+      <div class="chapter-topline">
+        <span class="chapter-index">LECTURE 06 · MODULE 2 · CODING EX 1</span>
+        <span class="paper-section">Lecture_06_Webots_Fundamentals_MATLAB.pdf · 36 Pages · 精讲主线 + 16 页原图辅助</span>
+      </div>
+      <article class="paper">
+        <h1>Lecture 6｜Webots 物理仿真建模与 MATLAB SCARA 运动学编程</h1>
+        <blockquote>
+          <p><strong>全讲核心主线</strong>：这是本学期的第一堂编程实验课（Coding Exercise 1），负责把 L3–L4 纸面上的坐标变换和正逆运动学公式变成<strong>真正在 3D 物理引擎里跑起来的控制器</strong>。千万别把这讲当成单纯的软件说明书——里面的<strong>刚体三要素（视觉/碰撞/物理分离）、仿真步长同步法则、角度归一化 \([-\pi,\pi)\) 与关节限位筛解</strong>既是 25% Coursework 的拿分命脉，也是笔试常考的工程排错概念！</p>
+        </blockquote>
+
+        <h2>1. 为什么要先仿真？Webots 场景树与时空约定</h2>
+        <h3>1.1 仿真的价值与局限（Sim-to-Real 的清醒认知 · P02）</h3>
+        <p>在烧坏真机电机之前，Webots 仿真让我们能零成本测试极限碰撞、反复复现同一初始状态，并直接拿算法估计值和仿真器<strong>上帝视角真值（Ground Truth）</strong>对比算误差。但必须时刻记住它的局限：<strong>接触与摩擦只是近似模型、默认传感器没有真实噪声与延迟、执行器响应也比真机理想</strong>——因此仿真验证永远不能彻底替代硬件实测。</p>
+
+        <h3>1.2 Webots 核心架构：Worlds (.wbt)、Nodes 与工程目录铁律（P04–P08）</h3>
+        <ul>
+          <li><strong>一切皆节点（Nodes &amp; Fields）</strong>：<code>.wbt</code> 世界文件本质是一棵 <strong>Scene Tree（场景树）</strong>。<code>WorldInfo</code> 定义全局物理步长 <code>basicTimeStep</code>（如 \(32\,\text{ms}\)）；<code>RectangleArena</code> 等是封装好的可复用原型 <strong>PROTO</strong>（Prototype）。</li>
+          <li><strong>目录命名铁律（错一个字母就会报 <code>controller not found</code>！）</strong>：MATLAB 控制器主函数文件 <code>scara_controller.m</code> 必须放在<strong>同名子文件夹</strong> <code>controllers/scara_controller/</code> 下，且机器人节点的 <code>controller</code> 字段必须填 <code>"scara_controller"</code>！</li>
+          <li><strong>三大全局物理约定（P08，写代码前必查）</strong>：
+            <ol>
+              <li><strong>坐标系</strong>：默认采用 <strong>ENU（East-North-Up）</strong>右手系——\(x\) 朝东、\(y\) 朝北、<strong>\(z\) 竖直朝上</strong>（Yaw 即绕竖直 \(+z\) 轴旋转）。</li>
+              <li><strong>国际单位制（SI Units）</strong>：长度一律用<strong>米（m）</strong>，质量用 <strong>kg</strong>，旋转角度一律用<strong>弧度（rad）</strong>（角度制输入必须用 <code>deg2rad()</code> 转换！），唯独仿真时间步长参数用<strong>毫秒（ms）</strong>（而 <code>wb_robot_get_time()</code> 返回的是<strong>秒 s</strong>！）。</li>
+              <li><strong>时间步长整数倍法则</strong>：控制器的采样步长 <code>TIME_STEP</code> 必须是 <code>WorldInfo.basicTimeStep</code> 的<strong>正整数倍</strong>！例如物理步长 \(32\,\text{ms}\)，控制器步长只能选 \(32, 64, 96\,\text{ms}\dots\)（选 \(64\,\text{ms}\) 意味着每步控制之间物理引擎推进 2 次）。</li>
+            </ol>
+          </li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L06 P02</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec06/p02.jpg" alt="Why simulate before building" loading="lazy"/>
+            </div>
+            <div class="slide-note">仿真的 5 大工程收益与 4 大物理局限。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L06 P04</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec06/p04.jpg" alt="Webots Interface" loading="lazy"/>
+            </div>
+            <div class="slide-note">Webots 三大核心面板：左侧 Scene Tree、中间 3D View、下方 Console。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L06 P06</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec06/p06.jpg" alt="Worlds contain nodes and fields" loading="lazy"/>
+            </div>
+            <div class="slide-note"><code>.wbt</code> VRML 文本结构：选节点（Nodes）+ 填属性字段（Fields）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L06 P08</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec06/p08.jpg" alt="Conventions axes units time" loading="lazy"/>
+            </div>
+            <div class="slide-note">ENU 坐标系、SI 弧度/米制、以及控制器步长必须是 <code>basicTimeStep</code> 的整数倍。</div>
+          </div>
+        </div>
+
+        <h2>2. 机器人物理建模：Solid 三要素、关节与 URDF/PROTO</h2>
+        <h3>2.1 Solid 刚体节点的黄金三要素（高频概念题！）</h3>
+        <p>初学者在仿真器里建完一个漂亮的方块，一按运行发现它<strong>直接穿模掉进地板底下</strong>，或者悬浮在空中不受重力——原因就是没分清 <code>Solid</code> 节点的三个独立属性（P10）：</p>
+        <div class="card-grid">
+          <div class="mini-card">
+            <span class="tag">1 · CHILDREN</span>
+            <h4>How it LOOKS（外观）</h4>
+            <p>放 <code>Shape</code>（PBR 材质颜色 + 几何网格）和子关节。<strong>纯视觉网格不产生任何碰撞与物理质量！</strong></p>
+          </div>
+          <div class="mini-card">
+            <span class="tag">2 · BOUNDING OBJECT</span>
+            <h4>How it COLLIDES（碰撞体）</h4>
+            <p>定义碰撞检测几何（优先用 Box / Cylinder / Sphere 简单原语提速）。若为 <code>NULL</code> 则直接穿模！</p>
+          </div>
+          <div class="mini-card">
+            <span class="tag teal">3 · PHYSICS</span>
+            <h4>How it WEIGHS（动力学）</h4>
+            <p>定义质量 <code>mass</code> 或密度与惯量，开启重力与外力响应（若为 <code>NULL</code> 则固定在空中）。<strong>铁律：带 <code>Physics</code> 的 Solid 必须同时配置 <code>boundingObject</code>！</strong></p>
+          </div>
+        </div>
+        <p><strong>复用技巧 <code>DEF / USE</code>（P12）</strong>：在 <code>children</code> 里写 <code>geometry DEF CRATE_BOX Box { size 0.2 0.2 0.2 }</code>，然后在 <code>boundingObject USE CRATE_BOX</code> 直接引用——这样改一次尺寸，视觉大小和碰撞盒自动严格同步！注意 \(0.2\,\text{m}\) 高的箱子中心放在 \(z = 0.10\,\text{m}\) 时刚好贴在 \(z=0\) 地面上。</p>
+
+        <h3>2.2 串联关节嵌套树与三类导入路线（P13–P17）</h3>
+        <ul>
+          <li><strong>两类核心关节</strong>：<strong><code>HingeJoint</code>（铰链/旋转关节，对应 R，位置单位 <code>rad</code>）</strong> 与 <strong><code>SliderJoint</code>（滑块/移动关节，对应 P，位置单位 <code>m</code>）</strong>。每个关节内部包含三块：<code>jointParameters</code>（转轴 <code>axis</code> 与锚点 <code>anchor</code>）、<code>device</code>（挂载 <code>RotationalMotor</code> / <code>LinearMotor</code> 与测量反馈用的 <code>PositionSensor</code>）、以及 <code>endPoint Solid</code>（下一节连杆）。</li>
+          <li><strong>Scene Tree 嵌套即运动学链</strong>：<code>BASE Solid → HingeJoint 1 → endPoint LINK1 Solid → HingeJoint 2 → endPoint LINK2 Solid ...</code>，父子嵌套自动构成相对坐标变换链！我们的 SCARA 就是 <code>Hinge → Hinge → Slider → Hinge</code>。</li>
+          <li><strong>三种自定义机器人路线（P17）</strong>：① 用 <code>urdf2webots</code> 把 ROS 生态标准的 XML 格式 <strong>URDF（Unified Robot Description Format）</strong> 转进来（转完务必核对轴向、限位、碰撞体和惯量）；② 封装成可传参复用的 <strong>PROTO</strong>（本实验 SCARA 采用）；③ 直接在 <code>.wbt</code> 里手搭（适合临时小实验）。</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L06 P10</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec06/p10.jpg" alt="Solid nodes appearance collisions dynamics" loading="lazy"/>
+            </div>
+            <div class="slide-note">Solid 节点三要素：<code>children</code>（看）、<code>boundingObject</code>（撞）、<code>physics</code>（重）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L06 P12</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec06/p12.jpg" alt="Worked example movable crate" loading="lazy"/>
+            </div>
+            <div class="slide-note"><code>DEF / USE</code> 共享几何体定义一个 \(0.5\,\text{kg}\) 可推动木箱。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L06 P13</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec06/p13.jpg" alt="Joints HingeJoint SliderJoint" loading="lazy"/>
+            </div>
+            <div class="slide-note"><code>HingeJoint</code> (rad) 与 <code>SliderJoint</code> (m) 结构解剖。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L06 P17</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec06/p17.jpg" alt="Three modelling routes URDF PROTO" loading="lazy"/>
+            </div>
+            <div class="slide-note">三种机器人建模路径对比及 URDF 标准定义。</div>
+          </div>
+        </div>
+
+        <h2>3. MATLAB 控制器生命周期与 5 大致命新手坑</h2>
+        <p>Webots 控制器采用<strong>同步步进循环（Synchronous Step Loop）</strong>：每调一次 <code>wb_robot_step(TIME_STEP)</code>，仿真时钟才往前走一个步长；当用户在界面点停止或重置世界时，该函数返回 <code>-1</code>，循环必须立刻退出。标准电机控制与传感器读取范式如下（P21）：</p>
+        <pre><code>function joint_demo
+  TIME_STEP = wb_robot_get_basic_time_step();          % 获取物理基准步长 (ms)
+  motor  = wb_robot_get_device('joint1_motor');        % 名字必须与模型完全一致
+  sensor = wb_robot_get_device('joint1_sensor');
+  wb_position_sensor_enable(sensor, TIME_STEP);        % 1. 必须先开启传感器采样！
+
+  target = pi/4;                                       % 45° -> 必须用弧度 rad！
+  wb_motor_set_position(motor, target);                % 2. 下发目标位置（这只是设目标，还没动！）
+
+  while wb_robot_step(TIME_STEP) ~= -1                 % 3. 推进仿真步，传感器才会有首帧读数
+    q = wb_position_sensor_get_value(sensor);          % 4. 读取实际到达的关节角
+    err = target - q;                                  % 5. 监控误差收敛（一步绝不可能瞬间到位！）
+  end
+end</code></pre>
+
+        <div class="callout-exam">
+          <div class="callout-title">★ 必背排错考点：MATLAB 控制器 5 大致命错误（P22 &amp; P34 Quick Check）</div>
+          <ol style="margin:6px 0 0">
+            <li><strong>在控制器里写 <code>clear all</code></strong>：会直接清掉 Webots 底层的设备句柄与通信状态导致崩溃！请显式初始化变量。</li>
+            <li><strong>变量/函数名遮蔽（Name shadowing）</strong>：千万别把变量命名为 <code>error</code>、<code>pause</code> 等 MATLAB 内置函数名。</li>
+            <li><strong>以为调完 <code>wb_motor_set_position</code> 就瞬间到位了</strong>：物理电机受最大速度/力矩限制需要几十个步长才能收敛，且<strong>刚 <code>enable</code> 的传感器必须在执行至少一次 <code>wb_robot_step</code> 后才能读出有效数值（否则是 <code>NaN</code>）</strong>！</li>
+            <li><strong>混用单位</strong>：旋转电机传了角度（比如传 <code>45</code> 而不是 <code>pi/4</code>，机械臂直接疯转 7 圈多！），或移动电机传了毫米而非米。</li>
+            <li><strong>步长不兼容</strong>：传入非 <code>basicTimeStep</code> 整数倍的控制器步长。</li>
+          </ol>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L06 P14</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec06/p14.jpg" alt="Motors and sensors interface" loading="lazy"/>
+            </div>
+            <div class="slide-note">关节内的 Motor 与 PositionSensor 配置节点。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L06 P21</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec06/p21.jpg" alt="Command a joint and read position" loading="lazy"/>
+            </div>
+            <div class="slide-note">标准闭环关节位置监控代码模板。</div>
+          </div>
+        </div>
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 PPT 原页辅助 · L06 P22</span>
+            <span class="slide-zoom-hint">🔍 点击放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/slides/lec06/p22.jpg" alt="Five controller mistakes to avoid" loading="lazy"/>
+          </div>
+          <div class="slide-note">写 Coursework 必避的五大控制器陷阱。</div>
+        </div>
+
+        <h2>4. SCARA 机械臂 FK / IK 工业级代码实现与矩形轨迹跟踪（Part 4–5）</h2>
+        <h3>4.1 实验 SCARA 参数（Epson T6 级别）与 FK 方程核验（P23–P26）</h3>
+        <p>实验模型参数：\(l_1 = 0.325\,\text{m},\; l_2 = 0.275\,\text{m}\)（最大水平臂展 \(0.600\,\text{m}\)，内死区半径 \(|l_1-l_2|=0.050\,\text{m}\)），升降轴行程 \(d_3 \in [0, 0.200]\,\text{m}\)（定义<strong>向下伸出为正 \(d_3\)</strong>，但注意 Webots 里竖直 <code>LinearMotor</code> 朝上为正，所以发给电机的指令要取负号 <code>q3 = -d3</code>！），零位高度 \(z_0 = 0.200\,\text{m}\)。正运动学公式与算例（\(\theta_1=30^\circ, \theta_2=45^\circ, d_3=0.100\,\text{m}, \theta_4=-20^\circ\)）：</p>
+        <div class="formula">\[
+        \begin{aligned}
+        x &amp;= l_1\cos\theta_1 + l_2\cos(\theta_1+\theta_2) = 0.325\cos 30^\circ + 0.275\cos 75^\circ = 0.3526\,\text{m} \\
+        y &amp;= l_1\sin\theta_1 + l_2\sin(\theta_1+\theta_2) = 0.325\sin 30^\circ + 0.275\sin 75^\circ = 0.4281\,\text{m} \\
+        z &amp;= z_0 - d_3 = 0.200 - 0.100 = 0.100\,\text{m}, \qquad \psi = \theta_1 + \theta_2 + \theta_4 = 30^\circ + 45^\circ - 20^\circ = 55.0^\circ
+        \end{aligned}
+        \]</div>
+
+        <h3>4.2 工业级 <code>scara_ik.m</code> 的 3 个防崩细节（P28–P30）</h3>
+        <p>课本上的数学公式直接写成代码会在边界处翻车，请仔细看课件 P29 给出的高分标准写法里的 <strong>3 个魔鬼细节</strong>：</p>
+        <pre><code>function [t1, t2, ok] = scara_ik(x, y, elbow, p)
+  t1 = NaN; t2 = NaN; ok = false;
+  if ~ismember(elbow, [-1, 1]), return; end
+  c2 = (x^2 + y^2 - p.l1^2 - p.l2^2) / (2 * p.l1 * p.l2);
+  if abs(c2) &gt; 1 + 1e-12, return; end        % 细节1：留 1e-12 容差判断几何圆环外不可达
+  c2 = max(-1, min(1, c2));                  % 细节2：夹紧到 [-1,1]，防止 1.0000000000000002 让 acos 吐出复数！
+  t2 = elbow * acos(c2);                     % +1 为肘下，-1 为肘上
+  t1 = atan2(y, x) - atan2(p.l2*sin(t2), p.l1 + p.l2*cos(t2));
+  t1 = atan2(sin(t1), cos(t1));              % 细节3：把角度归一化回 [-pi, pi)！否则两个 atan2 相减可能得 -3.5 rad 误判超限位！
+  ok = abs(t1) &lt;= p.j1max &amp;&amp; abs(t2) &lt;= p.j2max;
+end</code></pre>
+        <ul>
+          <li><strong>几何可达 \(\neq\) 关节限位可行（P28 经典反例）</strong>：目标 \((0.40, 0.15)\) 距离原点 \(r = 0.427\,\text{m} \in [0.05, 0.60]\)，明明在圆环内，算出来肘下 \((\theta_1=-19.5^\circ, \theta_2=+89.6^\circ)\)、肘上 \((+60.6^\circ, -89.6^\circ)\)；但如果某台机器关节限位收紧到 \((\pm 41.53^\circ, \pm 47.56^\circ)\)，<strong>两个分支的 \(|\theta_2|=89.6^\circ\) 全部超限被拒（<code>ok = false</code>）</strong>！此时控制器必须打印拒绝原因并<strong>绝不能把 <code>NaN</code> 或非法角度发给电机</strong>！</li>
+          <li><strong>走矩形航点（Waypoints）为何必须锁定同一个 <code>ELBOW</code> 分支？（P30）</strong> 如果在相邻两个角点之间从 <code>elbow = +1</code> 切到 <code>-1</code>，机械臂为了到达旁边几厘米的点会把整个大臂和小臂大幅度甩过奇异点翻面，极易撞毁周边工装！</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L06 P23</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec06/p23.jpg" alt="Meet the SCARA constants" loading="lazy"/>
+            </div>
+            <div class="slide-note">实验 SCARA 几何参数与关节行程定义。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L06 P25</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec06/p25.jpg" alt="SCARA FK Worked Example" loading="lazy"/>
+            </div>
+            <div class="slide-note">SCARA 四自由度正运动学公式与数值算例。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L06 P28</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec06/p28.jpg" alt="SCARA IK two elbows and joint limits" loading="lazy"/>
+            </div>
+            <div class="slide-note">目标 \((0.40, 0.15)\) 的双解几何以及关节限位排除两解的实例。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L06 P29</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec06/p29.jpg" alt="scara_ik.m implementation" loading="lazy"/>
+            </div>
+            <div class="slide-note"><code>scara_ik.m</code> 标准参考实现与往返残差 <code>&lt; 1e-10</code> 检验。</div>
+          </div>
+        </div>
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 PPT 原页辅助 · L06 P30</span>
+            <span class="slide-zoom-hint">🔍 点击放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/slides/lec06/p30.jpg" alt="Rectangle waypoint controller loop" loading="lazy"/>
+          </div>
+          <div class="slide-note">逐角点跟踪矩形轨迹的状态机：锁定同一肘部分支 + 非法航点安全跳过 + 到位容差与超时双重保护。</div>
+        </div>
+
+        <h2>5. 本讲互动自测（点击展开参考答案）</h2>
+        <div class="quiz-wrap">
+          <details class="quiz-item">
+            <summary>Q1. 在 <code>scara_ik.m</code> 中，为什么算出 <code>t1</code> 后还要多写一行 <code>t1 = atan2(sin(t1), cos(t1))</code>？</summary>
+            <div class="quiz-ans">
+              因为 <code>t1 = atan2(...) - atan2(...)</code> 是两个 \((-\pi, \pi]\) 角度之差，结果可能落在 \((-2\pi, 2\pi)\)（例如 \(-200^\circ \approx -3.49\,\text{rad}\)，它其实等价于 \(+160^\circ\)）。如果不先用 <code>atan2(sin(t1), cos(t1))</code> 将其归一化回 \([-\pi, \pi)\) 主值区间，后面做关节限位判断 <code>abs(t1) &lt;= p.j1max</code> 时就会把一个物理上完全合法的角度误判为超限！
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Q2. 为什么给 Webots 的一个 <code>Solid</code> 添加了 <code>Physics</code> 节点后，还必须配置 <code>boundingObject</code>？如果 <code>boundingObject</code> 为 <code>NULL</code> 会怎样？</summary>
+            <div class="quiz-ans">
+              <code>children</code> 中的 <code>Shape</code> 只管视觉渲染；<code>boundingObject</code> 才定义物理引擎的碰撞体积。如果开了 <code>Physics</code>（受重力作用）但 <code>boundingObject</code> 为 <code>NULL</code>，该刚体没有任何碰撞检测几何，一运行就会在重力作用下直接穿透地板掉进无底深渊（且 Webots 会报警告/错误）。
+            </div>
+          </details>
+        </div>
+
+        <div class="source-list">
+          <div class="source-list-title">SLIDE MAP / 本讲已收录原页（16 页）</div>
+          <div class="source-item">P02 (Why Simulate) · P04, P06, P08 (Scene Tree, VRML Nodes, ENU/SI/Timestep) · P10, P12–14, P17 (Solid Triad, DEF/USE, Joints, Motors/Sensors, URDF/PROTO) · P21–23, P25, P28–30 (MATLAB Step Loop, 5 Bugs, SCARA FK/IK &amp; Waypoint Tracking)</div>
+        </div>
+      </article>
+      <div class="chapter-actions">
+        <button class="mark-read">✓ 标记本讲已读</button>
+        <div>
+          <button class="prev-btn">← 上一讲</button>
+          <button class="next-btn">下一讲 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- LECTURE 07                                                -->
+    <!-- ========================================================= -->
+    <section class="chapter-panel" data-id="lec07" id="chapter-lec07" aria-label="Lecture 7｜手眼协调、相机针孔几何反投影与感觉运动闭环实验">
+      <div class="chapter-topline">
+        <span class="chapter-index">LECTURE 07 · MODULE 2 · 3D VISION GEOMETRY &amp; CODING EX 2</span>
+        <span class="paper-section">Lecture_07_EyeHand_Coordination_Exercise.pdf · 40 Pages · 精讲主线 + 19 页原图辅助</span>
+      </div>
+      <article class="paper">
+        <h1>Lecture 7｜手眼协调、相机针孔几何反投影与感觉运动闭环实验</h1>
+        <blockquote>
+          <p><strong>全讲核心主线（硬核三维视觉几何 + 认知控制！）</strong>：这一讲把 6 轴机械臂 <strong>UR5e</strong>、腕部相机（Eye-in-Hand RGB + Depth）和真空吸盘组合成一个完整的<strong>手眼协调分拣系统</strong>。千万注意：本讲 Part 2 藏着非常硬核、期末与视觉模块（L13）必考的<strong>针孔相机内参推导、手眼外参齐次变换链 \({}^W_C H\)、以及二维像素射线与三维水平面求交反投影（Pixels → Metres）公式</strong>；Part 3–4 则用“远看概览 → 移近悬停 → 二次精看纠偏”模拟人类伸手抓取的双阶段感觉运动闭环，并引出认知心理学著名的 <strong>Fitts's Law（菲茨定律）</strong>。</p>
+        </blockquote>
+
+        <h2>1. 腕部视觉传感器安装与 Webots 相机坐标轴大坑（Part 1）</h2>
+        <p>实验场景：UR5e 机械臂末端挂真空吸盘（<code>VacuumGripper</code>）、RGB 相机（\(128\times 128\)，水平视场角 \(\text{FOV}_h = 1.4\,\text{rad}\)）与深度传感器（<code>RangeFinder</code>），在桌面上分拣边长 \(0.10\,\text{m}\) 的三色方块（部分叠放成两层！）送入高 \(0.27\,\text{m}\) 的对应颜色篮子。</p>
+
+        <div class="callout-exam">
+          <div class="callout-title">★ 头号防坑警告：Webots 局部相机坐标系约定（与传统 OpenCV 完全不同 · P08！）</div>
+          <p style="margin:5px 0 0">在传统计算机视觉（OpenCV）里相机光轴是 \(+z\)；但在 <strong>Webots 相机局部系 \(\{C\}\)</strong> 中：</p>
+          <ul style="margin:5px 0">
+            <li><strong>光轴朝前（Optical viewing direction）</strong>：\(+x_C\)</li>
+            <li><strong>图像向右（Image right，像素 \(u\) 增大方向）</strong>：\(-y_C\)</li>
+            <li><strong>图像向下（Image down，像素 \(v\) 增大方向）</strong>：\(-z_C\)</li>
+          </ul>
+          <p style="margin:5px 0 0">因此，当工具法兰系 \(\{T\}\) 的接近方向（approach）是 \(+y_T\) 时，必须给相机加一个绕 \(z\) 轴旋转 \(+90^\circ\)（\(1.5708\,\text{rad}\)）的安装旋转矩阵 \({}^T_C R = R_z(+\pi/2)\)，才能把相机光轴 \(+x_C\) 对准工具前方的 \(+y_T\)！如果漏了这步旋转，相机直接扭头看墙壁！</p>
+        </div>
+
+        <p><strong>深度传感器（RangeFinder）与安装一致性自检（P10–P12）</strong>：注意区分<strong>沿光轴深度（optical-axis depth）</strong>与<strong>沿射线的欧氏距离（Euclidean ray distance）</strong>；且在动手抓取前，先让机械臂停在垂直朝下的已知高度（如模型预测离桌面 \(0.600\,\text{m}\)），读取桌面无遮挡深度中位数（如 \(0.601\,\text{m}\)，残差 \(1\,\text{mm}\) 通过校验）来确认手眼安装参数没写错。</p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L07 P02</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec07/p02.jpg" alt="Functional analogy with human reaching" loading="lazy"/>
+            </div>
+            <div class="slide-note">人类伸手抓取行为与机器人控制器的功能类比（先看 → 初移 → 近看纠偏 → 接触确认）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L07 P06</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec07/p06.jpg" alt="Sorting environment parameters" loading="lazy"/>
+            </div>
+            <div class="slide-note">UR5e 分拣场景关键几何参数（步长 \(16\,\text{ms}\)、图像 \(128\times 128\)、\(\text{FOV}_h=1.4\,\text{rad}\)、篮筐高 \(0.27\,\text{m}\)）。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L07 P07</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec07/p07.jpg" alt="Camera configuration in toolSlot" loading="lazy"/>
+            </div>
+            <div class="slide-note">在 UR5e 的 <code>toolSlot</code> 中挂载吸盘、相机（<code>rotation 0 0 1 1.5708</code>）与测距仪。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L07 P08</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec07/p08.jpg" alt="Webots Camera axes and mounting" loading="lazy"/>
+            </div>
+            <div class="slide-note">必看坐标轴图：光轴 \(+x_C\)、图右 \(-y_C\)、图下 \(-z_C\) 及 \({}^T_C R = R_z(\pi/2)\)。</div>
+          </div>
+        </div>
+
+        <h2>2. ★ 硬核几何计算：从像素 \((u,v)\) 到三维世界坐标（Pixels to Metres）</h2>
+        <h3>2.1 由视场角 FOV 推导针孔相机内参矩阵 \(K\)（P13–P14，必会手算！）</h3>
+        <p>理想针孔相机（方形像素、无畸变、零倾斜）的水平视场角为 \(\text{FOV}_h\)、图像宽高为 \(W \times H\)。画一个顶角为 \(\text{FOV}_h\)、底边为 \(W\)、高为焦距 \(f_x\) 的等腰三角形，半顶角正切 \(\tan(\text{FOV}_h/2) = \dfrac{W/2}{f_x}\)，立得焦距与主点公式（采用 <strong>0-based 像素坐标</strong> \(u \in [0, W-1]\)）：</p>
+        <div class="formula">\[\boxed{
+        f_x = f_y = \frac{W}{2\tan\!\left(\dfrac{\text{FOV}_h}{2}\right)}, \qquad
+        c_x = \frac{W - 1}{2}, \qquad c_y = \frac{H - 1}{2}, \qquad
+        K = \begin{bmatrix} f_x &amp; 0 &amp; c_x \\ 0 &amp; f_y &amp; c_y \\ 0 &amp; 0 &amp; 1 \end{bmatrix}
+        }\]</div>
+        <p>若图像不是正方形（\(W \neq H\)），垂直视场角不是自由参数，而是由宽高比唯一决定：\(\text{FOV}_v = 2\arctan\!\left(\frac{H}{W}\tan\frac{\text{FOV}_h}{2}\right)\)。<br/>
+        <strong>手算核验（P13 &amp; P39 Quick Check 原题）</strong>：代入 \(W = H = 128,\; \text{FOV}_h = 1.4\,\text{rad}\)：</p>
+        <div class="formula">\[
+        f_x = f_y = \frac{128}{2\tan(0.7\,\text{rad})} = \frac{64}{0.84229} \approx \mathbf{76.0\,\text{px}}, \qquad
+        c_x = c_y = \frac{128 - 1}{2} = \mathbf{63.5\,\text{px}}
+        \]</div>
+        <p><em>（MATLAB 编程提醒：<code>regionprops</code> 算出的像素质心是 <strong>1-based</strong> 从 1 开始数的，代入公式前必须先<strong>减 1</strong> 转成 0-based！）</em></p>
+
+        <h3>2.2 分辨率与观测距离的权衡（Fovea 类比 · P15）</h3>
+        <p>边长为 \(s\) 的水平方块顶面在距离相机镜头 \(d = h_C - z_{\text{top}}\) 处，投影到图像上的像素宽度约为：</p>
+        <div class="formula">\[w_{\text{px}} \approx \frac{s \, f_x}{d} = \frac{s \, f_x}{h_C - z_{\text{top}}} \quad\Longleftrightarrow\quad h_C = z_{\text{top}} + \frac{s \, f_x}{w_{\text{target}}}\]</div>
+        <p>代入 \(s = 0.10\,\text{m},\; f_x = 76.0\,\text{px},\; z_{\text{top}} = 0.10\,\text{m}\)：在全局概览高度 \(h_C = 0.60\,\text{m}\)（\(d=0.50\,\text{m}\)）时，方块只有约 \(15\,\text{px}\) 宽，但单帧视野覆盖达 \(0.842\,\text{m}\)；降到悬停高度 \(h_C = 0.30\,\text{m}\)（\(d=0.20\,\text{m}\)）时，方块放大到约 \(38\,\text{px}\) 宽，定位精度倍增！这就是“分辨率是稀缺资源，要花在做精细决策的地方”。</p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L07 P10</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec07/p10.jpg" alt="Depth sensing with RangeFinder" loading="lazy"/>
+            </div>
+            <div class="slide-note">深度测距仪三大用途：验证相机外参、估计堆叠方块顶面高度、分离前景。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L07 P13</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec07/p13.jpg" alt="Camera intrinsics from simulation settings" loading="lazy"/>
+            </div>
+            <div class="slide-note">必考推导：从水平 \(\text{FOV}_h\) 和分辨率 \(W\times H\) 算焦距 \(f_x = 76.0\,\text{px}\) 与主点 \(63.5\)。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L07 P14</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec07/p14.jpg" alt="Camera intrinsics matrix K" loading="lazy"/>
+            </div>
+            <div class="slide-note">内参矩阵 \(K\) 以及非正方形图像误设 \(\text{FOV}_v = \text{FOV}_h\) 导致的垂直尺度畸变。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L07 P15</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec07/p15.jpg" alt="Resolution and viewing distance" loading="lazy"/>
+            </div>
+            <div class="slide-note">扫描高度（\(0.60\,\text{m}\) 大视野）vs 悬停高度（\(0.30\,\text{m}\) 高分辨率）的像素宽度公式。</div>
+          </div>
+        </div>
+
+        <h3>2.3 ★ 手眼运动学链 &amp; 射线-平面交点反投影（Back-Projection · P16–P19）</h3>
+        <p><strong>第一步：由机械臂当前实测关节角 \(\mathbf{q}\) 求相机在世界系下的位姿 \({}^W_C H\)（Eye-in-Hand 链式乘法）</strong>：</p>
+        <div class="formula">\[\boxed{{}^W_C H(\mathbf{q}) = {}^W_B H \; {}^B_F H(\mathbf{q}) \; {}^F_C H}\]</div>
+        <p>其中 \(\{W\}\) 是世界系、\(\{B\}\) 是机器人基座系、\(\{F\}\) 是机械臂末端法兰系（由 UR5e 正运动学算出）、\({}^F_C H\) 是固定的相机安装外参（平移偏移 + \(R_z(\pi/2)\)）。由此提取出相机镜头中心在世界系的位置 \({}^W\mathbf{p}_C\) 和旋转矩阵 \({}^W_C R\)。</p>
+
+        <p><strong>第二步：单个 RGB 像素 \((u,v)\) 只能确定一条 3D 射线，结合顶面高度 \(z_{\text{plane}}\) 才能唯一算出三维点！</strong><br/>
+        按照 Webots 相机坐标轴（前 \(+x_C\)、右 \(-y_C\)、下 \(-z_C\)），像素 \((u,v)\) 对应的未归一化相机系射线方向 \({}^C\mathbf{d}\) 及其世界系方向 \({}^W\mathbf{d}\) 为：</p>
+        <div class="formula">\[
+        {}^C\mathbf{d} = \begin{bmatrix} 1 \\[4pt] -\dfrac{u - c_x}{f_x} \\[6pt] -\dfrac{v - c_y}{f_y} \end{bmatrix}, \qquad
+        {}^W\mathbf{d} = \begin{bmatrix} {}^W d_x \\ {}^W d_y \\ {}^W d_z \end{bmatrix} = {}^W_C R \; {}^C\mathbf{d}
+        \]</div>
+        <p>令射线方程 \({}^W\mathbf{P}(t) = {}^W\mathbf{p}_C + t\,{}^W\mathbf{d}\) 与已知高度的水平面 \(z = z_{\text{plane}}\)（由深度传感器测出的方块顶面高度！）相交，只看第 3 个分量 \(p_{C,z} + t\,{}^W d_z = z_{\text{plane}}\)，一秒解出比例系数 \(t\)（需验证 \(t \gt 0\) 且 \({}^W d_z \neq 0\)）：</p>
+        <div class="formula">\[\boxed{
+        t = \frac{z_{\text{plane}} - p_{C,z}}{{}^W d_z} \quad (t \gt 0), \qquad
+        {}^W\mathbf{P} = {}^W\mathbf{p}_C + t \, {}^W\mathbf{d}
+        }\]</div>
+
+        <div class="callout-exam">
+          <div class="callout-title">★ 为什么堆叠方块（Stacked Cubes）绝对不能假设固定高度 \(z_{\text{plane}} = 0.10\,\text{m}\)？（P19 &amp; P38 排错考点）</div>
+          <p style="margin:5px 0 0">当一个方块叠在另一个方块上面时，它的真实顶面在 \(z = 0.20\,\text{m}\)。如果你在斜视相机下仍把射线延长去和错误的 \(z = 0.10\,\text{m}\) 平面求交，交点就会沿着视线方向<strong>向外严重偏移（视差偏移随相机视角变化而乱跳！）</strong>——结果多视角拼接时，<strong>同一个二层方块在不同视角下算出的 \((x,y)\) 相差巨大，会被误当成两个不同的幽灵方块重复计数</strong>！解决方法：必须先用配准后的深度图实测每个候选区域的真实顶面高度 \(z_{\text{top}}\)，再代入对应平面反投影。</p>
+        </div>
+
+        <p><strong>颜色分割小技巧——色相环圆周距离（Circular Hue Distance · P18）</strong>：在 HSV 空间中，色相 \(h \in [0, 1)\) 是首尾相接的圆环（红色同时靠近 \(0.0\) 和 \(1.0\)！），因此不能用普通绝对值 \(|h - h_{\text{ref}}|\)，必须用圆周最短距离：</p>
+        <div class="formula">\[\delta h = \min\!\left(|h - h_{\text{ref}}|,\;\; 1 - |h - h_{\text{ref}}|\right)\]</div>
+        <p>并且必须<strong>按每种颜色分别提取连通域</strong>（防止紧挨着的红块和蓝块粘成一个连通域），对同色紧贴块则依据该高度下的期望像素面积做聚类切分。</p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L07 P16</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec07/p16.jpg" alt="Camera pose from robot kinematics" loading="lazy"/>
+            </div>
+            <div class="slide-note">手眼位姿链 \({}^W_C H = {}^W_B H\,{}^B_F H(\mathbf{q})\,{}^F_C H\)：安装旋转误差会随观测距离放大位置误差。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L07 P17</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec07/p17.jpg" alt="Back-projecting onto a plane" loading="lazy"/>
+            </div>
+            <div class="slide-note">核心反投影代码与射线-平面交点公式（注意 \(t\) 是未归一化射线的缩放参数，并非欧氏距离）。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L07 P18</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec07/p18.jpg" alt="Detecting coloured cubes HSV" loading="lazy"/>
+            </div>
+            <div class="slide-note">HSV 圆周色相距离、分色连通域标记与同色粘连切分。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L07 P19</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec07/p19.jpg" alt="Stacked cubes plane height" loading="lazy"/>
+            </div>
+            <div class="slide-note">堆叠方块为什么假定固定高度会产生随视角漂移的重影。</div>
+          </div>
+        </div>
+
+        <h2>3. 感觉运动闭环（Sensorimotor Loop）与人类手眼协调实验（Part 3–4）</h2>
+        <h3>3.1 五步闭环状态机与“两看一抓”精细修正（P20–P25）</h3>
+        <p>整个分拣控制器严守 <code>SURVEY（多视角重叠扫描拼接）→ CHOOSE（挑可达且顶面无遮挡的方块）→ HOVER + INSPECT（移到上方悬停二次精看）→ GRASP（吸盘提前开启下降接触 + presence 传感器验真）→ DELIVER + VERIFY/REPEAT（跨过篮筐边缘投递、确认释放并重新扫描更新场景信念）</code>：</p>
+        <ul>
+          <li><strong>两阶段到达（Look 1 → Move → Look 2 · P22）</strong>：第一次在高处大视野粗定位，开环移到目标上方悬停点；第二次近距离精拍修正位置（若修正偏移超过 \(80\,\text{mm}\) 阈值则判定为异常误检予以拒绝跳过！）。</li>
+          <li><strong>安全净空高度手算（Clearance Check · P23）</strong>：吸盘吸附边长 \(0.10\,\text{m}\) 方块顶面在高度 \(z_{\text{pad}} = 0.42\,\text{m}\) 水平搬运时，方块底面高度为 \(z_{\text{bottom}} = 0.42 - 0.10 = 0.32\,\text{m}\)，高出 \(0.27\,\text{m}\) 的篮筐边缘 \(0.32 - 0.27 = \mathbf{0.05\,\text{m}}\) 安全裕度！</li>
+          <li><strong>动作必验真 &amp; 操作后必须刷新信念（P24–P25）</strong>：发了吸附/释放指令绝不等于成功，必须读 <code>wb_vacuum_gripper_get_presence</code> 确认；且每次抓走一个方块可能会碰歪旁边方块或露出底层被遮挡的新方块，因此必须重新观测刷新场景估计，并对同一目标连续失败 2 次后停止死磕（防死循环）。</li>
+        </ul>
+
+        <h3>3.2 认知科学理论对照与类比边界（P27–P32）</h3>
+        <ul>
+          <li><strong>三大经典人类运动控制理论（P27）</strong>：
+            <ol>
+              <li><strong>Gaze precedes action（视线先于手 · Land &amp; Hayhoe）</strong>：自然任务中人眼总是先注视目标物体，引导手完成接触。</li>
+              <li><strong>Two-component reaching（双成分伸手模型 · Woodworth 1899）</strong>：人类快速指向动作由一段<strong>初始弹道式快移（initial impulse）</strong>和接近目标时的<strong>视觉反馈微调（feedback-based correction）</strong>组成——对应控制器的 <code>Hover + Look 2</code>！</li>
+              <li><strong>★ Fitts's Law（菲茨定律 · Fitts 1954，速度-精度权衡经典公式）</strong>：动作耗时 \(MT\) 随目标距离 \(D\) 增大而增加、随目标宽度 \(W\) 减小而增加：
+                <div class="formula">\[\boxed{MT = a + b \log_2\!\left(1 + \frac{D}{W}\right)}\]</div>
+              </li>
+            </ol>
+          </li>
+          <li><strong>受控对照实验设计（P29–P31）</strong>：每次只改一个自变量（如 <code>H1</code> 关掉二次精看 <code>SECOND_LOOK=false</code>、<code>H2</code> 把扫描高度从 \(0.60\,\text{m}\) 抬高到 \(0.90\,\text{m}\)、<code>H3</code> 关掉安装自检并故意歪转相机），在至少 10 组相同随机种子（matched seeds）初始布局下配对比较误差与抓取成功率；且<strong>严禁把 Webots `Recognition` 真值数据泄露给控制器的决策逻辑</strong>（真值只能当裁判算误差！）。</li>
+          <li><strong>★ 批判性思考考点：该控制器与真实人类手眼协调的 4 大本质差距（Limits of the Human Analogy · P32）</strong>：
+            ① <strong>人类边动边看（连续在线视觉伺服）</strong>，而本控制器只在离散停顿点拍照（Hover 到 Dock 下降途中完全不处理图像）；
+            ② <strong>人类拥有学习的预测世界模型</strong>，而本控制器只用写死的静态几何公式；
+            ③ <strong>人手在接触前就会根据物体形状预塑形（Grasp pre-shaping）</strong>，而圆形真空吸盘连平面偏航角 yaw 都不需要对齐；
+            ④ <strong>人类会跨试次自适应重标定（Motor adaptation）</strong>，而本控制器即使上一把抓偏了，下一把也绝不会自动更新手眼标定参数。</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L07 P20</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec07/p20.jpg" alt="Sensorimotor loop controller sequence" loading="lazy"/>
+            </div>
+            <div class="slide-note">五阶段感觉运动闭环与失败回退/终止边界设计准则。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L07 P22</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec07/p22.jpg" alt="Look move closer look again" loading="lazy"/>
+            </div>
+            <div class="slide-note">双阶段到达策略：Look 1（粗看）→ Move（移至悬停）→ Look 2（近距修正 + 80mm 异常门限）。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L07 P23</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec07/p23.jpg" alt="Checking reachability and basket clearance" loading="lazy"/>
+            </div>
+            <div class="slide-note">跨越篮筐边缘的竖直净空高度算例（\(0.42 - 0.10 - 0.27 = 0.05\,\text{m}\)）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L07 P27</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec07/p27.jpg" alt="Human eye-hand coordination and Fitts law" loading="lazy"/>
+            </div>
+            <div class="slide-note">认知心理学三大经典结论：视线引导、Woodworth 双阶段模型与 Fitts's Law。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L07 P28</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec07/p28.jpg" alt="Human behaviour vs controller mechanisms" loading="lazy"/>
+            </div>
+            <div class="slide-note">人类行为（注视、眼跳 Saccade、初移、视觉修正）与控制器机制一一映射表。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L07 P32</span>
+              <span class="slide-zoom-hint">🔍 点击放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/slides/lec07/p32.jpg" alt="Limits of the human analogy" loading="lazy"/>
+            </div>
+            <div class="slide-note">高频简答/实验报告必写：人类类比的 4 大局限性及对应的代码/日志证据。</div>
+          </div>
+        </div>
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 PPT 原页辅助 · L07 P29</span>
+            <span class="slide-zoom-hint">🔍 点击放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/slides/lec07/p29.jpg" alt="Formulating testable hypotheses H1 H2 H3" loading="lazy"/>
+          </div>
+          <div class="slide-note">可检验科学假设模板（H1 删去二次精看、H2 抬高观测距离、H3 关闭安装校验并引入偏转故障）。</div>
+        </div>
+
+        <h2>4. 本讲硬核自测计算与思考题（点击展开分步解答）</h2>
+        <div class="quiz-wrap">
+          <details class="quiz-item">
+            <summary>Q1. [3D 反投影手算题] 设相机在世界系位置 \({}^W\mathbf{p}_C = [0.40,\; 0.20,\; 0.60]^\top\,\text{m}\)，垂直朝下看桌面（使得某像素对应的世界系射线方向为 \({}^W\mathbf{d} = [0.10,\; -0.05,\; -1.00]^\top\)）。若测得该处叠着一个二层方块（顶面高度 \(z_{\text{plane}} = 0.20\,\text{m}\)），求该像素对应的三维世界坐标 \({}^W\mathbf{P}\)；若误用一层高度 \(0.10\,\text{m}\) 会产生多大的水平定位误差？</summary>
+            <div class="quiz-ans">
+              <p><strong>1. 用正确二层高度 \(z_{\text{plane}} = 0.20\,\text{m}\) 反投影</strong>：</p>
+              <div class="formula">\[
+              t = \frac{z_{\text{plane}} - p_{C,z}}{{}^W d_z} = \frac{0.20 - 0.60}{-1.00} = 0.40 \implies
+              {}^W\mathbf{P}_{\text{true}} = \begin{bmatrix}0.40\\0.20\\0.60\end{bmatrix} + 0.40\begin{bmatrix}0.10\\-0.05\\-1.00\end{bmatrix} = \begin{bmatrix}0.440 \\ 0.180 \\ 0.200\end{bmatrix}\,\text{m}
+              \]</div>
+              <p><strong>2. 若误用一层高度 \(z_{\text{wrong}} = 0.10\,\text{m}\)</strong>：\(t_{\text{wrong}} = \dfrac{0.10 - 0.60}{-1.00} = 0.50\)，算得 \({}^W\mathbf{P}_{\text{wrong}} = [0.450,\; 0.175,\; 0.100]^\top\,\text{m}\)。<br/>
+              水平定位偏差 \(\Delta_{xy} = \sqrt{(0.450-0.440)^2 + (0.175-0.180)^2} = \sqrt{0.01^2 + (-0.005)^2} \approx \mathbf{11.2\,\text{mm}}\)（直接超过 \(5\,\text{mm}\) 精度指标两倍多，且相机越斜误差越大！）。</p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Q2. [相机内参计算] 若把 Webots 相机的分辨率改为非正方形 \(W = 320,\; H = 240\)，水平视场角 \(\text{FOV}_h = 1.2\,\text{rad}\)（方形像素），求焦距 \(f_x, f_y\)、0-based 主点 \((c_x, c_y)\) 以及垂直视场角 \(\text{FOV}_v\)。</summary>
+            <div class="quiz-ans">
+              <div class="formula">\[
+              f_x = f_y = \frac{320}{2\tan(0.6\,\text{rad})} = \frac{160}{0.68414} \approx \mathbf{233.9\,\text{px}}, \qquad
+              c_x = \frac{320-1}{2} = \mathbf{159.5}, \quad c_y = \frac{240-1}{2} = \mathbf{119.5}
+              \]</div>
+              <div class="formula">\[
+              \text{FOV}_v = 2\arctan\!\left(\frac{240}{320}\tan(0.6)\right) = 2\arctan(0.75 \times 0.68414) = 2\arctan(0.5131) \approx \mathbf{0.948\,\text{rad}} \;\;(\neq 1.2\,\text{rad}!)
+              \]</div>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Q3. 实验 H2 将全局扫描高度从 \(0.60\,\text{m}\) 抬高到 \(0.90\,\text{m}\)（保持相机分辨率和无二次精看），为什么会导致世界坐标定位误差变大？请用公式定量说明。</summary>
+            <div class="quiz-ans">
+              由投影关系 \(x - p_{C,x} \approx d \cdot \dfrac{\Delta u}{f_x}\)（其中 \(d = h_C - z_{\text{top}}\) 是相机到方块顶面的距离），同样的 1 个像素质心提取误差 \(\delta u\)（或同样的微小相机安装角度误差 \(\delta\theta\)），映射到物理米制空间的位置误差 \(\delta x = \dfrac{d}{f_x}\delta u\) 与观测距离 \(d\) <strong>成正比</strong>！对一层方块（\(z_{\text{top}}=0.10\,\text{m}\)），\(h_C\) 从 \(0.60\,\text{m}\) 升到 \(0.90\,\text{m}\) 使距离 \(d\) 从 \(0.50\,\text{m}\) 增大到 \(0.80\,\text{m}\)，相同的像素误差会被放大 \(1.6\) 倍，且方块在图像中的面积缩小为原来的 \((0.5/0.8)^2 \approx 39\%\)，边缘量化噪声也更严重。
+            </div>
+          </details>
+        </div>
+
+        <div class="source-list">
+          <div class="source-list-title">SLIDE MAP / 本讲已收录原页（19 页）</div>
+          <div class="source-item">P02 (Human Reaching Analogy) · P06–08, P10 (UR5e Lab Setup, Webots Camera Axes &amp; RangeFinder) · P13–19 (Pinhole Intrinsics \(K\), Resolution vs Distance, Hand-Eye Pose \({}^W_C H\), Ray-Plane Back-Projection, HSV Hue &amp; Stacked Cubes) · P20, P22–23 (Sensorimotor Loop, Two-Look Refinement, Clearance) · P27–29, P32 (Woodworth, Fitts's Law, Hypotheses H1–H3 &amp; Limits of Human Analogy)</div>
+        </div>
+      </article>
+      <div class="chapter-actions">
+        <button class="mark-read">✓ 标记本讲已读</button>
+        <div>
+          <button class="prev-btn">← 上一讲</button>
+          <button class="next-btn">下一讲 →</button>
+        </div>
+      </div>
+    </section>
+
     <!-- LECTURES_CONTENT_END -->
   </main>
 
@@ -2659,7 +3364,9 @@ const chapters = [
   { id: "lec02", heading: "Lecture 2｜机器人中的人工智能与 Physical AI", short: "L02 AI in Robotics" },
   { id: "lec03", heading: "Lecture 3｜机器人数学基础：坐标系、旋转矩阵与齐次变换", short: "L03 数学基础" },
   { id: "lec04", heading: "Lecture 4｜串联机械臂正逆运动学、DH 参数法与雅可比矩阵", short: "L04 正逆运动学与 DH" },
-  { id: "lec05", heading: "Lecture 5｜并联机械臂（Delta / 3-RRR）、两类奇异点、控制与足式机器人", short: "L05 并联与足式机器人" }
+  { id: "lec05", heading: "Lecture 5｜并联机械臂（Delta / 3-RRR）、两类奇异点、控制与足式机器人", short: "L05 并联与足式机器人" },
+  { id: "lec06", heading: "Lecture 6｜Webots 物理仿真建模与 MATLAB SCARA 运动学编程", short: "L06 Webots 与 SCARA" },
+  { id: "lec07", heading: "Lecture 7｜手眼协调、相机针孔几何反投影与感觉运动闭环实验", short: "L07 手眼协调与 3D 视觉" }
   // LECTURES_DATA_END
 ];
 
