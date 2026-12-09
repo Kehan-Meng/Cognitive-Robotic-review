@@ -568,10 +568,21 @@
         <span class="nav-label">博弈树 I：Minimax &amp; α-β 剪枝</span>
         <span class="nav-check" aria-hidden="true">✓</span>
       </button>
+      <button class="chapter-link" data-chapter="lec07" title="Lecture 7｜博弈树 II：Expectimax、风险建模、多智能体与 MCTS/UCB1（含 HW3 Q4c 全解）">
+        <span class="nav-num">L07</span>
+        <span class="nav-label">博弈树 II：Expectimax &amp; MCTS</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
+      <div class="module-tag">Module 4 · MDPs (Q3 · 25m)</div>
+      <button class="chapter-link" data-chapter="lec08" title="Lecture 8｜马尔可夫决策过程 MDP I：随机环境、Bellman 方程与价值迭代（含 HW4 Q5a-b 全解）">
+        <span class="nav-num">L08</span>
+        <span class="nav-label">MDP I：Bellman 方程 &amp; 价值迭代</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
       <!-- LECTURES_NAV_END -->
     </nav>
     <div class="side-bottom">
-      <div class="badge">持续连载中 · L01–L06 已上线</div>
+      <div class="badge">持续连载中 · L01–L08 已上线</div>
       <div>期末卷面：4 × 25 分 = 100 分（Agents &amp; Search / Game Trees / MDPs / RL）</div>
       <div style="margin-top:6px">提示：左上角可一键切换至 <b>认知机器人</b>；点击任意 <b>PPT 原页</b> 可全屏放大。</div>
     </div>
@@ -597,8 +608,8 @@
       <h1>从理性决策、搜索博弈到强化学习<br/>AI in Games 深度精讲与手算通关</h1>
       <p>完全对标 <strong>Dr Pengfei Fan</strong> 的授课课件（<code>lec01–lec12</code>）、UC Berkeley CS188 官方配套讲义（<code>note01–note11</code>）以及 <strong>HW1–HW5 标准答案与评分细则（Rubric）</strong>，助你精准拿下期末 4 × 25 分大题。</p>
       <div class="metrics">
-        <div class="metric"><strong>L01–L06 已更</strong><span>全课 12 讲 + 3 专题连载</span></div>
-        <div class="metric"><strong>101 Slides</strong><span>高清 PPT 原页嵌入</span></div>
+        <div class="metric"><strong>L01–L08 已更</strong><span>全课 12 讲 + 3 专题连载</span></div>
+        <div class="metric"><strong>137 Slides</strong><span>高清 PPT 原页嵌入</span></div>
         <div class="metric"><strong>4 × 25 Marks</strong><span>直击期末四大必考题型</span></div>
         <div class="metric"><strong>HW1–HW5 融合</strong><span>官方 Rubric 级手算推演</span></div>
       </div>
@@ -3943,6 +3954,976 @@ def min-value(state, α, β):                      # 轮到 MIN 行动（倒三�
       </div>
     </section>
 
+    <!-- ========================================================= -->
+    <!-- LECTURE 07                                                -->
+    <!-- ========================================================= -->
+    <section class="chapter-panel" data-id="lec07" id="chapter-lec07" aria-label="Lecture 7｜博弈树 II：Expectimax、对手建模、多智能体与 MCTS">
+      <div class="chapter-topline">
+        <span class="chapter-index">LECTURE 07 · MODULE 3 (EXAM Q2 · 25 MARKS COMPLETE)</span>
+        <span class="paper-section">EBU6232-2627-lec07.pdf (48p) + note07.pdf (6p) + HW3 Q4c (7m) · 18 页原图辅助</span>
+      </div>
+      <article class="paper">
+        <h1>Lecture 7｜博弈树（Game Trees II）：Expectimax、模型失配风险、多智能体与蒙特卡洛树搜索（MCTS / UCT）</h1>
+        <blockquote>
+          <p><strong>全讲核心主线（完美收官期末第 2 道 25 分大题 Q2！）</strong>：上一讲的 Minimax 假设世界是绝对确定性的、且对手是永远挑你最痛处下手的绝顶聪明死敌；但真实游戏中充满了<strong>掷骰子抽牌的显式随机性、动作打滑的执行噪声，以及并非每次都走最优解的次优/随机对手</strong>。本讲完成三大飞跃：第一，将 MIN 节点替换为计算加权期望值的<strong>机会节点（Chance Nodes，圆形 \(\bigcirc\)）</strong>，构建最大化平均收益的 <strong>Expectimax 搜索</strong>，并剖析为什么无界机会节点无法剪枝以及<strong>“危险乐观主义 vs 危险悲观主义”的 \(2\times 2\) 对手建模失配矩阵</strong>；第二，推广到带骰子的混合 <strong>Expectiminimax 树</strong>与<strong>非零和多人效用元组树</strong>；第三，彻底攻克围棋等超大分支因子博弈的现代霸主——<strong>蒙特卡洛树搜索（MCTS）与 UCB1（UCT）公式手算</strong>，并完整拆解 <strong><code>HW3 Question 4(c)</code>（7 分真题）</strong>！</p>
+        </blockquote>
+
+        <h2>1. 期望极大搜索（Expectimax Search）：从最坏情况走向平均情况</h2>
+        <h3>1.1 为什么要引入机会节点（Chance Nodes）？（P03–P08 &amp; Note 7 P1–P3）</h3>
+        <p>在游戏中，为什么我们无法百分之百预知我方走完一步后局面的唯一下落？课件第 4 页总结了三大来源：</p>
+        <ol>
+          <li><strong>显式游戏机制随机性（Explicit randomness）</strong>：如双陆棋掷骰子、炉石传说抽牌与随机伤害；</li>
+          <li><strong>不可预测或次优的对手（Unpredictable / suboptimal opponents）</strong>：如吃豆人里随机游荡的幽灵，或有 20% 概率手滑犯错的人类玩家；</li>
+          <li><strong>动作执行失败噪声（Action failure）</strong>：如机器人轮子打滑、RPG 技能未命中。</li>
+        </ol>
+        <p>此时再按 Minimax 把所有不确定性都当成“死敌必定选让我最惨的那支（Worst-case）”，就会患上严重的被害妄想症（看下方左图 <code>P03</code>：左边稳拿 \(\min(10,10)=10\)，右边是 50% 拿 `9`、50% 拿 `100`，平均高达 `54.5`，Minimax 却因为害怕 `9 < 10` 而死选左边的 `10`！）。</p>
+        <p>为此，<strong>Expectimax 搜索</strong>在树中用<strong>圆形机会节点（Chance Node \(\bigcirc\)）</strong>取代（或补充）倒三角 MIN 节点，严格按概率分布计算<strong>期望效用（Expected Utility，Average-case）</strong>：</p>
+        <div class="formula">
+          \[V(s) = \begin{cases} \text{Utility}(s) & \text{if } s \text{ is a terminal state} \\[6pt] \displaystyle\max_{s' \in \text{Successors}(s)} V(s') & \text{if } s \text{ is a MAX node } (\triangle) \\[12pt] \displaystyle\sum_{s' \in \text{Successors}(s)} P(s' \mid s)\, V(s') & \text{if } s \text{ is a CHANCE node } (\bigcirc) \end{cases}\]
+        </div>
+        <p><em>（深层统一视角：`Note 7 P1` 指出，<strong>Minimax 其实只是 Expectimax 的一个极端特例</strong>——即机会节点把 \(100\%\) 的概率全部分配给值最小的那个子节点，其余子节点概率全赋 \(0\)！）</em></p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 最坏情况 vs 平均期望情况 · L07 P03</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec07/p03.jpg" alt="Lecture 7 Page 3 Worst-Case vs Average Case" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>图形符号铁律</strong>：正三角 \(\triangle\) = MAX 节点；倒三角 \(\nabla\) = MIN 节点；<strong>正圆圈 \(\bigcirc\) = Chance 机会节点</strong>（求概率加权平均）！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 Expectimax 应用动机与全景 · L07 P04</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec07/p04.jpg" alt="Lecture 7 Page 4 Expectimax Search Overview" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>桥梁预告</strong>：当整棵树只有“MAX 智能体 + 环境随机 Chance 节点”时，它的底层数学模型就是下一讲（L08）的<strong>马尔可夫决策过程（MDP）</strong>！</div>
+          </div>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 Expectimax 官方伪代码 · L07 P07</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec07/p07.jpg" alt="Lecture 7 Page 7 Expectimax Pseudocode" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>代码唯一改动</strong>：把 <code>min-value</code> 换成 <code>exp-value</code>，初始化 <code>v = 0</code>，累加 <code>v += p * value(successor)</code>（要求所有分支概率非负且和为 1：\(\sum p = 1\)）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 非均匀概率加权期望手算 · L07 P08</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec07/p08.jpg" alt="Lecture 7 Page 8 Expectimax Chance Node Example" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>手算核对</strong>：\(v = \frac{1}{2}(8) + \frac{1}{3}(24) + \frac{1}{6}(-12) = 4 + 8 - 2 = \mathbf{10}\)。注意若题目未特别写概率只说“等可能（equally likely）”，\(k\) 个分支各乘 \(1/k\)！</div>
+          </div>
+        </div>
+
+        <h3>1.2 高频必考陷阱：Expectimax 能像 Alpha-Beta 那样剪枝吗？（P10 &amp; Note 7 P3）</h3>
+        <p>看下方左图 <code>P10</code>（和上一讲 `P28` 长得一模一样的数字）：左边第一个等概率（各 \(1/3\)）机会节点看完 `3, 12, 9`，算出期望值为 \(\frac{3+12+9}{3} = \mathbf{8}\)（树根 MAX 保底 \(\alpha = 8\)）。接着进入中间第二个机会节点，看到前两个叶子分别是 `2` 和 `4`——<strong>请问此时能像 \(\alpha\)-\(\beta\) 剪枝那样把第三个未看的叶子剪掉吗？</strong></p>
+        <div class="callout-exam">
+          <div class="callout-title">🚨 期末标准答案：在效用值无上下界（Unbounded utilities）时，绝对不能剪枝！</div>
+          <ul>
+            <li><strong>为什么不能剪？</strong> 在 Minimax 中，\(\min(2, 4, x)\) 已经被 `2` 死死封住了天花板（不管 \(x\) 多大，最小值都 \(\le 2 < 8\)）；但在 Expectimax 中求的是平均值 \(\frac{2 + 4 + x}{3}\)——<strong>如果没看的那片叶子 \(x = +1{,}000{,}000\)（一百万），中间机会节点的平均值就会飙升到 \(333{,}335.3 > 8\)，瞬间反超左分支！</strong> 任何一片未探索叶子的极端高值或极端低值都可以把期望均值任意拉高或拉低，因此<strong>无界情况下必须遍历机会节点的全部子节点</strong>！</li>
+            <li><strong>唯一例外（加分拓展点）</strong>：当且仅当题目明确告知<strong>所有叶子效用值严格有界</strong>（例如胜负只取 \(U(s) \in [-10, +10]\)）时，我们才能把未看叶子代入上界 \(+10\) 算出中间节点的最大可能上界 \(\frac{2 + 4 + 10}{3} = 5.33 < 8\)，从而安全实行<strong>有界区间剪枝</strong>！</li>
+          </ul>
+        </div>
+
+        <h2>2. 对手概率建模与“乐观 vs 悲观”模型失配风险矩阵（P15–P20 &amp; HW3 Q4c-ii！）</h2>
+        <h3>2.1 概率代表“主观信念”，以及经典随堂测验（P15–P16）</h3>
+        <ul>
+          <li>课件第 15 页有一句极有深度的哲学警示：<em>"Having a probabilistic belief about another agent's action does not mean that the agent is flipping any coins!"</em>（用概率建模对手的走法，并不意味着对手真在抛硬币，而是编码了我们对对手行为倾向的不确定度信念）。</li>
+          <li><strong>随堂测验（<code>P16</code> 必看）</strong>：假设你确切知道对面的对手正在运行一个<strong>深度为 2 的 Minimax 算法，并且有 80% 的概率按该 Minimax 结果走，剩下 20% 的概率随机乱走</strong>——请问你应该用什么树搜索来对付它？
+            <p><strong>官方标答：用 Expectimax！</strong>（先仿真算出对手的 depth-2 Minimax 最优动作赋给它 \(0.8 + 0.2/\lvert\mathcal{A}\rvert\) 的概率，其余动作平摊 \(0.2\) 的随机概率，放进 Chance 节点求期望，就能精准收割对手那 20% 犯傻的概率红利！不过要注意，多层嵌套“我模拟你模拟我”计算极慢，唯有纯理想 Minimax 能完美坍缩成同一棵交替博弈树）。</p>
+          </li>
+        </ul>
+
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 Expectimax 为什么不能随便剪枝 · L07 P10</span>
+            <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/aigames/lec07/p10.jpg" alt="Lecture 7 Page 10 Expectimax Pruning Failure" loading="lazy"/>
+          </div>
+          <div class="slide-note"><strong>看问号叶子</strong>：只要第三个问号叶子可能等于 `+1000`，中间圆圈的均值就能轻松反超左边的 `8`，因此无界时不能剪枝！</div>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 机会节点概率来源与主观信念 · L07 P15</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec07/p15.jpg" alt="Lecture 7 Page 15 What Probabilities to Use" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>主观概率信念</strong>：用概率分布建模对手走法，代表我方对对手决策的不确定性评估，并不要求对手真在抛硬币。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 概率信念与对手仿真测验 · L07 P16</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec07/p16.jpg" alt="Lecture 7 Page 16 Quiz Informed Probabilities" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>80% Minimax + 20% 随机对手</strong>：既然已经知道了对手的混合行为概率分布，直接上 <strong>Expectimax</strong> 才是真正的期望效用最大化！</div>
+          </div>
+        </div>
+
+        <h3>2.2 假设与现实错位：\(2\times 2\) 风险对比矩阵（P18–P20，直击 HW3 Q4c-ii 简答题！）</h3>
+        <p>当智能体内部假设的对手模型与真实世界里的对手不一致时，会产生两种截然相反的偏差（<code>P18, P20</code>）：</p>
+        <table>
+          <thead>
+            <tr>
+              <th>我方吃豆人算法 \ 真实幽灵类型</th>
+              <th>真实世界是：凶狠追杀幽灵<br/>（Adversarial Ghost，Depth-2 Minimax）</th>
+              <th>真实世界是：随机瞎走幽灵<br/>（Random Ghost，均匀随机移动）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>我方用 Minimax Pacman</strong><br/>（假设幽灵绝对凶狠）</td>
+              <td>✅ <strong>模型匹配：5 战 5 胜（Won 5/5）</strong><br/>平均分：<code>483</code>（稳健防守反击）</td>
+              <td>⚠️ <strong>危险的悲观主义（Dangerous Pessimism）</strong><br/><strong>5 战 5 胜（Won 5/5）</strong>，平均分：<code>493</code><br/>（过于畏首畏尾，不敢冒险去吃幽灵旁边的豆子，少拿了分数，但<strong>至少保命没死</strong>！）</td>
+            </tr>
+            <tr>
+              <td><strong>我方用 Expectimax Pacman</strong><br/>（假设幽灵只是随机游荡）</td>
+              <td>💀 <strong>危险的乐观主义（Dangerous Optimism）</strong><br/><strong>5 战仅 1 胜（Won 1/5）！</strong> 平均分：<code>-303</code><br/>（<strong>致命惨败！</strong> 以为幽灵只有 25% 概率扑过来，大胆贴脸吃豆被聪明幽灵直接包抄咬死！）</td>
+              <td>🏆 <strong>模型匹配：5 战 5 胜（Won 5/5）</strong><br/>全场最高平均分：<code>503</code><br/>（精准算准随机幽灵威胁小，果断抢吃高分豆！）</td>
+            </tr>
+          </tbody>
+        </table>
+        <p><strong>核心工程启示（也是 `Note 7 P6` 与 `HW3 Q4c` 结论）</strong>：<strong>乐观主义（把敌人当随机好人）一旦猜错是致命的（死 4 局扣到 -303 分）；悲观主义（Minimax 把随机当死敌）猜错只是少赚一点分（493 vs 503），胜率依然稳如泰山！</strong> 此外，即使面对纯随机环境，如果树中存在<strong>极小概率但灾难性的极端负收益（如 1% 概率掉进悬崖 `-10000` 或游戏直接删档）</strong>，Expectimax 可能会被其他分支的高均值诱惑去赌命（风险中性 Risk-Neutral，忽视方差与尾部风险），而 Minimax 则会 100% 避开一切包含灾难性后果的分支！</p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 危险的乐观主义 vs 危险的悲观主义 · L07 P18</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec07/p18.jpg" alt="Lecture 7 Page 18 Dangerous Optimism vs Pessimism" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>金句背诵</strong>：<em>Dangerous Optimism: Assuming chance when the world is adversarial; Dangerous Pessimism: Assuming the worst case when it's not likely.</em></div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 吃豆人 5 局实测胜率与得分矩阵 · L07 P20</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec07/p20.jpg" alt="Lecture 7 Page 20 Assumptions vs Reality 2x2 Matrix" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>不对等代价</strong>：对手实力未知时，用 Minimax 保底明显比盲目用均匀概率 Expectimax 更安全。</div>
+          </div>
+        </div>
+
+        <h2>3. 混合多层博弈树与非零和多人效用元组（P26–P28 &amp; Note 7 P3–P4）</h2>
+        <ul>
+          <li><strong>混合层类型（Mixed Layer Types / Expectiminimax，<code>P26–P27</code>）</strong>：真实游戏绝非死板的“一层 MAX 一层 MIN”。
+            <ul>
+              <li><em>多幽灵吃豆人</em>：若有 4 只聪明幽灵，树结构就是 `1 层 MAX (吃豆人) → 连续 4 层 MIN (幽灵 1..4) → 1 层 MAX`，4 层 MIN 节点连续求 \(\min\) 会自动涌现出四只幽灵围追堵截的团队配合！若 1 只聪明幽灵 + 1 只随机幽灵，则是 `MAX → MIN → CHANCE` 循环。</li>
+              <li><em>双陆棋（Backgammon，Expectiminimax）</em>：双方每次走棋前必须先掷两颗骰子（21 种点数概率分布），故博弈树为 <strong>`MAX → CHANCE (我方骰子) → MIN → CHANCE (敌方骰子)`</strong> 四层循环！虽然有效分支因子暴增到 \(20 \times 21 = 420\)，但 Gerald Tesauro 的传奇程序 <strong>TD-Gammon（1992）</strong> 仅用深度 2–3 的 Expectiminimax 配合自我对弈强化学习训练的神经网络评估函数，就成为了<strong>人类历史上第一个在大型棋牌游戏中达到世界冠军水准的 AI</strong>！</li>
+            </ul>
+          </li>
+          <li><strong>多人非零和博弈树（Multi-Agent General-Sum Utilities，<code>P28</code>）</strong>：当有 3 个或更多玩家、或游戏不是零和时：
+            <ul>
+              <li>每个终局叶子不再是单个数字，而是一个<strong>效用向量/元组（Utility Tuple）\((u_{\text{Red}}, u_{\text{Green}}, u_{\text{Blue}})\)</strong>！</li>
+              <li>轮到哪色玩家行动的层，该节点就<strong>只盯着元组里属于自己的那一个分量最大化</strong>（同时把整组元组原封不动往上传）！</li>
+              <li><em>随堂手算核对 `P28`</em>：最底层绿方（最大化第 2 分量）：左一 \(\max_2\big((1,\mathbf{6},6),(7,\mathbf{1},2)\big) = (1,6,6)\)；左二 \(\max_2\big((6,\mathbf{1},2),(7,\mathbf{2},1)\big) = (7,2,1)\)；右一 \(\max_2\big((5,\mathbf{1},7),(1,\mathbf{5},2)\big) = (1,5,2)\)；右二 \(\max_2\big((7,\mathbf{7},1),(5,\mathbf{2},5)\big) = (7,7,1)\)（注：课件图上右二标 `(5,2,5)` 是假定蓝/绿节点颜色或平局规则，严格按绿色第 2 分量选 `(7,7,1)`，若该层为蓝方第 3 分量则选 `(5,2,5)`，往上一层蓝方选第 3 分量最大者，顶层红方选第 1 分量最大者！考试遇到元组树一定要<strong>先看清每层玩家对应元组的第几个下标</strong>！）。注意在一般和多人树中，因为玩家利益不再完全相反（甚至会动态临时结盟），<strong>传统的 \(\alpha\)-\(\beta\) 剪枝不再直接适用</strong>（除非效用总和有严格常数上界，称为 Shallow Pruning）。</li>
+            </ul>
+          </li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 混合层 Expectiminimax（双陆棋） · L07 P26</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec07/p26.jpg" alt="Lecture 7 Page 26 Mixed Layer Types Expectiminimax" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>四层节拍</strong>：我方决策 \(\triangle\) → 掷骰子 \(\bigcirc\) → 敌方决策 \(\nabla\) → 掷骰子 \(\bigcirc\)，每层各司其职调用 `max`、`exp`、`min`。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 多智能体非零和效用元组树 · L07 P28</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec07/p28.jpg" alt="Lecture 7 Page 28 Multi-Agent Utilities Tuples" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>各人自扫门前雪</strong>：红节点比较第 1 个数，绿节点比较第 2 个数，蓝节点比较第 3 个数，动态涌现合作共赢（如 `(5,2,5)` 让红蓝双方同时拿高分）。</div>
+          </div>
+        </div>
+
+        <h2>4. 蒙特卡洛树搜索（MCTS）与 UCT / UCB1 算法（现代博弈皇冠！）</h2>
+        <h3>4.1 为什么围棋让 Minimax 彻底破产？MCTS 的两大破局思想（P29–P34）</h3>
+        <p>面对围棋（分支因子 \(b > 300\)，且棋盘黑白子交错极难手写静态线性评估函数），深度受限 \(\alpha\)-\(\beta\) 搜索既搜不深又评不准。<strong>蒙特卡洛树搜索（Monte Carlo Tree Search, MCTS，<code>P29</code>）</strong>靠两大革命性思想彻底摆脱了对 \(b\) 和手工评估函数的依赖：</p>
+        <ol>
+          <li><strong>思想 1 —— 用快速随机模拟终局替代手工评估函数（Evaluation by Rollouts，<code>P30</code>）</strong>：不写任何局面打分公式！想评估某个局面好不好，直接从它出发，让双方按一个极快的<strong>随机走子策略（Rollout policy）</strong>一路啪啪啪下到终局分出胜负，统计<strong>获胜场次占比（Win fraction）</strong>！</li>
+          <li><strong>思想 2 —— 非对称选择性搜索：同时兼顾“有希望”与“不确定”（Selective Search，<code>P33–P34</code>）</strong>：绝不平均用力搜满每一层！把宝贵的模拟次数集中投给两类节点：① <strong>目前胜率高、最有希望的分支（Exploitation 利用，如 `61/100`）</strong>；② <strong>目前模拟次数太少、方差极大还不确定的黑马分支（Exploration 探索，如 `6/10`）</strong>！</li>
+        </ol>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 MCTS 核心思想 1：Rollout 终局模拟 · L07 P30</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec07/p30.jpg" alt="Lecture 7 Page 30 MCTS Rollouts AlphaGo Move 37" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>AlphaGo 传奇第 37 手五路肩冲</strong>：无需人类棋谱教条，随机/策略网络终局模拟的胜率统计直接揭示了局部局面的深层价值。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 MCTS 核心思想 2：利用与探索权衡 · L07 P34</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec07/p34.jpg" alt="Lecture 7 Page 34 MCTS Version 1.0 Promising and Uncertain" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>看 `61/100` vs `6/10`</strong>：虽然左支 `61/100` 略高于右支 `60%`，但右支只测了 10 局，真实胜率完全可能是 `80%`，必须多分几次模拟给它验明正身！</div>
+          </div>
+        </div>
+
+        <h3>4.2 UCB1 公式与 UCT 四阶段循环手算详解（P35–P46 &amp; Note 7 P5–P6）</h3>
+        <p>把上面“高胜率（利用）”与“少访问（探索）”精确合并成一个数学打分公式的，就是多臂老虎机理论中的 <strong>UCB1（Upper Confidence Bound 1）准则</strong>（应用到树上即著名的 <strong>UCT 算法：Upper Confidence bounds applied to Trees</strong>，<code>P35</code>）：</p>
+        <div class="formula">
+          \[\text{UCB1}(n) \;=\; \underbrace{\frac{U(n)}{N(n)}}_{\substack{\text{Win Rate (Exploitation)}\\\text{平均胜率：偏爱历史战绩好的节点}}} \;+\; C \times \underbrace{\sqrt{\frac{\ln N\big(\text{Parent}(n)\big)}{N(n)}}}_{\substack{\text{Exploration Bonus}\\\text{探索奖励：} N(n) \text{ 越小该项越大！}}}\]
+        </div>
+        <ul>
+          <li><strong>三个符号的精准考场定义（🚨 特别注意 \(U(n)\) 的玩家视角陷阱！）</strong>：
+            <ul>
+              <li>\(N(n)\)：经过节点 \(n\) 的历史累计模拟总次数；\(N(\text{Parent}(n))\)：经过父节点的累计模拟总次数（公式中 \(\log\) 默认取自然对数 \(\ln\)）；</li>
+              <li>\(C > 0\)：权衡探索与利用的超参数（默认常取 \(C = 1\) 或 \(\sqrt{2}\)；前期或不确定时调大 \(C\)，后期调小）；</li>
+              <li><strong>🚨 视角大坑 `U(n)` 到底算谁赢的次数？！</strong> 看清课件 `P35` 与 `P36` 的官方定义：<strong>\(U(n)\) 记录的是“刚刚做出决策走到 \(n\) 的那位玩家——即 `Parent(n)` 所属玩家（也就是 \(n\) 当前轮到行动玩家的对手 Opposite Player）”的获胜总次数！</strong>
+                <p><em>为什么必须这么记？</em> 想一想：父节点 `Parent(n)` 是蓝方做选择，它的三个子节点 `n1, n2, n3` 棋盘上轮到红方下（标为红圈）；蓝方在父节点用 UCB1 挑往哪个红圈走时，<strong>蓝方当然想挑让“蓝方自己”赢球概率最高的那步棋</strong>！所以红圈节点 `n` 分子上存的 \(U(n)\) 必须是<strong>蓝方（即 `Parent(n)` 的玩家 / `n` 的对家）获胜的局数</strong>！同理，往下一层轮到红方挑蓝圈子节点时，蓝圈分子上存的就是<strong>红方获胜的局数</strong>！这样一来，<strong>每一层玩家在 Selection 时都不需要改正负号，永远无脑选 \(\arg\max \text{UCB1}(n)\) 即可，而在最后一步 Backpropagation 回传胜负时，沿着路径隔一层加 1、隔一层加 0（只有父节点玩家赢了才给该节点 \(U+1\)）！</strong></p>
+              </li>
+            </ul>
+          </li>
+        </ul>
+
+        <p>对照课件 `P36–P44` 的完整四阶段动画，亲手核对一轮 <strong>MCTS（UCT）标准四步循环</strong>：</p>
+        <ol>
+          <li><strong>阶段 1 —— 选择（Selection，<code>P37–P38</code>）</strong>：从根节点（蓝方，`6/8`）出发，只要当前节点的所有合法动作都已展开，就对所有子节点计算 \(\text{UCB1}\)（设 \(C=1\)）挑最大者往下走：
+            <ul>
+              <li>根的三个红圈子节点分别为 `2/6`、`0/1`、`0/1`（父访问数均为 \(N(\text{root})=8\)）：
+                \[\text{UCB1}_{\text{left}} = \frac{2}{6} + \sqrt{\frac{\ln 8}{6}} \approx 0.333 + \sqrt{\frac{2.079}{6}} \approx 0.922\]
+                \[\text{UCB1}_{\text{mid}} = \frac{0}{1} + \sqrt{\frac{\ln 8}{1}} \approx 0 + \sqrt{2.079} \approx \mathbf{1.442}, \qquad \text{UCB1}_{\text{right}} \approx \mathbf{1.442}\]
+              </li>
+              <li>探索项发威！虽然中间 `0/1` 还没赢过，但只测了 1 次，UCB1 高达 `1.442 > 0.922`，成功击败 `2/6` 被选中为叶子节点 `n`！</li>
+            </ul>
+          </li>
+          <li><strong>阶段 2 —— 扩展（Expansion，<code>P39</code>）</strong>：在选中的未完全展开节点 `n`（红方行动）下方，新建一个尚未尝试过的动作子节点 `c`（蓝圈）。</li>
+          <li><strong>阶段 3 —— 模拟（Simulation / Rollout，<code>P40</code>）</strong>：从新节点 `c` 出发用快速随机策略模拟一局到底，假设本局结果为 <strong>红方获胜（Red Wins）</strong>！</li>
+          <li><strong>阶段 4 —— 反向传播（Backpropagation，<code>P41–P42</code>）</strong>：沿着刚才走下来的路径 `c → n → root`，<strong>所有节点的分母访问次数 \(N\) 一律 `+1`；分子 \(U\) 只在“父节点属于红方（即本节点是蓝圈）”的节点上 `+1`</strong>！
+            <ul>
+              <li>新蓝圈 `c`（父 `n` 是红方，红赢！）：初始化为 <strong>`1/1`</strong>；</li>
+              <li>中间红圈 `n`（父 `root` 是蓝方，蓝输了！）：从 `0/1` 更新为 <strong>`0/2`</strong>（分子不加！）；</li>
+              <li>根节点蓝圈 `root`（按课件约定根存红胜/反方视角或总计）：从 `6/8` 更新为 <strong>`7/9`</strong>！</li>
+            </ul>
+          </li>
+          <li><strong>倒计时结束后的最终出招铁律（<code>P44</code> 必考选择题/简答题）</strong>：当思考时间耗尽停机时，根节点<strong>选择访问次数 \(N\) 最大（Highest \(N\)）的那个子节点对应的动作</strong>（如选 `N=6` 的左支），而不是选偶然小样本胜率高的节点——因为大样本 \(N\) 最稳健抗噪，且定理保证当总模拟次数 \(N \to \infty\) 时，UCT 选出的动作<strong>严格收敛于精确 Minimax 最优走法</strong>！<strong>AlphaGo（<code>P46</code>）</strong> 则在此基础上用深度策略网络指导选点/Rollout，并用深度价值网络 \(V_\theta(s)\) 与 Rollout 胜负混合估值，一举征服围棋。</li>
+        </ol>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 UCB1 核心公式拆解 · L07 P35</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec07/p35.jpg" alt="Lecture 7 Page 35 Upper Confidence Bounds UCB1 Formula" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>必背公式</strong>：\(\text{UCB1}(n) = \frac{U(n)}{N(n)} + C\sqrt{\frac{\ln N(\text{Parent}(n))}{N(n)}}\)，牢记 \(U(n)\) 统计的是 <code>Parent(n)</code> 玩家的胜场！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 MCTS 阶段 1：UCB1 手算选点 · L07 P37</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec07/p37.jpg" alt="Lecture 7 Page 37 MCTS Selection UCB Calculation" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>看清三个分式对比</strong>：\(\frac{2}{6}+\sqrt{\frac{\ln 8}{6}}\) vs \(0+\sqrt{\frac{\ln 8}{1}}\)，只访过 1 次的节点凭借探索奖励胜出。</div>
+          </div>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 MCTS 反向传播隔层加分 · L07 P42</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec07/p42.jpg" alt="Lecture 7 Page 42 MCTS Backpropagation Alternating Update" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>核对交替更新</strong>：`red wins` 后，蓝节点 `c` 记 `1/1`，红节点 `n` 变 `0/2`（分子未加），蓝根 `root` 变 `7/9`。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 MCTS 停机动作选择 + AlphaGo · L07 P44 &amp; P46</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec07/p44.jpg" alt="Lecture 7 Page 44 MCTS Final Action Highest N" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>停机选最高 \(N\)！</strong> 时间到时选 <code>2/6</code>（\(N=6\) 最大）而非其他低访问分支。</div>
+          </div>
+        </div>
+
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 MCTS + 深度学习：AlphaGo 架构精髓 · L07 P46</span>
+            <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/aigames/lec07/p46.jpg" alt="Lecture 7 Page 46 AlphaGo MCTS and Neural Networks" loading="lazy"/>
+          </div>
+          <div class="slide-note"><strong>Nature 2016 里程碑</strong>：用训练好的策略神经网络改进 Rollout/选点先验，并结合训练好的价值网络直接预测局面胜率。</div>
+        </div>
+
+        <h2>5. 实战满分通关：HW3 Question 4(c) Expectimax 与风险对比全解 [7 Marks]</h2>
+        <p>紧接上一讲 `HW3 Question 4(a)(b)` 的同一棵战术游戏树（叶子：`A: [[3,5],[6,9]]`、`B: [[1,2],[0,-1]]`、`C: [[7,4],[5,6]]`），现在进入第 (c) 问：<strong>将第 2 层的三个 MIN 节点 `A, B, C` 全部替换为等概率（50% / 50%）的机会节点（Chance Nodes，Figure 4）</strong>：</p>
+        <ul>
+          <li><strong>第 i) 问 [3 marks]：计算树中每个节点的 Expectimax 值，并指出根节点 MAX 的新最优动作。</strong>
+            <ul>
+              <li>第 3 层 MAX 节点值不变：
+                \[A_0 = \max(3,5) = 5,\; A_1 = \max(6,9) = 9;\quad B_0 = \max(1,2) = 2,\; B_1 = \max(0,-1) = 0;\quad C_0 = \max(7,4) = 7,\; C_1 = \max(5,6) = 6\]
+              </li>
+              <li>第 2 层等概率（各 \(0.5\)）Chance 节点期望值（每算对 `A, B, C, Root` 各得 0.5 分 = 2 分）：
+                \[V_{\text{exp}}(A) = 0.5 \times 5 + 0.5 \times 9 = \mathbf{7.0}\]
+                \[V_{\text{exp}}(B) = 0.5 \times 2 + 0.5 \times 0 = \mathbf{1.0}\]
+                \[V_{\text{exp}}(C) = 0.5 \times 7 + 0.5 \times 6 = \mathbf{6.5}\]
+              </li>
+              <li>根节点 MAX 与新最优动作（动作 1 分）：
+                \[\text{Root (MAX)} = \max(7.0,\; 1.0,\; 6.5) = \mathbf{7.0} \quad\Longrightarrow\quad \textbf{New Best Action: Go to Node A}\]
+              </li>
+            </ul>
+          </li>
+          <li><strong>第 ii) 问 [4 marks]：对比 Minimax 与 Expectimax 选出的不同动作，并解释在什么条件下 Expectimax 会比 Minimax 导致更糟糕的后果？</strong>
+            <ul>
+              <li><strong>决策对比 [2 marks]</strong>：<strong>Minimax 选择走向 `C`（保底值 `6`）</strong>，因为它假定对手处于最坏对抗情况（Worst-case / adversarial opponent，去 `A` 会被对手压到 `5 < 6`）；而 <strong>Expectimax 改选走向 `A`（期望值 `7 > 6.5`）</strong>，因为它假定分支按随机平均概率发生（Average outcome），看中了 `A1 = 9` 带来的高额平均拉升。</li>
+              <li><strong>Expectimax 翻车的两大典型条件 [2 marks]</strong>：
+                <ol>
+                  <li><strong>存在低概率但极度灾难性的负收益（Rare but catastrophic bad outcomes，如 `-100`）</strong>：Expectimax 只算数学期望、完全无视单次惨败风险（Risk-neutral / ignores risk），可能为了贪图略高一点的期望均值而踏入有概率直接暴毙崩盘的危险分支，而 Minimax 会稳健避险；</li>
+                  <li><strong>模型失配（Model mismatch / Dangerous optimism）</strong>：如果对面实际上是一个聪明的对抗型玩家而非随机抛硬币，Expectimax 盲目走 `A` 就会被对手精准压死在 `5` 分（甚至在含巨额负分的树上直接惨败），不如 Minimax 走 `C` 稳拿 `6` 分！</li>
+                </ol>
+              </li>
+            </ul>
+          </li>
+        </ul>
+
+        <h2>6. 本讲交互式自测（Interactive Quiz）</h2>
+        <div class="quiz-wrap">
+          <details class="quiz-item">
+            <summary>自测 1：【MCTS / UCB1 手算题】在 MCTS 选择阶段，父节点 `P` 总共被模拟了 \(N(P) = 10\) 次，它有两个子节点：`A`（记录为 \(U(A)/N(A) = 4/5\)）和 `B`（记录为 \(U(B)/N(B) = 1/2\)）。设探索系数 \(C = 1\)，已知 \(\ln 10 \approx 2.30\)，请手算比较 `UCB1(A)` 与 `UCB1(B)` 并指出下一步该选谁？</summary>
+            <div class="quiz-ans">
+              <p>直接代入公式 \(\text{UCB1}(n) = \frac{U(n)}{N(n)} + C \sqrt{\frac{\ln N(P)}{N(n)}}\)：</p>
+              <ul>
+                <li>\(\text{UCB1}(A) = \frac{4}{5} + 1 \times \sqrt{\frac{2.30}{5}} = 0.80 + \sqrt{0.46} \approx 0.80 + 0.678 = \mathbf{1.478}\)</li>
+                <li>\(\text{UCB1}(B) = \frac{1}{2} + 1 \times \sqrt{\frac{2.30}{2}} = 0.50 + \sqrt{1.15} \approx 0.50 + 1.072 = \mathbf{1.572}\)</li>
+              </ul>
+              <p>因为 \(1.572 > 1.478\)，虽然 `B` 当前胜率（50%）低于 `A`（80%），但 `B` 访问次数少、探索奖励更高，<strong>本轮 Selection 应选择节点 `B`！</strong></p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>自测 2：在上一讲自测题我们证明了“对所有叶子取立方 \(U'(s) = [U(s)]^3\) 不会改变 Minimax 的根节点最优动作”。那么在 `HW3 Q4(c)` 的 Expectimax 树上，如果把所有叶子效用值都取平方 \(U'(s) = [U(s)]^2\)（假设非负），会不会改变 Expectimax 的相对估值结构？什么样的变换才不会改变 Expectimax 的最优决策？</summary>
+            <div class="quiz-ans">
+              <p><strong>非线性变换（如平方、立方、指数）会改变 Expectimax 的最优决策！</strong> 例如原本左支确定拿 `6`（期望 `6`），右支 50% 拿 `0`、50% 拿 `11`（期望 `5.5 < 6`，Expectimax 选左）；一旦把所有叶子取平方，左支变成 \(6^2 = 36\)，右支变成 \(0.5\times 0^2 + 0.5\times 11^2 = \mathbf{60.5} > 36\)，Expectimax 立刻倒戈改选高风险高方差的右支（从风险中性变成了风险偏好 Risk-Seeking）！</p>
+              <p><strong>核心定理</strong>：只有<strong>正仿射线性变换（Positive Affine Transformation）\(U'(s) = a \cdot U(s) + b\)（其中 \(a > 0\)）</strong>，由于期望的线性性质 \(\mathbb{E}[aU + b] = a\mathbb{E}[U] + b\)，才能保证在任何概率分布下都不改变 Expectimax 的最优动作选择！</p>
+            </div>
+          </details>
+        </div>
+
+        <div class="source-list">
+          <div class="source-list-title">SLIDE MAP / 本讲已收录原页（18 页）与配套资料</div>
+          <div class="source-item">• <code>EBU6232-2627-lec07.pdf</code>：P03, P04, P07, P08, P10, P15, P16, P18, P20, P26, P28, P30, P34, P35, P37, P42, P44, P46（共 18 页核心原图）</div>
+          <div class="source-item">• 配套官方讲义与真题：<code>EBU6232-2526-note07.pdf</code>（P1–P6 全文融合）、<code>HW3_Solutions_2627_EBU6232_AI_in_Games.pdf</code>（Question 4c 共 7 分满分解析）</div>
+        </div>
+      </article>
+      <div class="chapter-actions">
+        <button class="mark-read">✓ 标记本讲已读</button>
+        <div>
+          <button class="prev-btn">← 上一讲</button>
+          <button class="next-btn">下一讲 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- LECTURE 08                                                -->
+    <!-- ========================================================= -->
+    <section class="chapter-panel" data-id="lec08" id="chapter-lec08" aria-label="Lecture 8｜马尔可夫决策过程 MDP I：随机环境、Bellman 方程与价值迭代">
+      <div class="chapter-topline">
+        <span class="chapter-index">LECTURE 08 · MODULE 4 (EXAM Q3 · 25 MARKS CORE)</span>
+        <span class="paper-section">EBU6232-2627-lec08.pdf (67p) + note08/09 + HW4 Q5a,b (12m) · 18 页原图辅助</span>
+      </div>
+      <article class="paper">
+        <h1>Lecture 8｜马尔可夫决策过程（MDP I）：随机环境建模、指数折扣、Bellman 最优方程与价值迭代</h1>
+        <blockquote>
+          <p><strong>全讲核心主线（开启期末第 3 道 25 分大题 Q3，也是后半学期强化学习 RL 的数学地基！）</strong>：如果游戏世界中没有与你对着干的敌方玩家，但<strong>你每执行一个动作的结果都带有客观概率不确定性</strong>（比如在结冰迷宫向北走有 20% 概率滑向左右悬崖、赛车猛踩油门有 50% 概率引发引擎过热），且环境物理规律（转移概率 \(T\) 与奖励 \(R\)）完全已知，这类序贯随机规划问题就由<strong>马尔可夫决策过程（Markov Decision Process, MDP）</strong>统一建模。本讲彻底打通：两大标杆模型（<strong>Grid World 网格世界</strong>与 <strong>Racing Car 赛车</strong>）→ <strong>平稳偏好与指数折扣因子 \(\gamma\)</strong> → <strong>Q-State 与 Bellman 最优方程</strong> → 用动态规划消除重复计算的<strong>价值迭代（Value Iteration）手算 SOP 与 \(\gamma\)-无穷范数压缩映射收敛证明</strong>，最后逐行复盘 <strong><code>HW4 Question 5(a)(b)</code>（12 分真题）</strong>！</p>
+        </blockquote>
+
+        <h2>1. 非确定性搜索与 MDP 形式化建模（Grid World &amp; Racing Car）</h2>
+        <h3>1.1 两大贯穿全课的教学母模型（P04–P16 &amp; Note 8 P1–P2）</h3>
+        <ol>
+          <li><strong>模型 A —— 随机网格世界（Stochastic Grid World，<code>P04–P05</code>）</strong>：
+            <ul>
+              <li>智能体在 \(4 \times 3\) 带墙壁迷宫中移动，右上角 `(4,3)` 是 <code>+1</code> 钻石出口，`(4,2)` 是 <code>-1</code> 火坑陷阱出口（到达出口后可执行唯一动作 `exit` 拿走 `+1/-1` 大奖并进入终局 `gameover`）。</li>
+              <li><strong>带噪动作（Noisy Movement: `0.8 / 0.1 / 0.1` 法则）</strong>：当你下达指令 `North` 时，只有 <strong>\(80\%\) 概率</strong>真正向北走，另有 <strong>\(10\%\) 概率</strong>向左偏滑向西（West）、<strong>\(10\%\) 概率</strong>向右偏滑向东（East）！如果被滑向的方向是一堵墙（或地图外边界），智能体就会<strong>撞墙弹回留在原地（Stays put — 写状态转移表时千万别漏掉这些原地自环项 `P09–P10`！）</strong>。</li>
+              <li><strong>生存奖励（Living Reward）</strong>：每在普通格子里多走一步，都会立刻收到一个即时步奖励 \(R(s,a,s')\)（通常设为小负数如 `-0.03` 或 `-0.4`，代表时间/体力消耗）。</li>
+            </ul>
+          </li>
+          <li><strong>模型 B —— 极速赛车温度控制（Racing Car MDP，<code>P15–P16</code>，手算推导最爱考！）</strong>：
+            <ul>
+              <li>赛车想跑得又快又远，共有 3 个状态 \(\mathcal{S} = \{\text{Cool}, \text{Warm}, \text{Overheated}\}\)（其中 `Overheated` 是引擎报废的<strong>吸收终局状态 Terminal / Sink state</strong>，一旦进入再无动作与奖励），以及 2 个油门动作 \(\mathcal{A} = \{\text{Slow}, \text{Fast}\}\)：
+                <ul>
+                  <li>在 <code>Cool</code> 态：开 `Slow` \(100\%\) 留在 `Cool`（奖励 `+1`）；开 `Fast` 有 \(50\%\) 留在 `Cool`、\(50\%\) 升温到 `Warm`（无论去哪都拿双倍速度奖励 `+2`）；</li>
+                  <li>在 <code>Warm</code> 态：开 `Slow` 有 \(50\%\) 降温回 `Cool`、\(50\%\) 留在 `Warm`（均拿奖励 `+1`）；一旦贪心开 `Fast`，<strong>\(100\%\) 直接爆缸冲进 `Overheated` 并遭受重罚 `-10`！</strong></li>
+                </ul>
+              </li>
+            </ul>
+          </li>
+        </ol>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 随机网格世界（0.8 / 0.1 / 0.1） · L08 P04</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec08/p04.jpg" alt="Lecture 8 Page 4 Stochastic Grid World" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>撞墙自环考点</strong>：比如在左上角 `(1,3)` 向北走：北边是外墙（80% 留原地），西边也是外墙（10% 留原地），东边无墙（10% 去 `(2,3)`），合并同类项后留在 `(1,3)` 的总概率高达 \(0.8+0.1 = \mathbf{0.9}\)！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 确定性动作 vs 随机动作扇区 · L08 P05</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec08/p05.jpg" alt="Lecture 8 Page 5 Deterministic vs Stochastic Grid World Actions" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>注意滑偏方向是“相对于前进方向的左右直角 90°”</strong>：若指令是向东 `East`，则 80% 向东、10% 向北、10% 向南（绝不会倒退向西！）。</div>
+          </div>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 赛车 MDP 状态转移图 · L08 P15</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec08/p15.jpg" alt="Lecture 8 Page 15 Racing Car MDP Graph" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>红蓝动作区分</strong>：蓝箭头代表稳健的 `Slow (+1)`，红箭头代表激进的 `Fast (+2 或爆缸 -10)`。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 赛车完整 \(T(s,a,s')\) 与 \(R(s,a,s')\) 表 · L08 P16</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec08/p16.jpg" alt="Lecture 8 Page 16 Racing Car Transition and Reward Table" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>概率归一化自检</strong>：固定任意一组 \((s, a)\)，它通往所有可能后继状态 \(s'\) 的概率之和必须严格等于 \(1.0\)（\(\sum_{s'} T(s,a,s') = 1\)）！</div>
+          </div>
+        </div>
+
+        <h3>1.2 MDP 的严格五元组定义、马尔可夫性质与最优策略 \(\pi^*\)（P06, P11–P13）</h3>
+        <ul>
+          <li><strong>MDP 标准数学定义（<code>P06</code>）</strong>：
+            <ol>
+              <li><strong>状态集合 \(\mathcal{S}\)</strong>（含起始状态 \(s_0\) 及可选的终局状态）；</li>
+              <li><strong>动作集合 \(\mathcal{A}\)</strong>；</li>
+              <li><strong>状态转移函数（Transition Function / Model / Dynamics）</strong>：
+                \[T(s, a, s') \;=\; P(S_{t+1} = s' \mid S_t = s,\, A_t = a) \;\in\; [0, 1], \qquad \forall (s,a),\; \sum_{s' \in \mathcal{S}} T(s,a,s') = 1\]
+              </li>
+              <li><strong>即时奖励函数（Reward Function）</strong>：\(R(s, a, s') \in \mathbb{R}\)，表示从 \(s\) 执行动作 \(a\) 并落入 \(s'\) 那一瞬间收到的标量奖励；</li>
+              <li><strong>折扣因子（Discount Factor）</strong>：\(\gamma \in [0, 1]\)。</li>
+            </ol>
+          </li>
+          <li><strong>为什么叫“马尔可夫（Markov / 无记忆性 Memoryless）”？（<code>P11</code> &amp; <code>Note 8 P4</code> 必背定义）</strong>：给定<strong>当前状态 \(S_t = s_t\) 与当前动作 \(A_t = a_t\)</strong>，未来的状态转移与过去走过的全部历史轨迹条件独立：
+            \[P(S_{t+1} = s' \mid S_t = s_t, A_t = a_t, S_{t-1} = s_{t-1}, \dots, S_0 = s_0) \;=\; P(S_{t+1} = s' \mid S_t = s_t, A_t = a_t)\]
+          </li>
+          <li><strong>为什么 MDP 的解必须是策略 \(\pi^*: \mathcal{S} \to \mathcal{A}\) 而不是固定动作序列 Plan？（<code>P12–P13</code>）</strong>
+            <p>因为动作会打滑！你计划“北、北、东、东”，结果第一步想往北却滑到了东边，固定的下一步计划就彻底错位了；因此必须为地图上<strong>每一个可能滑进去的格子 \(s\) 都提前查表准备好最优动作 \(\pi^*(s)\)</strong>（一旦算出显式表格 \(\pi^*\)，执行期的智能体只需看一眼当前格子查表出招，摇身一变成为极速的<strong>反射型智能体 Reflex Agent</strong>！）。</p>
+            <p>更精彩的是课件第 13 页展示的<strong>生存奖励 \(R(s)\) 如何塑造智能体的性格与风险偏好</strong>（考试超爱出看图配对题！）：</p>
+            <ul>
+              <li>\(R(s) = -0.01\)（每步几乎不扣分，命很值钱）：智能体<strong>极度惜命</strong>！路过 `-1` 火坑左边的格子 `(3,2)` 时，它宁可<strong>故意往西撞墙</strong>（利用左右 10% 滑移慢慢蹭上去绕大圈），也绝不冒 10% 滑进火坑的风险！</li>
+              <li>\(R(s) = -0.03\)（轻微催促）：正常稳健绕开火坑从左边大路走；</li>
+              <li>\(R(s) = -0.4\)（每活一步都剧痛）：智能体变得<strong>大胆搏命</strong>，不再绕远路，直接贴着 `-1` 火坑走最短捷径冲向 `+1`；</li>
+              <li>\(R(s) = -2.0\)（生不如死，每走一步扣 2 分比跳火坑扣 1 分还惨）：智能体<strong>当场选择就近跳进 `-1` 火坑自尽早日解脱</strong>！</li>
+            </ul>
+          </li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 MDP 核心组成与马尔可夫无记忆性 · L08 P06 &amp; P11</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec08/p06.jpg" alt="Lecture 8 Page 6 Markov Decision Processes Definition" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>离线已知模型前提</strong>：在 L08–L09（MDP）中，智能体拥有上帝视角——可以直接读取完整的 \(T(s,a,s')\) 和 \(R(s,a,s')\) 函数来进行动态规划。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 马尔可夫条件独立性 · L08 P11</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec08/p11.jpg" alt="Lecture 8 Page 11 What is Markov about MDPs" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>一句话英文答题词</strong>：<em>Given the present state, the future and the past are conditionally independent.</em></div>
+          </div>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 MDP 的解是完整策略函数 \(\pi^*\) · L08 P12</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec08/p12.jpg" alt="Lecture 8 Page 12 Policies vs Plans" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>与 Expectimax 的区别</strong>：Expectimax 只在当前单个根节点现场搜一步动作；MDP 算法则一次性算出<strong>全图所有状态</strong>的最优策略表 \(\pi^*\)。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 四种生存奖励塑造四种风险策略 · L08 P13</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec08/p13.jpg" alt="Lecture 8 Page 13 Optimal Policies under four Living Rewards" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>必看右下角 `-0.01` 的神来之笔</strong>：在火坑左侧 `(3,2)` 格箭头居然指着<strong>正西墙壁</strong>！因为撞西墙只有北/南滑移，滑进东边火坑的概率是 <strong>0%</strong>！</div>
+          </div>
+        </div>
+
+        <h2>2. 奖励序列的效用：指数折扣 \(\gamma\)、平稳偏好定理与无穷奖励防爆</h2>
+        <h3>2.1 为什么要折扣（Discounting）？平稳偏好定理（P20–P25 &amp; Note 8 P3）</h3>
+        <p>当游戏持续多步产生一串奖励序列 \([r_0, r_1, r_2, \dots]\) 时，不仅“总分越多越好”，而且<strong>“今天拿到 1 块钱比三年后拿到 1 块钱更有价值（Now is better than later）”</strong>！为此引入<strong>折扣因子（Discount Factor）\(\gamma \in [0, 1]\)</strong>，每往后推迟 1 个时间步，奖励的价值就乘上一次 \(\gamma\)（指数衰减）：</p>
+        <div class="formula">
+          \[U\big([r_0,\, r_1,\, r_2,\, \dots]\big) \;=\; r_0 + \gamma r_1 + \gamma^2 r_2 + \gamma^3 r_3 + \cdots \;=\; \sum_{t=0}^{\infty} \gamma^t r_t\]
+        </div>
+        <ul>
+          <li><strong>手算示例（<code>P22</code>，设 \(\gamma = 0.5\)）</strong>：
+            \[U([1, 2, 3]) = 1 + 0.5\times 2 + 0.25\times 3 = \mathbf{2.75} \;<\; U([3, 2, 1]) = 3 + 0.5\times 2 + 0.25\times 1 = \mathbf{5.25}\]
+          </li>
+          <li><strong>平稳偏好定理（Stationary Preferences Theorem，<code>P23</code>）</strong>：如果智能体对两条奖励序列的偏好不随时间平移而反转——即若在今天看来 \([r, r_0, r_1, \dots] \succ [r, r'_0, r'_1, \dots] \iff [r_0, r_1, \dots] \succ [r'_0, r'_1, \dots]\)（明天和今天价值观一致，不朝令夕改），那么<strong>数学上可以严格证明：定义序列总效用的方式全世界只有唯一两种</strong>：
+            <ol>
+              <li><strong>加性效用（Additive Utility，对应 \(\gamma = 1\)）</strong>：\(U = r_0 + r_1 + r_2 + \cdots\)</li>
+              <li><strong>指数折扣效用（Discounted Utility，对应 \(0 < \gamma < 1\)）</strong>：\(U = r_0 + \gamma r_1 + \gamma^2 r_2 + \cdots\)</li>
+            </ol>
+          </li>
+          <li><strong>随堂神题手算（<code>P24</code> Quiz: Discounting，必会列方程！）</strong>：一字排开 5 个确定性格子 `a — b — c — d — e`，其中 `a` 点执行 `Exit` 拿 `+10` 终局，`e` 点执行 `Exit` 拿 `+1` 终局，其余移动步奖励为 `0`：
+            <ul>
+              <li><em>问 1：\(\gamma = 1\)（无折扣）最优策略？</em> 无论在 `b, c, d` 哪一格，全都<strong>一路向西 `West` 去 `a` 拿 `+10`</strong>！</li>
+              <li><em>问 2：\(\gamma = 0.1\)（极度短视）最优策略？</em> 在 `b` 向西 1 步到 `a` 再第 2 步 `Exit` 拿 \(0.1 \times 10 = 1\)（向东到 `e` 要走 3 步+1步 Exit 拿 \(0.1^3 \times 1 = 0.001\)），故 `b` 向西；在 `d` 向东 1 步到 `e` 再 Exit 拿 \(0.1 \times 1 = \mathbf{0.1}\)，而向西去 `a` 要走 3 步到 `a` 再第 4 步 Exit 拿 \(0.1^3 \times 10 = \mathbf{0.01} < 0.1\)，故 <strong>`d`（以及 `c`：向西 \(0.1^2\times 10=0.1\) vs 向东 \(0.1^2\times 1=0.01\) 故 `c` 仍向西）在 `d` 点改选向东 `East` 拿近处的西瓜芝麻！</strong></li>
+              <li><em>问 3：当 \(\gamma\) 等于多少时，站在格子 `d` 往西去 `a(+10)` 和往东去 `e(+1)` 价值完全相等？</em>
+                <ul>
+                  <li>从 `d` 向东：`d → e`（第 0 步奖 0）→ `Exit`（第 1 步拿 `+1`），折扣收益为 \(\gamma^1 \times 1 = \gamma\)；</li>
+                  <li>从 `d` 向西：`d → c → b → a`（前 3 步奖 0）→ `Exit`（第 3 步索引 \(t=3\) 拿 `+10`），折扣收益为 \(\gamma^3 \times 10 = 10\gamma^3\)；</li>
+                  <li>令两者相等（\(\gamma > 0\)）：\(10\gamma^3 = \gamma \implies \gamma^2 = \frac{1}{10} \implies \mathbf{\gamma = \frac{1}{\sqrt{10}} \approx 0.316}\)！<em>（注：若约定到达出口格子当步即拿奖励无需额外 Exit 步，则两边同除以 \(\gamma\) 为 \(10\gamma^2 = 1\)，结果依然是 \(\mathbf{\gamma = 1/\sqrt{10}}\)！）</em></li>
+                </ul>
+              </li>
+            </ul>
+          </li>
+          <li><strong>如果游戏永远不结束（如赛车一直开 `Slow`），总奖励会发散到无穷大 \(\infty\) 怎么办？三大标准解法（<code>P25</code> &amp; <code>Note 8 P3</code>）</strong>：
+            <ol>
+              <li><strong>有限视界（Finite Horizon \(T\)）</strong>：强制规定最多走 \(T\) 步游戏就结束——注意这会导致最优策略变成<strong>非平稳策略（Non-stationary policy）</strong>：只剩 1 步生命时猛踩 `Fast`，剩 100 步时稳开 `Slow`（策略依赖剩余步数 \(k\)）！</li>
+              <li><strong>引入严格小于 1 的折扣因子（\(0 \le \gamma < 1\)）</strong>：设单步最大奖励上界为 \(R_{\max}\)，由无穷等比级数求和公式保证任何无穷轨迹总效用严格有界：
+                \[U([r_0, r_1, \dots]) = \sum_{t=0}^{\infty} \gamma^t r_t \;\le\; \sum_{t=0}^{\infty} \gamma^t R_{\max} \;=\; \mathbf{\frac{R_{\max}}{1 - \gamma}} \;<\; \infty\]
+              </li>
+              <li><strong>吸收终局状态（Absorbing Terminal State）</strong>：保证在任何策略下都以概率 1 在有限步内掉进不再产生奖励的终局状态。</li>
+            </ol>
+          </li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 指数折扣与平稳偏好定理 · L08 P22 &amp; P23</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec08/p22.jpg" alt="Lecture 8 Page 22 Discounting" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>折扣的两大工程作用</strong>：① 刻画“早拿奖励更稳妥”的时间偏好；② 数学上制造压缩因子 \(\gamma < 1\) 帮助价值迭代算法收敛！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 平稳偏好仅允许两种效用函数 · L08 P23</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec08/p23.jpg" alt="Lecture 8 Page 23 Stationary Preferences" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>理论根基</strong>：只要偏好不随时间流逝自相矛盾，效用函数就只能是加性求和或几何指数折扣。</div>
+          </div>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 折扣因子临界值计算测验 · L08 P24</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec08/p24.jpg" alt="Lecture 8 Page 24 Quiz Discounting" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>记住列式方法</strong>：比较两条路线经过的步数差 \(\Delta t = 2\)，列 \(10 \cdot \gamma^3 = 1 \cdot \gamma \implies \gamma = 1/\sqrt{10}\)。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 防止无穷效用爆炸的三大方案 · L08 P25</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec08/p25.jpg" alt="Lecture 8 Page 25 Infinite Utilities Solutions" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>上界公式必背</strong>：当 \(0 \le \gamma < 1\) 时，无穷步累计折扣奖励绝不超过 \(\frac{R_{\max}}{1 - \gamma}\)。</div>
+          </div>
+        </div>
+
+        <h2>3. Q-State、三大最优物理量与 Bellman 最优方程（全课最核心公式！）</h2>
+        <h3>3.1 状态 \(s\) vs 动作状态 Q-State \((s, a)\)（P18, P28 &amp; Note 8 P5–P6）</h3>
+        <p>把 MDP 展开成一棵搜索树（<code>P18, P28</code>），你会发现它和上一讲的 <strong>Expectimax 树</strong>一模一样：</p>
+        <ul>
+          <li><strong>状态节点 \(s\)（正三角 MAX 节点 \(\triangle\)）</strong>：智能体站在状态 \(s\) 准备挑动作；</li>
+          <li><strong>动作状态 / Q-State \((s, a)\)（绿色圆圈 Chance 机会节点 \(\bigcirc\)）</strong>：表示<strong>“智能体已经在状态 \(s\) 拍板按下了动作 \(a\)，但环境的随机骰子还没落地、尚未揭晓滑去哪个后继状态 \(s'\)”</strong>的中间瞬态（智能体在 Q-State 上停留的时间为 0 步！）；从 \((s,a)\) 引出的分支 \((s, a, s')\) 就是一条概率为 \(T(s,a,s')\)、附带即时奖励 \(R(s,a,s')\) 的转移。</li>
+        </ul>
+
+        <p>在此树结构上，精确定义贯穿 MDP 与强化学习的<strong>三大最优核心量（Optimal Quantities，<code>P28</code>）</strong>：</p>
+        <ol>
+          <li><strong>状态最优价值 \(V^*(s)\)（讲义中也记作 \(U^*(s)\)）</strong>：从状态 \(s\) 出发，此后全程采取最优策略所能获得的<strong>最大期望折扣总奖励</strong>；</li>
+          <li><strong>Q-State 最优动作价值 \(Q^*(s, a)\)</strong>：从状态 \(s\) 出发，<strong>第一步强制先执行动作 \(a\)</strong>，落地后从下一步起全程采取最优策略所能获得的<strong>期望折扣总奖励</strong>；</li>
+          <li><strong>最优策略 \(\pi^*(s)\)</strong>：在状态 \(s\) 下使 \(Q^*(s, a)\) 达到最大的那个最优动作 \(\pi^*(s) = \arg\max_a Q^*(s, a)\)。</li>
+        </ol>
+
+        <h3>3.2 Bellman 最优方程（The Bellman Optimality Equations, P37）</h3>
+        <p>只需对上面的树做一步“顶层 MAX 取最大 + 第二层圆圈求期望”的递归拆解，立刻写出人工智能史上最重要的<strong>贝尔曼最优方程组（Bellman Equations）</strong>：</p>
+        <div class="formula">
+          \[V^*(s) \;=\; \max_{a \in \mathcal{A}(s)} Q^*(s, a), \qquad Q^*(s, a) \;=\; \sum_{s' \in \mathcal{S}} T(s, a, s')\,\Big[\, R(s, a, s') + \gamma\, V^*(s') \,\Big]\]
+        </div>
+        <p>将两式二合一消去 \(Q^*\)，即得关于 \(V^*(s)\) 的单一方程形式（<strong>期末必默写公式！</strong>）：</p>
+        <div class="formula">
+          \[V^*(s) \;=\; \max_{a \in \mathcal{A}(s)} \sum_{s' \in \mathcal{S}} T(s, a, s')\,\Big[\, R(s, a, s') + \gamma\, V^*(s') \,\Big]\]
+        </div>
+        <p>（同理也可反过来把 \(V^*(s') = \max_{a'} Q^*(s', a')\) 代入 \(Q^*\) 式，得到纯 \(Q^*\) 版贝尔曼方程：\(Q^*(s, a) = \sum_{s'} T(s,a,s')\big[R(s,a,s') + \gamma \max_{a'} Q^*(s', a')\big]\)——这正是第 10 讲 <strong>Q-Learning</strong> 的直系亲爹！）</p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 MDP 搜索树：State \(s\) vs Q-State \((s,a)\) · L08 P18</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec08/p18.jpg" alt="Lecture 8 Page 18 MDP Search Trees Q-State" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>Q-State 的几何位置</strong>：绿色圆圈 \((s,a)\) 是连接决策状态 \(s\) 与随机落地结果 \(s'\) 的概率中继站。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 三大最优核心量 \(V^*, Q^*, \pi^*\) · L08 P28</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec08/p28.jpg" alt="Lecture 8 Page 28 Optimal Quantities V* Q* pi*" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>看图记公式永远不会错</strong>：三角 \(s\) 到圆圈 \((s,a)\) 取 \(\max_a\)；圆圈 \((s,a)\) 到下层三角 \(s'\) 做加权平均 \(\sum_{s'} T(s,a,s')[R + \gamma V^*(s')]\)！</div>
+          </div>
+        </div>
+
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 Bellman 最优方程递归拆解 · L08 P37</span>
+            <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/aigames/lec08/p37.jpg" alt="Lecture 8 Page 37 Recursive Definition of Value Bellman Equation" loading="lazy"/>
+          </div>
+          <div class="slide-note"><strong>性质提醒（Note 9 P1）</strong>：Bellman 方程本身是一个<strong>带 \(\max\) 的非线性方程组（共 \(\lvert\mathcal{S}\rvert\) 个未知数）</strong>，给出了最优解的<strong>充要条件</strong>，不能直接用高斯消元线性求解，需用下面的价值迭代或下讲的策略迭代求解！</div>
+        </div>
+
+        <h2>4. 价值迭代算法（Value Iteration）：动态规划手算与 \(\gamma\)-压缩映射收敛证明</h2>
+        <h3>4.1 为什么不直接跑 Expectimax？限时价值 \(V_k(s)\) 与价值迭代公式（P40–P65 &amp; Note 9 P1–P3）</h3>
+        <p>直接在赛车 MDP 上跑无限深 Expectimax 树有两个致命伤（<code>P40</code>）：① <strong>状态海量重复</strong>（第 3 层有几十个一模一样的 `Cool` 和 `Warm` 节点在重复算同样的子树）；② <strong>有环树无限深</strong>。<strong>动态规划（Dynamic Programming）</strong>用一张大小为 \(\lvert\mathcal{S}\rvert\) 的一维查找表把所有状态缓存起来，从剩余 0 步开始自底向上迭代计算<strong>限时 \(k\) 步最优价值 \(V_k(s)\)（Time-limited value：假设游戏只剩最后 \(k\) 步就强制结束时从 \(s\) 能拿到的最大期望奖励）</strong>——这就是<strong>价值迭代（Value Iteration，<code>P58</code>）</strong>：</p>
+        <ol>
+          <li><strong>初始化（\(k = 0\)）</strong>：对所有状态 \(\forall s \in \mathcal{S},\; V_0(s) = 0\)（只剩 0 步无法采取任何动作，收益必为 0）；</li>
+          <li><strong>同步贝尔曼备份迭代（\(k = 0, 1, 2, \dots\) 直至收敛）</strong>：利用上一轮缓存好的 \(V_k\) 向量，对每个状态 \(s \in \mathcal{S}\) 执行一层 Expectimax 更新算出 \(V_{k+1}(s)\)（注意：终局吸收状态无动作或零奖励自环，永远保持 \(V_k(\text{terminal}) = 0\)）：
+            <div class="formula">
+              \[\forall s \in \mathcal{S}, \qquad V_{k+1}(s) \;\leftarrow\; \max_{a \in \mathcal{A}(s)} \sum_{s' \in \mathcal{S}} T(s, a, s')\,\Big[\, R(s, a, s') + \gamma\, V_k(s') \,\Big]\]
+            </div>
+          </li>
+          <li><strong>单轮迭代时间复杂度（必背：\(O(\lvert\mathcal{S}\rvert^2 \lvert\mathcal{A}\rvert)\)）</strong>：每轮需要更新 \(\lvert\mathcal{S}\rvert\) 个状态；每个状态遍历 \(\lvert\mathcal{A}\rvert\) 个动作计算 Q 值；每个动作最多有 \(\lvert\mathcal{S}\rvert\) 个非零转移后继 \(s'\) 求和，相乘即得每轮开销 <strong>\(O(\lvert\mathcal{S}\rvert^2 \lvert\mathcal{A}\rvert)\)</strong>！</li>
+        </ol>
+
+        <p>对照课件 `P59–P65`（无折扣 \(\gamma = 1\)）与 `Note 9 P3`（带折扣 \(\gamma = 0.5\)），把<strong>赛车 MDP 两轮价值迭代手算表</strong>并排算透：</p>
+        <table>
+          <thead>
+            <tr>
+              <th>迭代轮次</th>
+              <th>课件版（\(\gamma = 1.0\)）：<code>Cool / Warm / Overheated</code></th>
+              <th>官方 Note 9 版（\(\gamma = 0.5\)）：<code>Cool / Warm / Overheated</code></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>\(k = 0\)</strong></td>
+              <td>\(V_0 = [\mathbf{0},\;\; \mathbf{0},\;\; \mathbf{0}]\)</td>
+              <td>\(V_0 = [\mathbf{0},\;\; \mathbf{0},\;\; \mathbf{0}]\)</td>
+            </tr>
+            <tr>
+              <td><strong>\(k = 1\)</strong></td>
+              <td>• `Cool`: \(\max\{\text{Slow}: 1(1+0)=1,\; \text{Fast}: 0.5(2)+0.5(2)=2\} = \mathbf{2}\)<br/>• `Warm`: \(\max\{\text{Slow}: 0.5(1)+0.5(1)=1,\; \text{Fast}: 1(-10)=-10\} = \mathbf{1}\)<br/>• `Overheated`: \(\mathbf{0}\)<br/>\(\implies V_1 = [\mathbf{2},\;\; \mathbf{1},\;\; \mathbf{0}]\)</td>
+              <td>因为 \(V_0 = 0\)，\(\gamma V_0(s') = 0\)，第 1 轮结果与 \(\gamma\) 无关：<br/>• `Cool`: \(\max\{1,\; 2\} = \mathbf{2}\)<br/>• `Warm`: \(\max\{1,\; -10\} = \mathbf{1}\)<br/>• `Overheated`: \(\mathbf{0}\)<br/>\(\implies V_1 = [\mathbf{2},\;\; \mathbf{1},\;\; \mathbf{0}]\)</td>
+            </tr>
+            <tr>
+              <td><strong>\(k = 2\)</strong></td>
+              <td>• `Cool`: \(\max\{\text{Slow}: 1(1+2)=3,\; \text{Fast}: 0.5(2+2)+0.5(2+1)=3.5\} = \mathbf{3.5}\)<br/>• `Warm`: \(\max\{\text{Slow}: 0.5(1+2)+0.5(1+1)=2.5,\; \text{Fast}: -10\} = \mathbf{2.5}\)<br/>\(\implies V_2 = [\mathbf{3.5},\;\; \mathbf{2.5},\;\; \mathbf{0}]\)</td>
+              <td>• `Cool`: \(\max\{\text{Slow}: 1(1+0.5\times 2)=2,\; \text{Fast}: 0.5(2+0.5\times 2)+0.5(2+0.5\times 1)=2.75\} = \mathbf{2.75}\)<br/>• `Warm`: \(\max\{\text{Slow}: 0.5(1+0.5\times 2)+0.5(1+0.5\times 1)=1.75,\; \text{Fast}: -10\} = \mathbf{1.75}\)<br/>\(\implies V_2 = [\mathbf{2.75},\;\; \mathbf{1.75},\;\; \mathbf{0}]\)</td>
+            </tr>
+          </tbody>
+        </table>
+        <p><em>（看最后一行：虽然第 2 轮数值还没最终收敛——例如 \(\gamma=0.5\) 时最终收敛不动点为 \(V^*(\text{Cool}) = 3.5,\; V^*(\text{Warm}) = 2.5\)，但两者的最优动作选择在 \(k=1\) 时就已经提前稳定在了 <strong>\(\pi^*(\text{Cool}) = \text{Fast},\; \pi^*(\text{Warm}) = \text{Slow}\)</strong>！正如 `P58` 强调的：<strong>“策略往往比数值本身早得多就提前收敛了（Policy may converge long before values do）”</strong>！）</em></p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 动态规划改造无限 Expectimax 树 · L08 P40</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec08/p40.jpg" alt="Lecture 8 Page 40 Racing Search Tree Repeated States" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>两大破局点</strong>：重复状态用一维表缓存避免重算；无限深树用逐层递增 \(k\) 的迭代直到相邻两轮差值极小。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 价值迭代算法总纲 · L08 P58</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec08/p58.jpg" alt="Lecture 8 Page 58 Value Iteration Algorithm" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>谨防异步串台错误</strong>：手算 \(V_{k+1}\) 时，等号右边所有状态（哪怕 `Cool` 刚刚算出了 \(V_2(\text{Cool})=3.5\)，在算同轮 `Warm` 时）<strong>必须一律代入上一轮的旧值 \(V_1(\text{Cool})=2\)</strong>！</div>
+          </div>
+        </div>
+
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 赛车价值迭代 \(V_0 \to V_1 \to V_2\) 标准手算展示 · L08 P65</span>
+            <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/aigames/lec08/p65.jpg" alt="Lecture 8 Page 65 Racing Car Value Iteration Result" loading="lazy"/>
+          </div>
+          <div class="slide-note"><strong>核对无折扣三轮表</strong>：`[0,0,0] → [2,1,0] → [3.5, 2.5, 0]`，最优策略：`Cool` 飙高速 `Fast`，一旦变 `Warm` 立刻松油门 `Slow` 散热防爆缸！</div>
+        </div>
+
+        <h3>4.2 理论压轴：为什么价值迭代一定收敛到唯一最优解？Bellman 算子 \(\gamma\)-压缩映射证明（Note 9 P1–P2）</h3>
+        <div class="callout-exam">
+          <div class="callout-title">📐 讲义核心数学证明：Bellman 算子 \(B\) 在无穷范数 \(\|\cdot\|_\infty\) 下是压缩因子为 \(\gamma\) 的压缩映射（Contraction）</div>
+          <p>把单轮价值迭代简记为算子形式 \(V_{k+1} = B V_k\)，定义向量无穷范数（最大绝对差）\(\|U - U'\|_\infty = \max_{s \in \mathcal{S}} \lvert U(s) - U'(s) \rvert\)，并利用基本不等式引理 \(\big\lvert \max_a f(a) - \max_a h(a) \big\rvert \le \max_a \lvert f(a) - h(a) \rvert\)。对任意两个价值向量 \(U, U'\) 及任意状态 \(s\)（设 \(0 < \gamma < 1\)）：</p>
+          <div class="formula">
+            \[\begin{aligned}
+            \lvert (BU)(s) - (BU')(s) \rvert
+            &= \left\lvert \max_a \sum_{s'} T(s,a,s')\big[R(s,a,s') + \gamma U(s')\big] - \max_a \sum_{s'} T(s,a,s')\big[R(s,a,s') + \gamma U'(s')\big] \right\rvert \\
+            &\le \max_a \left\lvert \sum_{s'} T(s,a,s')\big[R(s,a,s') + \gamma U(s') - R(s,a,s') - \gamma U'(s')\big] \right\rvert \quad (\text{即时奖励 } R \text{ 完全抵消！}) \\
+            &= \gamma \max_a \left\lvert \sum_{s'} T(s,a,s')\big(U(s') - U'(s')\big) \right\rvert \\
+            &\le \gamma \max_a \sum_{s'} T(s,a,s')\, \max_{s''}\lvert U(s'') - U'(s'') \rvert \;=\; \gamma \max_a \underbrace{\left(\sum_{s'} T(s,a,s')\right)}_{=\, 1} \|U - U'\|_\infty \;=\; \gamma\, \|U - U'\|_\infty
+            \end{aligned}\]
+          </div>
+          <p>对左边所有 \(s\) 取最大值即得 <strong>\(\|BU - BU'\|_\infty \le \gamma\, \|U - U'\|_\infty\)</strong>！由巴拿赫不动点定理（Banach Fixed-Point Theorem）：① 每次迭代任意两个猜测向量之间的最大误差至少缩小 \(\gamma\) 倍；② 不管初始 \(V_0\) 设成全 0 还是任意乱填的数字，误差 \(\|V_k - V^*\|_\infty \le \gamma^k \|V_0 - V^*\|_\infty \to 0\) <strong>指数级快速收敛到唯一的贝尔曼不动点 \(V^* = B V^*\)</strong>！\(\blacksquare\)</p>
+        </div>
+
+        <h2>5. 实战满分通关：HW4 Question 5(a) &amp; 5(b) RPG 房间冒险 MDP 全解 [12 Marks]</h2>
+        <p>下面直接拆解 <strong>Dr Pengfei Fan 的 2026/27 Homework 4 Question 5 前两问（共 12 分）</strong>（第 3 问策略提取 7 分将在下一讲 L09 策略方法中衔接讲透）：</p>
+
+        <p><strong>题目设定</strong>：RPG 游戏共有三个房间 \(\mathcal{S} = \{A, B, C\}\)，可用动作 \(\mathcal{A} = \{\text{Left}, \text{Right}\}\)，折扣因子 \(\gamma = 0.9\)，<strong>状态 `C` 是终局状态（所有动作都以 100% 概率留在 `C` 且奖励为 `0`）</strong>：</p>
+        <ul>
+          <li>从房间 `A`：`Left → A`（100%，奖励 `0`）；`Right → B`（100%，奖励 `1`）。</li>
+          <li>从房间 `B`：`Left → A`（100%，奖励 `0`）；`Right`（冒险捷径）：<strong>`80% → C`（奖励 `2`），`20% → B`（原地失败，奖励 `0`）</strong>。</li>
+          <li>从房间 `C`：任意动作 `Left / Right → C`（100%，奖励 `0`）。</li>
+        </ul>
+
+        <div class="diagram-box">
+          <svg viewBox="0 0 740 190" width="740" height="190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="HW4 Q5 RPG三房间MDP状态转移示意图">
+            <defs>
+              <marker id="arrMDP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#117a56"/>
+              </marker>
+              <marker id="arrGray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#526b61"/>
+              </marker>
+            </defs>
+            <rect x="6" y="6" width="728" height="178" rx="13" fill="var(--svg-card)" stroke="var(--svg-stroke)" stroke-width="1.5"/>
+            <text x="370" y="28" text-anchor="middle" font-size="14" font-weight="800" fill="var(--svg-text)">HW4 Question 5：RPG 三房间 MDP 状态转移与奖励图（γ = 0.9，C 为吸收终局态）</text>
+
+            <!-- A Left self-loop -->
+            <path d="M 118 92 C 62 45, 62 155, 118 112" fill="none" stroke="#526b61" stroke-width="2" marker-end="url(#arrGray)"/>
+            <text x="48" y="106" font-size="11.5" font-weight="700" fill="#526b61">Left: 1.0 (R=0)</text>
+
+            <!-- A -> B Right -->
+            <path d="M 176 88 Q 270 58 342 88" fill="none" stroke="#117a56" stroke-width="2.4" marker-end="url(#arrMDP)"/>
+            <text x="260" y="64" text-anchor="middle" font-size="12" font-weight="800" fill="#117a56">Right: 1.0 (R = +1)</text>
+
+            <!-- B -> A Left -->
+            <path d="M 342 116 Q 270 146 176 116" fill="none" stroke="#526b61" stroke-width="2" marker-end="url(#arrGray)"/>
+            <text x="260" y="152" text-anchor="middle" font-size="11.5" font-weight="700" fill="#526b61">Left: 1.0 (R = 0)</text>
+
+            <!-- B Right -> B (0.2) self-loop -->
+            <path d="M 358 72 C 345 28, 399 28, 386 72" fill="none" stroke="#b45309" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#arrMDP)"/>
+            <text x="372" y="45" text-anchor="middle" font-size="11.5" font-weight="800" fill="#b45309">Right: 0.2 (R=0)</text>
+
+            <!-- B Right -> C (0.8) -->
+            <line x1="402" y1="102" x2="548" y2="102" stroke="#117a56" stroke-width="2.6" marker-end="url(#arrMDP)"/>
+            <text x="475" y="91" text-anchor="middle" font-size="12" font-weight="800" fill="#117a56">Right: 0.8 (R = +2)</text>
+
+            <!-- C self-loop -->
+            <path d="M 612 92 C 668 45, 668 155, 612 112" fill="none" stroke="#526b61" stroke-width="2" marker-end="url(#arrGray)"/>
+            <text x="682" y="100" text-anchor="middle" font-size="11" font-weight="700" fill="#526b61">Left/Right: 1.0</text>
+            <text x="682" y="115" text-anchor="middle" font-size="11" fill="#526b61">(R = 0)</text>
+
+            <!-- Room Circles -->
+            <circle cx="146" cy="102" r="30" fill="#e6f6ef" stroke="#117a56" stroke-width="2.4"/>
+            <text x="146" y="100" text-anchor="middle" font-size="16" font-weight="900" fill="#064e3b">A</text>
+            <text x="146" y="116" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">V₁=1.0</text>
+
+            <circle cx="372" cy="102" r="30" fill="#e6f6ef" stroke="#117a56" stroke-width="2.4"/>
+            <text x="372" y="100" text-anchor="middle" font-size="16" font-weight="900" fill="#064e3b">B</text>
+            <text x="372" y="116" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">V₁=1.6</text>
+
+            <rect x="554" y="72" width="60" height="60" rx="10" fill="#fef3c7" stroke="#b45309" stroke-width="2.4"/>
+            <text x="584" y="99" text-anchor="middle" font-size="16" font-weight="900" fill="#78350f">C</text>
+            <text x="584" y="115" text-anchor="middle" font-size="10.5" font-weight="800" fill="#78350f">Terminal</text>
+            <text x="584" y="127" text-anchor="middle" font-size="10" fill="#78350f">V₁=0</text>
+          </svg>
+          <div class="diagram-caption">图 8.1：<code>HW4 Question 5</code> RPG 三房间 MDP 完整拓扑（共 7 条非零概率转移，每条转移的 \(T\) 和 \(R\) 在第 (a) 问各值 0.5 分，合计 \(14 \times 0.5 = 7\) 分！）</div>
+        </div>
+
+        <ul>
+          <li><strong>(a) Define the MDP [7 marks] —— 完整写出所有非零转移的 \(T(s,a,s')\) 与 \(R(s,a,s')\)</strong>
+            <p><em>🚨 考场满分提醒</em>：一共 <strong>7 条非零转移</strong>（含终局 `C` 的 `Left` 和 `Right` 两条自环！Dr Fan 评分标准明确写着：<strong>7 个 \(T\) + 7 个 \(R\) = 14 项，每项 0.5 分，共 7 分</strong>——千万别偷懒省略 `C` 的两条自环！）：</p>
+            <table>
+              <thead>
+                <tr>
+                  <th>起始状态 \(s\)</th>
+                  <th>动作 \(a\)</th>
+                  <th>到达状态 \(s'\)</th>
+                  <th>转移概率 \(T(s, a, s')\) [各 0.5m]</th>
+                  <th>即时奖励 \(R(s, a, s')\) [各 0.5m]</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><code>A</code></td><td><code>Left</code></td><td><code>A</code></td><td>\(T(A, \text{Left}, A) = 1.0\)</td><td>\(R(A, \text{Left}, A) = 0\)</td></tr>
+                <tr><td><code>A</code></td><td><code>Right</code></td><td><code>B</code></td><td>\(T(A, \text{Right}, B) = 1.0\)</td><td>\(R(A, \text{Right}, B) = 1\)</td></tr>
+                <tr><td><code>B</code></td><td><code>Left</code></td><td><code>A</code></td><td>\(T(B, \text{Left}, A) = 1.0\)</td><td>\(R(B, \text{Left}, A) = 0\)</td></tr>
+                <tr><td><code>B</code></td><td><code>Right</code></td><td><code>C</code></td><td>\(T(B, \text{Right}, C) = 0.8\)</td><td>\(R(B, \text{Right}, C) = 2\)</td></tr>
+                <tr><td><code>B</code></td><td><code>Right</code></td><td><code>B</code></td><td>\(T(B, \text{Right}, B) = 0.2\)</td><td>\(R(B, \text{Right}, B) = 0\)</td></tr>
+                <tr><td><code>C</code></td><td><code>Left</code></td><td><code>C</code></td><td>\(T(C, \text{Left}, C) = 1.0\)</td><td>\(R(C, \text{Left}, C) = 0\)</td></tr>
+                <tr><td><code>C</code></td><td><code>Right</code></td><td><code>C</code></td><td>\(T(C, \text{Right}, C) = 1.0\)</td><td>\(R(C, \text{Right}, C) = 0\)</td></tr>
+              </tbody>
+            </table>
+            <p><em>（附注一句：其余所有未列出的三元组 \((s,a,s')\) 均有 \(T(s,a,s') = 0\)。）</em></p>
+          </li>
+
+          <li><strong>(b) Perform one step of value iteration [5 marks] —— 从 \(V_0(A)=V_0(B)=V_0(C)=0\) 出发计算 \(V_1(A), V_1(B), V_1(C)\)</strong>
+            <p>写出 Bellman 更新公式 \(V_1(s) = \max_a \sum_{s'} T(s,a,s')\big[R(s,a,s') + \gamma V_0(s')\big]\)（已知 \(\gamma = 0.9\)）：</p>
+            <ul>
+              <li><strong>State `A` [2 marks]</strong>：
+                \[Q_1(A, \text{Left}) = 1.0 \times [0 + 0.9 \times V_0(A)] = 1.0 \times [0 + 0] = 0\]
+                \[Q_1(A, \text{Right}) = 1.0 \times [1 + 0.9 \times V_0(B)] = 1.0 \times [1 + 0] = 1.0\]
+                \[\Longrightarrow\quad V_1(A) = \max(0,\; 1.0) = \mathbf{1.0}\]
+              </li>
+              <li><strong>State `B` [2 marks]</strong>：
+                \[Q_1(B, \text{Left}) = 1.0 \times [0 + 0.9 \times V_0(A)] = 0\]
+                \[Q_1(B, \text{Right}) = 0.8 \times [2 + 0.9 \times V_0(C)] + 0.2 \times [0 + 0.9 \times V_0(B)] = 0.8 \times 2 + 0.2 \times 0 = \mathbf{1.6}\]
+                \[\Longrightarrow\quad V_1(B) = \max(0,\; 1.6) = \mathbf{1.6}\]
+              </li>
+              <li><strong>State `C` [1 mark]</strong>：`C` 为终局状态，所有动作均以 0 奖励自环，故 \(V_1(C) = \mathbf{0.0}\)。</li>
+            </ul>
+            <p><strong>第 1 轮汇总结果</strong>：\(V_1(A) = \mathbf{1.0},\quad V_1(B) = \mathbf{1.6},\quad V_1(C) = \mathbf{0.0}\)。</p>
+          </li>
+        </ul>
+
+        <h2>6. 本讲交互式自测（Interactive Quiz）</h2>
+        <div class="quiz-wrap">
+          <details class="quiz-item">
+            <summary>自测 1：在上面的 HW4 Question 5 中，如果考试追问你**继续手算第 2 步价值迭代（Compute \(V_2(A), V_2(B), V_2(C)\)）**，结果分别是多少？（这也正好提前验算了下一讲 `HW4 Q5(c)` 策略提取要用到的 \(Q\) 值！）</summary>
+            <div class="quiz-ans">
+              <p>基于第 1 轮已算出的 \(V_1(A) = 1.0,\; V_1(B) = 1.6,\; V_1(C) = 0.0\) 及 \(\gamma = 0.9\)，同步代入 Bellman 更新式：</p>
+              <ul>
+                <li><strong>State `A`</strong>：
+                  <ul>
+                    <li>\(Q_2(A, \text{Left}) = 1.0 \times [0 + 0.9 \times V_1(A)] = 1.0 \times [0 + 0.9 \times 1.0] = \mathbf{0.9}\)</li>
+                    <li>\(Q_2(A, \text{Right}) = 1.0 \times [1 + 0.9 \times V_1(B)] = 1.0 \times [1 + 0.9 \times 1.6] = 1 + 1.44 = \mathbf{2.44}\)</li>
+                    <li>\(\implies V_2(A) = \max(0.9,\; 2.44) = \mathbf{2.44}\)</li>
+                  </ul>
+                </li>
+                <li><strong>State `B`</strong>（⚠️ 注意千万不能偷用刚算出来的 \(V_2(A)=2.44\)，必须用旧表 \(V_1(A)=1.0,\; V_1(B)=1.6\)！）：
+                  <ul>
+                    <li>\(Q_2(B, \text{Left}) = 1.0 \times [0 + 0.9 \times V_1(A)] = \mathbf{0.9}\)</li>
+                    <li>\(Q_2(B, \text{Right}) = 0.8 \times [2 + 0.9 \times 0] + 0.2 \times [0 + 0.9 \times 1.6] = 1.6 + 0.288 = \mathbf{1.888}\)</li>
+                    <li>\(\implies V_2(B) = \max(0.9,\; 1.888) = \mathbf{1.888}\)</li>
+                  </ul>
+                </li>
+                <li><strong>State `C`</strong>：\(V_2(C) = \mathbf{0.0}\)。</li>
+              </ul>
+              <p>你会惊喜地发现：这里算出的四个 \(Q_2(s,a)\) 值（`0.9, 2.44, 0.9, 1.888`）与下一讲 `HW4 Question 5(c)` 官方标准答案里的四个策略提取 Q 值<strong>一模一样、分毫不差</strong>！</p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>自测 2：在这道 RPG 三房间 MDP 中，当迭代次数 \(k \to \infty\) 完全收敛时，精确的不动点最优价值 \(V^*(A)\) 和 \(V^*(B)\) 分别是多少？（学会用不动点方程秒验算！）</summary>
+            <div class="quiz-ans">
+              <p>已知最优策略在 `A` 和 `B` 都选 `Right`，且 \(V^*(C) = 0\)。直接列不动点方程：</p>
+              <ul>
+                <li>在 `B` 选 `Right`：\(V^*(B) = 0.8 \times (2 + 0.9 \times 0) + 0.2 \times \big(0 + 0.9\, V^*(B)\big) = 1.6 + 0.18\, V^*(B) \implies 0.82\, V^*(B) = 1.6 \implies \mathbf{V^*(B) = \frac{1.6}{0.82} = \frac{80}{41} \approx 1.9512}\)；</li>
+                <li>在 `A` 选 `Right`：\(V^*(A) = 1.0 \times \big(1 + 0.9\, V^*(B)\big) = 1 + 0.9 \times \frac{80}{41} = 1 + \frac{72}{41} = \mathbf{\frac{113}{41} \approx 2.7561}\)！（检验：`A` 若选 `Left` 得 \(0.9 \times 2.7561 = 2.48 < 2.7561\)；`B` 若选 `Left` 得 \(0.9 \times 2.7561 = \mathbf{2.4805}\)——<strong>哇！慢着！看清这个惊天彩蛋！！</strong>）</li>
+              </ul>
+              <p><strong>🌟 超级彩蛋发现</strong>：你看！如果在 `B` 选 `Left` 退回 `A` 再从 `A` 走 `Right` 回 `B` 刷那 `+1` 分呢？！列 `A ⇄ B` 循环刷分的方程：若 \(\pi(A)=\text{Right},\; \pi(B)=\text{Left}\)，则 \(V(A) = 1 + 0.9 V(B),\; V(B) = 0 + 0.9 V(A) \implies V(A) = \frac{1}{1 - 0.81} = \mathbf{\frac{100}{19} \approx 5.263},\; V(B) = \mathbf{\frac{90}{19} \approx 4.737}\)！竟然比进终局 `C` 的 `1.95` 高出一大截！为什么 `HW4 Q5(c)` 从 \(V_1\) 提取的 \(\pi_1(B)\) 还是 `Right`（因为 \(k=1\) 视野太短还没看到反复刷 `A→B` 的无穷羊毛，要到后面几轮 \(V_k(A)\) 涨破 \(2.16\) 时，`B` 的最优动作才会从 `Right` 翻转为退回 `A` 反复刷分）！这恰恰证明了<strong>为什么有限 1 步的 \(V_1\) 提取出的 \(\pi_1\) 未必等于无穷视界的全局最优策略 \(\pi^*\)</strong>！</p>
+            </div>
+          </details>
+        </div>
+
+        <div class="source-list">
+          <div class="source-list-title">SLIDE MAP / 本讲已收录原页（18 页）与配套资料</div>
+          <div class="source-item">• <code>EBU6232-2627-lec08.pdf</code>：P04, P05, P06, P11, P12, P13, P15, P16, P18, P22, P23, P24, P25, P28, P37, P40, P58, P65（共 18 页核心原图）</div>
+          <div class="source-item">• 配套官方讲义与真题：<code>EBU6232-2526-note08.pdf</code>（P1–P6）、<code>EBU6232-2526-note09.pdf</code>（P1–P3 压缩映射收敛证明）、<code>HW4_Solutions_2627_EBU6232_AI_in_Games.pdf</code>（Question 5a &amp; 5b 共 12 分满分解析）</div>
+        </div>
+      </article>
+      <div class="chapter-actions">
+        <button class="mark-read">✓ 标记本讲已读</button>
+        <div>
+          <button class="prev-btn">← 上一讲</button>
+          <button class="next-btn">下一讲 →</button>
+        </div>
+      </div>
+    </section>
+
     <!-- LECTURES_CONTENT_END -->
   </main>
 
@@ -3975,7 +4956,9 @@ const chapters = [
   { id: "lec03", heading: "Lecture 3｜有信息启发式搜索：Greedy、A*、图搜索与可采纳/一致性证明", short: "L03 启发式搜索 A*" },
   { id: "lec04", heading: "Lecture 4｜约束满足问题（CSP I）：建模、回溯搜索、前向检验与 AC-3", short: "L04 约束满足 CSP I" },
   { id: "lec05", heading: "Lecture 5｜约束满足问题（CSP II）：MRV / LCV 排序、树结构 CSP 与割集条件化", short: "L05 CSP II 排序与结构" },
-  { id: "lec06", heading: "Lecture 6｜对抗博弈树（Game Trees I）：零和 Minimax、α-β 剪枝与评估函数", short: "L06 博弈树 Minimax/α-β" }
+  { id: "lec06", heading: "Lecture 6｜对抗博弈树（Game Trees I）：零和 Minimax、α-β 剪枝与评估函数", short: "L06 博弈树 Minimax/α-β" },
+  { id: "lec07", heading: "Lecture 7｜博弈树（Game Trees II）：Expectimax、风险建模、多智能体与 MCTS", short: "L07 Expectimax 与 MCTS" },
+  { id: "lec08", heading: "Lecture 8｜马尔可夫决策过程（MDP I）：随机环境、Bellman 方程与价值迭代", short: "L08 MDP 与价值迭代" }
   // LECTURES_DATA_END
 ];
 
