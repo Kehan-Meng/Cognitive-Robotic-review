@@ -557,10 +557,21 @@
         <span class="nav-label">约束满足 CSP I &amp; AC-3 过滤</span>
         <span class="nav-check" aria-hidden="true">✓</span>
       </button>
+      <button class="chapter-link" data-chapter="lec05" title="Lecture 5｜约束满足问题 CSP II：MRV/LCV 排序、树结构 CSP 与割集条件化">
+        <span class="nav-num">L05</span>
+        <span class="nav-label">CSP II：排序与树图结构加速</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
+      <div class="module-tag">Module 3 · Game Trees (Q2 · 25m)</div>
+      <button class="chapter-link" data-chapter="lec06" title="Lecture 6｜对抗博弈树 I：Minimax、Alpha-Beta 剪枝与评估函数（含 HW3 Q4a-b 全解）">
+        <span class="nav-num">L06</span>
+        <span class="nav-label">博弈树 I：Minimax &amp; α-β 剪枝</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
       <!-- LECTURES_NAV_END -->
     </nav>
     <div class="side-bottom">
-      <div class="badge">持续连载中 · L01–L04 已上线</div>
+      <div class="badge">持续连载中 · L01–L06 已上线</div>
       <div>期末卷面：4 × 25 分 = 100 分（Agents &amp; Search / Game Trees / MDPs / RL）</div>
       <div style="margin-top:6px">提示：左上角可一键切换至 <b>认知机器人</b>；点击任意 <b>PPT 原页</b> 可全屏放大。</div>
     </div>
@@ -586,8 +597,8 @@
       <h1>从理性决策、搜索博弈到强化学习<br/>AI in Games 深度精讲与手算通关</h1>
       <p>完全对标 <strong>Dr Pengfei Fan</strong> 的授课课件（<code>lec01–lec12</code>）、UC Berkeley CS188 官方配套讲义（<code>note01–note11</code>）以及 <strong>HW1–HW5 标准答案与评分细则（Rubric）</strong>，助你精准拿下期末 4 × 25 分大题。</p>
       <div class="metrics">
-        <div class="metric"><strong>L01–L04 已更</strong><span>全课 12 讲 + 3 专题连载</span></div>
-        <div class="metric"><strong>72 Slides</strong><span>高清 PPT 原页嵌入</span></div>
+        <div class="metric"><strong>L01–L06 已更</strong><span>全课 12 讲 + 3 专题连载</span></div>
+        <div class="metric"><strong>101 Slides</strong><span>高清 PPT 原页嵌入</span></div>
         <div class="metric"><strong>4 × 25 Marks</strong><span>直击期末四大必考题型</span></div>
         <div class="metric"><strong>HW1–HW5 融合</strong><span>官方 Rubric 级手算推演</span></div>
       </div>
@@ -3072,6 +3083,866 @@
       </div>
     </section>
 
+    <!-- ========================================================= -->
+    <!-- LECTURE 05                                                -->
+    <!-- ========================================================= -->
+    <section class="chapter-panel" data-id="lec05" id="chapter-lec05" aria-label="Lecture 5｜约束满足问题 CSP II：排序启发式与图结构利用">
+      <div class="chapter-topline">
+        <span class="chapter-index">LECTURE 05 · MODULE 2 (CSPs II: ORDERING &amp; STRUCTURE)</span>
+        <span class="paper-section">EBU6232-2627-lec05.pdf (19p) + note05.pdf (3p) · 精讲主线 + 11 页原图辅助</span>
+      </div>
+      <article class="paper">
+        <h1>Lecture 5｜约束满足问题（CSP II）：MRV / LCV 排序启发式、树结构 CSP 与割集条件化</h1>
+        <blockquote>
+          <p><strong>全讲核心主线</strong>：上一讲我们用前向检验（FC）和弧一致性（AC-3）完成了 CSP 提速的第一大支柱——<strong>过滤（Filtering）</strong>。本讲补齐另外两大通用加速支柱：第一是<strong>动态排序（Ordering）</strong>——选下一个<strong>变量</strong>时奉行“知难而上、尽早暴雷（Fail-Fast）”的 <strong>MRV（最少剩余值）</strong>，而选该变量的<strong>取值</strong>时却反过来奉行“与人为善、留足活路（Fail-Last）”的 <strong>LCV（最少约束值）</strong>；第二是<strong>开发约束图拓扑结构（Structure）</strong>——不仅能拆解连通分量，更能对<strong>无环树状 CSP</strong> 在线性时间 <strong>\(O(n d^2)\)</strong> 内一遍免回溯求解，并通过<strong>割集条件化（Cutset Conditioning，\(O(d^c (n-c) d^2)\)）</strong>将含少量环的一般图化归为树！</p>
+        </blockquote>
+
+        <h2>1. 动态排序双子星（Ordering）：为什么选变量要“最狠”，选取值要“最宽容”？</h2>
+        <p>在基础回溯搜索中，我们按固定顺序（比如字母表 `A, B, C, D`）挑变量、按固定顺序（比如 `Red, Green, Blue`）试颜色。但在运行了前向检验或 AC-3 之后，每个未赋值变量手头剩下的合法颜色数已经发生了剧烈分化！此时动态决定“下一步先赋哪个变量”和“先试哪个值”（<code>P04–P07</code> &amp; <code>Note 5 P1</code>），能让可解的 N 皇后规模从 \(N \approx 25\) 直接飙升到 <strong>\(N \approx 1000\)</strong>！</p>
+
+        <h3>1.1 变量排序：最少剩余值（Minimum Remaining Values, MRV）</h3>
+        <ul>
+          <li><strong>策略规则（<code>P06</code>）</strong>：在所有尚未赋值的变量中，优先挑选<strong>当前值域中剩余合法取值个数最少（Fewest legal left values）</strong>的那个变量进行赋值：
+            \[X_{\text{next}} = \arg\min_{X_i \in \text{Unassigned}} \lvert D(X_i) \rvert\]
+            因此 MRV 又被称为<strong>最受约束变量（Most Constrained Variable）</strong>启发式，或<strong>速败策略（Fail-Fast Ordering）</strong>。</li>
+          <li><strong>平局决胜器 —— 度启发式（Degree Heuristic / Most Constraining Variable）</strong>：如果在搜索刚起步时所有变量的初始值域大小完全一样（比如澳大利亚涂色第一步全都是 3 种颜色，MRV 打成平手），该选谁？优先选<strong>在约束图中与最多其他“未赋值变量”有边相连的变量</strong>（如澳大利亚与 5 个州接壤的枢纽 `SA`），赋完它能一次性触发最大面积的前向剪枝！</li>
+          <li><strong>🎯 高频简答必考：为什么挑变量要选剩余值“最少（Min）”而不是“最多（Max）”？</strong>
+            <p>因为在一道 CSP 中，<strong>每一个变量迟早都必须被赋上一个合法值</strong>（谁也逃不掉）！假设某个变量 \(X_k\) 只剩 1 个（甚至 0 个）合法值，极易引发死局回溯：如果你故意把 \(X_k\) 拖到搜索树最底层的第 \(N\) 层才处理，而先去展开前面那些有 10 种选择的宽松变量，你就会在注定无解的死胡同里白白把 \(X_k\) 的崩溃重复演练上万遍；反之，<strong>立刻先啃最硬的骨头 \(X_k\)（Fail-Fast），一旦它走不通就能在搜索树最浅层当场剪断整棵指数级子树！</strong></p>
+          </li>
+        </ul>
+
+        <h3>1.2 取值排序：最少约束值（Least Constraining Value, LCV）</h3>
+        <ul>
+          <li><strong>策略规则（<code>P07</code>）</strong>：一旦用 MRV 选定了当前要赋值的变量 \(X_i\)，接下来该按什么顺序尝试 \(D(X_i)\) 里的候选值？优先尝试那个<strong>对周围未赋值邻居的值域删减最少（Rules out the fewest values in remaining variables）</strong>的取值 \(v\)！（注：计算每个候选值会划掉邻居多少个选项，需要临时对每个候选值预跑一遍前向检验或弧一致性计数）。</li>
+          <li><strong>🎯 高频简答必考：为什么选变量挑“最严苛（Most Constrained）”，选取值却反过来挑“最宽容（Least Constraining）”？</strong>
+            <p>用一句话就能给阅卷老师讲透：<strong>“所有变量都必须赋一遍，但取值只需要找对一个！”</strong>（We must assign <em>every</em> variable eventually, so fail-fast on variables avoids wasted subtrees; however, we only need to find <em>one</em> valid solution value, so we want the value most likely to succeed without forcing neighbors into dead-ends!）看下方右图 <code>P07</code>：在已涂 `WA=red, NT=green` 后给 `Q` 选色——若选 `Q=red`，`SA` 还剩 `{blue}` 1 条活路；若选 `Q=blue`，直接把 `SA` 剩余的 `{blue}` 堵死变成 0 条活路！LCV 毫不犹豫先选给邻居留活路最多的 `Q=red`，一次命中免于回溯！</p>
+          </li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 回溯加速全景图 · L05 P04</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec05/p04.jpg" alt="Lecture 5 Page 4 Improving Backtracking Overview" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>Ordering 双核心</strong>：哪个变量先赋？用 <strong>MRV</strong>；它的哪个值先试？用 <strong>LCV</strong>。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 变量排序：MRV（Fail-Fast） · L05 P06</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec05/p06.jpg" alt="Lecture 5 Page 6 Minimum Remaining Values MRV" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>看图挑变量</strong>：赋完 `WA=red, NT=green` 后，`SA` 只剩唯一蓝色（剩余值 = 1，全场最少），MRV 立刻点名下一步先赋 `SA`！</div>
+          </div>
+        </div>
+
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 取值排序：LCV（给邻居留最多活路） · L05 P07</span>
+            <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/aigames/lec05/p07.jpg" alt="Lecture 5 Page 7 Least Constraining Value LCV" loading="lazy"/>
+          </div>
+          <div class="slide-note"><strong>看图比取值</strong>：给 `Q` 试 `red` 时邻居剩余值域更宽裕（`SA` 保住 `{blue}`），试 `blue` 则直接把 `SA` 清零——LCV 优先选 `Q = red`。</div>
+        </div>
+
+        <h2>2. 利用问题拓扑结构（Problem Structure）：从几十亿年压缩到 0.4 秒</h2>
+        <h3>2.1 独立子问题拆解（Independent Subproblems / Connected Components, P09）</h3>
+        <p>如果约束图本身不是连通的（例如澳大利亚的塔斯马尼亚岛 `T` 与大陆完全断开），我们可以先用简单的图遍历找出约束图的所有<strong>连通分量（Connected Components）</strong>，把每个连通分量当作完全独立的子 CSP 分别求解再拼起来！</p>
+        <p>千万别小看这一拆的数学威力：假设共有 \(n\) 个布尔变量（\(d=2\)），原本混在一起暴力回溯最坏需要 \(O(d^n)\)；如果它能拆成 \(\frac{n}{c}\) 个互不相连、每个规模仅为 \(c\) 的独立子问题，总时间复杂度瞬间从对 \(n\) 指数级降为<strong>对 \(n\) 线性级</strong>：</p>
+        <div class="formula">
+          \[O(d^n) \quad\xrightarrow{\text{拆分为 } n/c \text{ 个独立连通分量}}\quad O\!\left(\frac{n}{c}\cdot d^c\right)\]
+        </div>
+        <p>课件第 9 页给出的震撼算例：设 \(n = 80, d = 2, c = 20\)，计算机每秒搜索 \(10^7\)（一千万）个节点：</p>
+        <ul>
+          <li>不拆解硬搜：\(2^{80} \approx 1.21 \times 10^{24}\) 个节点 \(\implies\) 耗时 <strong>40 亿年（4 billion years，接近地球年龄）</strong>！</li>
+          <li>拆成 4 个 20 变量子图：\(4 \times 2^{20} \approx 4.19 \times 10^6\) 个节点 \(\implies\) 耗时仅 <strong>0.4 秒</strong>！</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 独立连通分量拆解奇迹 · L05 P09</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec05/p09.jpg" alt="Lecture 5 Page 9 Independent Subproblems" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>指数变相加</strong>：把指数上的加法 \(d^{c+c+c+c}\) 拆成系数上的加法 \(4 \cdot d^c\)，40 亿年秒变 0.4 秒。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 树结构 CSP 多项式时间定理 · L05 P10</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec05/p10.jpg" alt="Lecture 5 Page 10 Tree-Structured CSPs Theorem" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>核心定理</strong>：只要二元约束图中<strong>没有任何环（No loops）</strong>，该 CSP 就不再是 NP-hard，保证可在 <strong>\(O(n d^2)\)</strong> 时间内精确求解！</div>
+          </div>
+        </div>
+
+        <h3>2.2 树结构 CSP 线性时间算法（Tree-Structured CSP Algorithm, \(O(n d^2)\) —— 必考算法与复杂度！）</h3>
+        <p>当二元约束图是一棵<strong>无环树（Tree）</strong>时，我们完全不需要跑 \(O(n^2 d^3)\) 的通用 AC-3，更不需要指数回溯！只需执行课件第 11–12 页与 <code>Note 5 P1–P2</code> 的<strong>“拓扑排序 → 反向弧一致修剪 → 正向免回溯赋值”三步算法</strong>：</p>
+        <ol>
+          <li><strong>第 1 步 —— 选根与拓扑线性化（Choose Root &amp; Topological Sort）</strong>：任选树中一个变量当作根节点 \(X_1\)，把树中所有无向边改成<strong>背离根节点指向叶子的有向边</strong>，并将全部变量排成一列 \(X_1, X_2, \dots, X_n\)，使得<strong>每个节点的唯一父节点 \(\text{Parent}(X_i)\) 在序列中都排在 \(X_i\) 左边</strong>（所有箭头一律向右指！）。</li>
+          <li><strong>第 2 步 —— 从右向左反向修剪（Backward Pass: Directional Arc Consistency）</strong>：按下标<strong>从后往前 \(i = n, n-1, \dots, 2\)</strong> 依次遍历每个节点 \(X_i\)，对单条有向弧 \(\text{Parent}(X_i) \to X_i\) 执行一次弧一致性修剪 `RemoveInconsistent(Parent(Xi), Xi)`（即删掉父节点值域中在子节点 \(D(X_i)\) 里找不到搭档的值；若某个父节点值域被删空，当场宣布整个 CSP 无解！）。</li>
+          <li><strong>第 3 步 —— 从左向右正向一遍赋值（Forward Pass: Backtrack-Free Assignment）</strong>：先给根节点 \(X_1\) 从其剩余非空值域中任选一个值；随后按 <strong>\(i = 2, 3, \dots, n\) 从前往后</strong>依次给 \(X_i\) 挑选一个与它父节点 \(\text{Parent}(X_i)\) 已选定值兼容的取值——<strong>全程保证 0 次回溯，一步到底拿满完整解！</strong></li>
+        </ol>
+
+        <div class="callout-exam">
+          <div class="callout-title">📝 两个期末必考追问（L05 P11–P12 原页设问）：为什么复杂度是 \(O(n d^2)\)？为什么有环图不能这么干？</div>
+          <ol>
+            <li><strong>为什么时间复杂度是 \(O(n d^2)\) 而不是 AC-3 的 \(O(n^2 d^3)\)？</strong>
+              <ul>
+                <li>一棵有 \(n\) 个顶点的树<strong>严格只有 \(n - 1\) 条边</strong>；</li>
+                <li>在第 2 步从叶子往根倒着修剪 \(\text{Parent}(X_i) \to X_i\) 时，因为 \(X_i\) 的所有子孙节点此前早已被处理完毕，此后 <strong>\(X_i\) 自己的值域 \(D(X_i)\) 绝不会再缩小</strong>！因此<strong>每一条父→子有向弧只需要检查严格 1 次（绝不需要像 AC-3 那样反复重新入队 \(d\) 次！）</strong>；</li>
+                <li>检查 1 条弧最多比对 \(d \times d = d^2\) 对取值，共检查 \(n - 1\) 条弧，加上第 3 步正向扫描 \(O(nd)\)，总耗时精确为 <strong>\((n - 1)\cdot O(d^2) = O(n d^2)\)</strong>！</li>
+              </ul>
+            </li>
+            <li><strong>为什么约束图一旦有环（Cycles）这套算法就会失效？</strong>
+              <ul>
+                <li>在树中，按拓扑序向右赋值时，每个新变量 \(X_i\) <strong>左边最多只有 1 个已赋值的父邻居</strong>，单条弧一致就能 100% 保它有解；一旦图中有环（如三角形 `A—B—C—A`），排在最后的 `C` 左边会同时连接<strong>两个已赋值的祖先 `A` 和 `B`</strong>！即便 `A→C` 和 `B→C` 单独都弧一致，当 `A` 选红、`B` 选绿时，2 色值域的 `C` 依然会同时跟它俩撞车而死锁！</li>
+              </ul>
+            </li>
+          </ol>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 树结构 CSP 三步算法图解 · L05 P11</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec05/p11.jpg" alt="Lecture 5 Page 11 Tree-Structured CSP Algorithm" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>三步口诀</strong>：① 选根拉直拓扑序（父在子左）；② <code>i = n : 2</code> 反向修剪父值域；③ <code>i = 1 : n</code> 正向贪心直通赋值。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 树结构算法免回溯正确性证明 · L05 P12</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec05/p12.jpg" alt="Lecture 5 Page 12 Tree-Structured CSP Proof" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>归纳证明精髓</strong>：自底向上处理保证了子节点 \(Y\) 在修剪完 `X→Y` 后绝不会再丢值，故所有根向叶的弧永久保持一致！</div>
+          </div>
+        </div>
+
+        <h3>2.3 把有环图“削”成树：割集条件化（Cutset Conditioning）与树分解（P14–P17）</h3>
+        <p>现实游戏里的约束图大多带几个环（Nearly Tree-Structured），怎么借用上面神速的 \(O(nd^2)\) 树算法？课件第 14–16 页给出了超实用的<strong>割集条件化（Cutset Conditioning）</strong>：</p>
+        <ul>
+          <li><strong>环割集（Cycle Cutset）定义</strong>：从约束图中挑出一个尽可能小的变量子集 \(S\)（设其变量个数为 \(c = \lvert S \rvert\)），使得<strong>把 \(S\) 中的节点及其连边从图中删掉后，剩下的 \((n - c)\) 个变量恰好变成一棵无环树（或森林）</strong>！
+            <ul>
+              <li><em>典型例子（<code>P15</code> 澳大利亚地图）</em>：陆地 6 州原本全是三角形环，但只要揪出中心的南澳 <strong>`SA`（仅 1 个变量，割集大小 \(c = 1\)！）</strong> 把它删掉，剩下的 `WA — NT — Q — NSW — V` 瞬间变成一条没有任何环的 5 节点单链（树）！</li>
+            </ul>
+          </li>
+          <li><strong>割集条件化三步求解流程</strong>：
+            <ol>
+              <li>找出一个大小为 \(c\) 的环割集 \(S\)；</li>
+              <li><strong>枚举割集 \(S\) 的所有合法完整赋值</strong>（最多有 \(d^c\) 种组合；例如 `SA` 只需枚举 `red`, `green`, `blue` 共 \(3^1 = 3\) 种情况）；</li>
+              <li>对于每一种割集赋值，先用<strong>前向检验</strong>把剩余邻居节点中冲突的值删掉，得到一个只含 \((n - c)\) 个变量的<strong>残差树状 CSP（Residual Tree CSP）</strong>，直接调用 2.2 节的树结构算法在 \(O((n - c) d^2)\) 时间内解出它！</li>
+            </ol>
+          </li>
+          <li><strong>总时间复杂度公式（必背！）</strong>：最多尝试 \(d^c\) 种割集赋值，每种花 \(O((n-c)d^2)\) 解树，故总时间复杂度为：
+            <div class="formula">
+              \[T_{\text{cutset}} = O\!\left(d^c \cdot (n - c)\, d^2\right)\]
+            </div>
+            当图的环很少（\(c \ll n\)，例如 \(n=100, c=2, d=3\)）时，\(3^2 \times 98 \times 9 \approx 7938\) 次基础操作瞬间秒杀原本 \(3^{100}\) 的天文数字！（注：寻找全图“最小环割集”本身也是 NP-hard 问题，实践中常按高度数节点贪心选取；另一类可选进阶技术是课件 `P17` 的<strong>树分解 Tree Decomposition</strong>，将重叠的小团打包成“超级变量 Mega-variables”连成树，在树宽为 \(w\) 时复杂度为 \(O(n d^{w+1})\)）。
+          </li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 割集条件化原理与复杂度 · L05 P14</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec05/p14.jpg" alt="Lecture 5 Page 14 Nearly Tree-Structured CSPs Cutset Conditioning" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>记住指数只落在 \(c\) 上</strong>：\(O(d^c (n-c) d^2)\)——把指数爆炸严密关进割集大小 \(c\) 的小笼子里！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 澳大利亚 `SA` 单点割集消环图解 · L05 P15</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec05/p15.jpg" alt="Lecture 5 Page 15 Cutset Conditioning Australia SA" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>直观视觉化</strong>：固定 `SA` 的颜色并划掉邻居同色后，外围 5 个州变成一条无环折线树，一遍双向扫描即得解。</div>
+          </div>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 最小环割集随堂测验 · L05 P16</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec05/p16.jpg" alt="Lecture 5 Page 16 Cutset Quiz" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>手找最小割集</strong>：观察图中所有三角形/四边形环的交汇公共顶点，优先拔除度数最高、穿过最多环的中心枢纽点，直到剩余边不构成任何闭合回路（见下方自测 1 详解）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 进阶选读：树分解（Mega-Variables） · L05 P17</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec05/p17.jpg" alt="Lecture 5 Page 17 Tree Decomposition" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>Tree Decomposition（标 * 选学）</strong>：把 `{WA,SA,NT}` 打包成超级变量 \(M_1\)、`{NT,SA,Q}` 打包成 \(M_2\)……相邻超级变量之间的约束是“重叠公共变量取值必须一致”，从而用树算法求解。</div>
+          </div>
+        </div>
+
+        <h2>3. 本讲交互式自测（Interactive Quiz）</h2>
+        <div class="quiz-wrap">
+          <details class="quiz-item">
+            <summary>自测 1：对于我们在 L04 做过的 `HW2 Question 3` 四王国菱形约束图（顶点 `A, B, C, D`，边 `A—B, A—C, B—D, C—D`），它的最小环割集（Smallest Cycle Cutset）大小 \(c\) 是多少？可以选哪个节点当割集？</summary>
+            <div class="quiz-ans">
+              <p><strong>最小环割集大小 \(c = 1\)！</strong> 菱形 `A—B—D—C—A` 只包含唯一一个四元环，<strong>任选 <code>A, B, C, D</code> 中的任意 1 个顶点</strong>（比如选 `{A}`）将其移除后，剩下的三个顶点 `B — D — C` 就变成了一条不含任何环的 3 节点链状树！这也是为什么 `HW2 Q3(c)` 一旦在 Step 1 指定了 `A = Red`（恰相当于实例化了割集 `{A}`！），剩下的 `B, C, D` 就是一棵纯树结构 CSP。</p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>自测 2：在一个包含 \(n = 15\) 个变量、每个变量值域大小 \(d = 4\) 的 CSP 中，若已知移除 2 个核心变量后剩余约束图变成无环森林，使用割集条件化求解的最坏运行时间量级是多少？（代入具体数值与渐近公式）</summary>
+            <div class="quiz-ans">
+              <p>已知 \(n = 15,\; d = 4,\; c = 2\)。代入割集条件化复杂度公式 \(O\!\left(d^c (n - c) d^2\right)\)：</p>
+              <ul>
+                <li>枚举割集赋值种数：至多 \(d^c = 4^2 = 16\) 种；</li>
+                <li>每次残差森林含 \(n - c = 13\) 个变量，树结构算法检查 \(n - c - k \le 12\) 条边，每条边比对 \(d^2 = 16\) 次，单次开销约 \((n-c)d^2 = 13 \times 16 = 208\)；</li>
+                <li>总计算量级约为 \(16 \times 208 = \mathbf{3{,}328}\) 次基本检查（相比暴力回溯 \(4^{15} \approx 1.07 \times 10^9\) 十亿次快了三十多万倍！）。</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <div class="source-list">
+          <div class="source-list-title">SLIDE MAP / 本讲已收录原页（11 页）与配套资料</div>
+          <div class="source-item">• <code>EBU6232-2627-lec05.pdf</code>：P04, P06, P07, P09, P10, P11, P12, P14, P15, P16, P17（共 11 页核心原图）</div>
+          <div class="source-item">• 配套官方讲义：<code>EBU6232-2526-note05.pdf</code>（P1–P3 全文融合）</div>
+        </div>
+      </article>
+      <div class="chapter-actions">
+        <button class="mark-read">✓ 标记本讲已读</button>
+        <div>
+          <button class="prev-btn">← 上一讲</button>
+          <button class="next-btn">下一讲 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- LECTURE 06                                                -->
+    <!-- ========================================================= -->
+    <section class="chapter-panel" data-id="lec06" id="chapter-lec06" aria-label="Lecture 6｜对抗博弈树 I：Minimax、Alpha-Beta 剪枝与评估函数">
+      <div class="chapter-topline">
+        <span class="chapter-index">LECTURE 06 · MODULE 3 (EXAM Q2 · 25 MARKS CORE)</span>
+        <span class="paper-section">EBU6232-2627-lec06.pdf (48p) + note06.pdf (7p) + HW3 Q4a,b (12m) · 18 页原图辅助</span>
+      </div>
+      <article class="paper">
+        <h1>Lecture 6｜对抗博弈树（Game Trees I）：零和 Minimax、\(\alpha\)-\(\beta\) 剪枝手算与局面评估函数</h1>
+        <blockquote>
+          <p><strong>全讲核心主线（直击期末第 2 道 25 分大题 Q2！）</strong>：当游戏世界中不再只有你一个人，而是出现了拼命阻止你获胜的理性对手（如吃豆人里的追捕幽灵、国际象棋对手、回合制战棋敌军）时，单人搜索算出的一条固定动作序列（Plan）瞬间失效——因为每走一步对手都会针对性地变招！我们必须转向计算随状态而变的<strong>应对策略（Policy \(\pi: \mathcal{S} \to \mathcal{A}\)）</strong>。本讲聚焦<strong>确定性双人零和完美信息博弈</strong>：先建立假定对手绝对理性的<strong>极小化极大算法（Minimax）</strong>；再用<strong>\(\alpha\)-\(\beta\) 剪枝</strong>在不改变根节点一丝一毫精确值的前提下砍掉无用子树，把可搜索深度翻倍（\(O(b^m) \to O(b^{m/2})\)）；最后针对超深真实游戏引入<strong>深度受限搜索、剖析吃豆人 \(d=2\) 鬼畜饿死（Thrashing）成因并构建线性特征评估函数</strong>，末尾附上 <strong>Dr Pengfei Fan `HW3 Question 4(a)(b)` 手写批注级满分推演</strong>！</p>
+        </blockquote>
+
+        <h2>1. 从单人寻路到多智能体博弈：博弈分类与形式化建模</h2>
+        <h3>1.1 棋牌博弈 AI 里程碑与博弈的六大分类轴（P04, P08）</h3>
+        <ul>
+          <li><strong>三大标志性棋类 AI 进展（<code>P04</code>）</strong>：
+            <ul>
+              <li><strong>西洋跳棋（Checkers）</strong>：1959 年 Samuel 开创自我对弈学习；1994/1995 年 Chinook 夺得人类世界冠军；<strong>2007 年 Jonathan Schaeffer 团队正式彻底解决（Solved）了西洋跳棋</strong>（证明双方绝对最优博弈下必为和棋）！</li>
+              <li><strong>国际象棋（Chess）</strong>：1997 年 IBM Deep Blue 击败卡斯帕罗夫（每秒评估 2 亿局面）；2024 年开源引擎 Stockfish 等级分高达 <code>3631</code>（远超人类巅峰卡尔森 <code>2847</code>）。</li>
+              <li><strong>围棋（Go）</strong>：分支因子高达 \(b > 300\)，传统 \(\alpha\)-\(\beta\) 搜索束手无策；2005–2014 年蒙特卡洛树搜索（MCTS）达到业余强手；2016–2017 年 DeepMind AlphaGo 结合深度神经网络与 MCTS 击败李世石与柯洁（有趣的是 2022 年人类棋手利用对抗样本漏洞发现了击败顶级围棋神经网络的特殊“套圈”盲区）。</li>
+            </ul>
+          </li>
+          <li><strong>刻画博弈环境的六大分类维度（<code>P08</code>）</strong>：① 确定性 vs 随机性（有无掷骰子/抽牌）；② 完美信息（完全可观测，如象棋/围棋）vs 不完美信息（有隐藏底牌/战争迷雾，如德州扑克/星际争霸）；③ 双人 vs 三人及多人；④ 个人混战 vs 团队合作；⑤ 轮流落子（Turn-taking）vs 同时出招（Simultaneous，如石头剪刀布）；⑥ <strong>零和（Zero-sum）vs 一般和（General-sum）</strong>。</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 博弈 AI 历史与前沿 · L06 P04</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec06/p04.jpg" alt="Lecture 6 Page 4 Game Playing State of the Art" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>为什么围棋比国际象棋难得多？</strong> 国际象棋平均分支因子 \(b \approx 35\)，而围棋 \(b > 300\)，深度有限的穷举树在几层内就会彻底爆炸。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 博弈的六大分类轴 · L06 P08</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec06/p08.jpg" alt="Lecture 6 Page 8 Types of Games" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>本讲主攻象限</strong>：Deterministic（确定性）+ Perfect Information（完美信息）+ Two-Player Turn-Taking（双人轮流）+ Zero-Sum（零和）。</div>
+          </div>
+        </div>
+
+        <h3>1.2 确定性博弈的六元组形式化与“零和（Zero-Sum）”简化（P09–P10 &amp; Note 6 P2）</h3>
+        <p>一个确定性轮流博弈可以严格定义为：</p>
+        <ol>
+          <li><strong>状态集 \(\mathcal{S}\)</strong>（初始局面为 \(s_0\)）；</li>
+          <li><strong>玩家集 \(P = \{1, \dots, N\}\)</strong> 及当前轮到谁行动的函数 \(\text{Player}(s)\)；</li>
+          <li><strong>动作集 \(\mathcal{A}(s)\)</strong>：当前行动玩家在局面 \(s\) 下的合法走法；</li>
+          <li><strong>转移函数 \(\text{Result}(s, a) \in \mathcal{S}\)</strong>：执行走法 \(a\) 后的确定性新局面；</li>
+          <li><strong>终局测试 \(\text{Terminal-Test}(s) \in \{\text{true}, \text{false}\}\)</strong>：游戏是否结束；</li>
+          <li><strong>终局效用函数 \(\text{Utility}(s, p) \in \mathbb{R}\)</strong>：在终局 \(s\) 时玩家 \(p\) 获得的最终收益/得分。</li>
+        </ol>
+        <ul>
+          <li><strong>解的形态巨变</strong>：单人搜索输出一条写死的动作链 \((a_1, a_2, \dots, a_k)\)；而对抗博弈的解是一个<strong>策略函数（Strategy / Policy）\(\pi: \mathcal{S} \to \mathcal{A}\)</strong>，告诉智能体在<strong>任何可能遇到的局面 \(s\) 下</strong>该走哪一步最优动作。</li>
+          <li><strong>零和博弈（Zero-Sum Games，<code>P10</code>）</strong>：双方收益严格相反（你的所得即对手之所失，\(U_{\text{MAX}}(s) + U_{\text{MIN}}(s) = 0\) 或常数）。因此我们<strong>不需要存两个人的分数，只需在每个终局叶子上标一个统一的标量效用值 \(U(s)\)</strong>——我方（<strong>MAX 玩家</strong>，正三角形 \(\triangle\)）拼命想让结果<strong>最大化</strong>，对手（<strong>MIN 玩家</strong>，倒三角形 \(\nabla\)）拼命想让同一个数值<strong>最小化</strong>！（相反，一般和博弈 General-Sum 中双方效用独立，既可能对抗也可能结盟背刺，将在第 7 讲讨论）。</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 确定性博弈形式化定义 · L06 P09</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec06/p09.jpg" alt="Lecture 6 Page 9 Deterministic Games Formalization" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>注意最后一行</strong>：<em>Solution for a player is a policy: \(S \to A\)</em>（状态到动作的映射策略，而非单一路径）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 零和 vs 一般和 vs 团队博弈 · L06 P10</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec06/p10.jpg" alt="Lecture 6 Page 10 Zero-Sum vs General-Sum Games" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>符号约定</strong>：本课所有课件与试卷统一用<strong>朝上正三角 \(\triangle\) 表示 MAX 节点</strong>，<strong>朝下倒三角 \(\nabla\) 表示 MIN 节点</strong>！</div>
+          </div>
+        </div>
+
+        <h2>2. 极小化极大算法（Minimax Search）：面对绝对理性对手的最优防线</h2>
+        <h3>2.1 状态价值（Value of a State）与 Minimax 递归方程（P13–P19 &amp; Note 6 P3–P5）</h3>
+        <p>在只有吃豆人自己的单人树里（<code>P13</code>），每个非终局状态的价值就是所有子节点价值的最大值 \(V(s) = \max_{s'} V(s')\)。但一旦加入一只同样绝顶聪明的幽灵（<code>P15</code>）：</p>
+        <ul>
+          <li>看下方右图 <code>P15</code> 的经典反直觉吃豆人局面：表面上往右冲去吃豆子有高达 <code>+8</code> 的诱人终点！但如果吃豆人（MAX）真往右走，轮到幽灵（MIN）行动时，幽灵绝不会配合你走 `+8`，而是会冷酷地扑过来把你吃掉（选 \(\min(-10, +8) = \mathbf{-10}\)）！反倒是吃豆人往左避战退让一步，幽灵在左边最狠也只能把你压到 \(\min(-8, -5) = \mathbf{-8}\)。因为 \(\max(-8, -10) = \mathbf{-8}\)，理性吃豆人会明智地选择<strong>向左撤退止损</strong>！</li>
+          <li><strong>Minimax 状态价值 \(V(s)\) 的严格数学递推定义</strong>（面对最优理性对手时从状态 \(s\) 出发所能确保的最佳收益）：</li>
+        </ul>
+        <div class="formula">
+          \[V(s) = \begin{cases} \text{Utility}(s) & \text{if } \text{Terminal-Test}(s) = \text{true} \\[6pt] \displaystyle\max_{a \in \mathcal{A}(s)} V\big(\text{Result}(s, a)\big) & \text{if } \text{Player}(s) = \text{MAX} \\[10pt] \displaystyle\min_{a \in \mathcal{A}(s)} V\big(\text{Result}(s, a)\big) & \text{if } \text{Player}(s) = \text{MIN} \end{cases}\]
+        </div>
+        <p>而在根节点 \(s_0\)（设轮到 MAX 决策），智能体最终输出的<strong>最优动作</strong>为：</p>
+        <div class="formula">
+          \[a^* = \arg\max_{a \in \mathcal{A}(s_0)} V\big(\text{Result}(s_0, a)\big)\]
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 单人树的状态价值定义 · L06 P13</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec06/p13.jpg" alt="Lecture 6 Page 13 Single-Agent Value of a State" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>Value of a State 贯穿全课</strong>：从这里的确定性 \(V(s)\)，到第 8 讲随机 MDP 的期望价值 \(V^*(s)\)，本质都是“从该状态出发能拿到的最优效用”。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 双人对抗博弈树的 Minimax 回传 · L06 P15</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec06/p15.jpg" alt="Lecture 6 Page 15 Adversarial Game Trees Minimax Values" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>算力涌现智慧（Behavior from Computation）</strong>：无需手写“见鬼快逃”的规则，仅仅靠交替求 \(\max\) 与 \(\min\)，吃豆人就自动涌现出了放弃 `+8` 诱饵、主动向左避险 `-8` 的高级战术！</div>
+          </div>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 Minimax 基础两层算例 · L06 P17</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec06/p17.jpg" alt="Lecture 6 Page 17 Adversarial Search Minimax" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>自底向上秒算</strong>：左 MIN = \(\min(8,2)=2\)，右 MIN = \(\min(5,6)=5\) \(\implies\) 顶层 MAX = \(\max(2,5)=\mathbf{5}\)（选右分支）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 Minimax 统一分发伪代码 · L06 P19</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec06/p19.jpg" alt="Lecture 6 Page 19 Minimax Implementation Dispatch" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>后序 DFS 遍历（Post-order DFS）</strong>：<code>value(state)</code> 统一判断终局、MAX 还是 MIN，代码优雅且支持同一玩家连走两步的任意回合规则！</div>
+          </div>
+        </div>
+
+        <h3>2.2 Minimax 的四大性质与悲观主义局限（P21, P24）</h3>
+        <ul>
+          <li><strong>完备性</strong>：在有限博弈树上是完备的。</li>
+          <li><strong>最优性（⚠️ 注意定语陷阱，<code>P21</code>）</strong>：<strong>仅当对手也是绝对理性最优玩家（Optimal against a perfect player）时才最优！</strong> 看下方左图 <code>P21</code>：左分支保底拿 \(\min(10, 10) = 10\)；右分支最坏拿 \(\min(9, 100) = 9\)。Minimax 会极端保守地死选左边的 `10`！但如果对面其实是个菜鸟或掷硬币瞎走的随机幽灵（50% 走 9，50% 走 100，期望高达 `54.5`！），Minimax 的最坏情况妄想症就会错失拿 `100` 大奖的良机（这正是下一讲 Expectimax 要解决的问题！）。</li>
+          <li><strong>时间与空间复杂度（<code>P24</code>）</strong>：执行顺序与穷举 DFS 完全一致——<strong>时间复杂度 \(O(b^m)\)</strong>，<strong>空间复杂度 \(O(bm)\)</strong>。对于国际象棋 \(b \approx 35, m \approx 100\)，\(35^{100} \approx 10^{154}\) 比全宇宙原子总数（\(\sim 10^{80}\)）的平方还要多，绝对不可能搜到底！</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 Minimax 面对非完美对手的保守性 · L06 P21</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec06/p21.jpg" alt="Lecture 6 Page 21 Minimax Properties 10 10 vs 9 100" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>经典思考题</strong>：面对完美对手选左（\(10 > 9\)）；面对随机对手选右（期望 \(54.5 > 10\)）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 Minimax 时空复杂度瓶颈 · L06 P24</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec06/p24.jpg" alt="Lecture 6 Page 24 Minimax Efficiency" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>破局双路线</strong>：① 精确剪枝（\(\alpha\)-\(\beta\) Pruning，一分不差砍掉废枝）；② 深度截断 + 评估函数（近似求解）。</div>
+          </div>
+        </div>
+
+        <h2>3. Alpha-Beta (\(\alpha\)-\(\beta\)) 剪枝：期末 Q2 必考手算满分的核武器</h2>
+        <h3>3.1 先用直觉秒懂为什么要剪枝？（P28 经典三分支图）</h3>
+        <p>看下方左图 <code>P28</code>（树根 MAX，下面挂三个 MIN 节点）：</p>
+        <ol>
+          <li>从左往右先搜完第一个 MIN 节点的三个叶子 `3, 12, 8`：该 MIN 节点取最小值 \(\min(3,12,8) = \mathbf{3}\)。此时树根 MAX 心里已经有底了：<strong>“哪怕后面两个分支再烂，我至少已经兜底能拿 `3` 分了（\(\alpha = 3\)）！”</strong></li>
+          <li>接着进入中间第二个 MIN 节点，刚看完它的第一个叶子 <strong>`2`</strong>：注意！因为中间这个节点归 MIN 控制，它只会挑最小的往上报，既然已经出现了一个 `2`，<strong>不管后面两个没看的叶子是 `10000` 还是 `-500`，中间这个 MIN 节点最终报上来的值绝对 \(\le 2\)！</strong></li>
+          <li>站在树根 MAX 的角度想：左边已经有稳拿的 `3` 分，中间最多只能给 \(\le 2\) 分，MAX 脑子进水了才会选中间！因此<strong>中间 MIN 节点后面那两个叶子（原图里的 `4` 和 `6`）连看都不用看，直接一刀剪掉（Pruned）！</strong></li>
+          <li>再看最右边第三个 MIN 节点，依次翻开 `14`（目前 \(\le 14\)，比 3 大，有戏，不能剪！）→ `5`（目前 \(\le 5\)，仍比 3 大，还有戏，不能剪！）→ `2`（最终为 `2`）。可见：<strong>子节点排列顺序极大影响剪枝效率——如果最右支把 `2` 排在第一个，同样能一刀剪掉后面的 `14` 和 `5`！</strong></li>
+        </ol>
+
+        <h3>3.2 \(\alpha\) 与 \(\beta\) 的精确定义与官方标准伪代码（P29–P30，一字不差背熟！）</h3>
+        <p>在从根节点向下递归遍历的当前活跃路径上，我们随身携带两个上下界参数 \((\alpha, \beta)\)（根节点初始传入 \(\alpha = -\infty,\; \beta = +\infty\)）：</p>
+        <ul>
+          <li><strong>\(\alpha\)（MAX 的历史最优保底线）</strong>：从根到当前节点的路径上，<strong>所有祖先 MAX 节点目前已找到的最佳（最大）保底选择值</strong>。<em>（只有 MAX 节点才有资格调大 \(\alpha \leftarrow \max(\alpha, v)\)！）</em></li>
+          <li><strong>\(\beta\)（MIN 的历史最优压制线）</strong>：从根到当前节点的路径上，<strong>所有祖先 MIN 节点目前已找到的最佳（最小）压制选择值</strong>。<em>（只有 MIN 节点才有资格调小 \(\beta \leftarrow \min(\beta, v)\)！）</em></li>
+        </ul>
+
+        <pre><code>def max-value(state, α, β):                      # 轮到 MAX 行动（正三角 △）
+    v = -∞
+    for each successor of state:                 # 从左到右依次遍历子节点
+        v = max(v, value(successor, α, β))
+        if v ≥ β: return v                       # ✂️ Beta 剪枝：MAX 拿到的 v 已经超出祖先 MIN 能容忍的上限 β，MIN 绝不会放行到此节点！
+        α = max(α, v)                            # 更新 MAX 的保底线 α
+    return v
+
+def min-value(state, α, β):                      # 轮到 MIN 行动（倒三角 ▽）
+    v = +∞
+    for each successor of state:                 # 从左到右依次遍历子节点
+        v = min(v, value(successor, α, β))
+        if v ≤ α: return v                       # ✂️ Alpha 剪枝：MIN 压出的 v 已经低于或等于祖先 MAX 的保底线 α，MAX 绝不会选此分支！
+        β = min(β, v)                            # 更新 MIN 的压制线 β
+    return v</code></pre>
+
+        <div class="callout-exam">
+          <div class="callout-title">🔥 手算 \(\alpha\)-\(\beta\) 剪枝防错四条军规（考前必读！）</div>
+          <ol>
+            <li><strong>`α, β` 是“向下传参（按值传递），向上只回传标量返回值 `v`”！</strong> 子节点内部对局部 \(\alpha\) 或 \(\beta\) 的修改<strong>绝不会直接覆盖父节点的 \(\alpha, \beta\)</strong>——父节点只能用子节点 return 回来的数值 `v` 去更新自己的 `v` 和自己的 \(\alpha\)（若父是 MAX）或 \(\beta\)（若父是 MIN）！</li>
+            <li><strong>相等时剪不剪？（`≥` / `≤` vs `>` / `<`）</strong> 看清课件 `P30` 官方伪代码写的是<strong>带等号的 `v ≥ β` 和 `v ≤ α`</strong>！也就是说当平局相等时（例如 MAX 祖先已经保底拿 `5`，当前 MIN 节点压到了 `5`），因为走这边最好也超不过左边已有的 `5`，<strong>遇到相等同样直接剪枝！</strong></li>
+            <li><strong>被剪枝的中间节点数值可能不等于其真实 Minimax 值（`P31` 必考概念题）！</strong> 如 `P31` 右下角图：左支得 `10`（根 \(\alpha=10\)），右支 MIN 看到第一个叶子 `0` 触发 \(0 \le 10\) 立刻返回 `0`，假设它被剪掉的第二个叶子其实是 `-100`，该 MIN 节点的真实 Minimax 值本应是 `-100`，但算法给它记的返回值是 `0`（仅代表真实值 \(\le 0\) 的上界）！尽管如此，<strong>根节点的最终 Minimax 值保证 100% 精确不变</strong>！（如果在根节点想选最优动作，只需在根节点循环第一层子节点时记录使根节点 `v` 严格刷新变大的那个子节点动作即可）。</li>
+            <li><strong>完美移动排序（Perfect Move Ordering）复杂度减半指数</strong>：最差顺序完全剪不动，仍是 \(O(b^m)\)；若每次都能借助浅层历史启发把最强走法排在最左边，时间复杂度从 \(O(b^m)\) 直接腰斩指数降至 <strong>\(O(b^{m/2})\)</strong>——等效分支因子变成 \(\sqrt{b}\)（国际象棋从 35 降到 \(\approx 6\)），在相同思考时间内<strong>可搜索的层数整整翻了一倍（Doubles solvable depth）</strong>！</li>
+          </ol>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 剪枝直觉与走法顺序影响 · L06 P28</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec06/p28.jpg" alt="Lecture 6 Page 28 Minimax Pruning Example" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>对比中支与右支</strong>：中支 `2` 排在最前，一刀剪掉两片叶子；右支 `14, 5, 2` 从大到小排，导致一片叶子都剪不掉！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 Alpha-Beta 剪枝一般原理图 · L06 P29</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec06/p29.jpg" alt="Lecture 6 Page 29 Alpha-Beta Pruning General Case" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>跨层剪枝同样成立</strong>：\(\alpha\) 可以来自爷爷辈甚至太爷爷辈的任意 MAX 祖先，不局限于直接父节点！</div>
+          </div>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 官方标准 α-β 伪代码 · L06 P30</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec06/p30.jpg" alt="Lecture 6 Page 30 Alpha-Beta Implementation" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>考场默写级代码</strong>：MIN 里查 `if v ≤ α return v` 并更新 `β = min(β, v)`；MAX 里查 `if v ≥ β return v` 并更新 `α = max(α, v)`。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 α-β 性质与 \(O(b^{m/2})\) 深度翻倍 · L06 P31</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec06/p31.jpg" alt="Lecture 6 Page 31 Alpha-Beta Pruning Properties" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>元推理（Metareasoning）典范</strong>：通过“计算哪些分支不值得计算”，在不改变根节点精确解的前提下把可解深度翻倍。</div>
+          </div>
+        </div>
+
+        <h2>4. 深度受限搜索、吃豆人“鬼畜饿死”与线性特征评估函数</h2>
+        <h3>4.1 深度受限搜索（Depth-Limited Search）与 Anytime 迭代加深（P35）</h3>
+        <p>即便有了 \(O(b^{m/2})\) 的理想 \(\alpha\)-\(\beta\) 剪枝，假设每步给 100 秒、每秒搜 1 万个节点（共 \(10^6\) 节点预算），国际象棋也只能搜到大约第 8 层（\(6^8 \approx 1.6 \times 10^6\)），离第 100 层终局还差得远！实战工程标准解法是<strong>深度受限搜索（Depth-Limited Search，<code>P35</code>）</strong>：</p>
+        <ul>
+          <li>只向下搜索固定的有限层数 \(d\)（在博弈中每半步即单方落一子称为 <strong>1 ply</strong>）；到达深度 \(d\) 的非终局节点时强行截断，调用一个启发式<strong>局面评估函数 \(\text{Eval}(s)\)</strong> 冒充终局效用值往回传！</li>
+          <li><strong>丧失理论最优保证，但完美契合实时帧预算</strong>：通常配合第 2 讲的<strong>迭代加深（Iterative Deepening）</strong>做成<strong>随时算法（Anytime Algorithm）</strong>——先花几毫秒搜完 \(d=1, d=2, d=3\dots\)，一旦比赛倒计时响铃，立刻交出当前已完成最深那一层的最佳走法；更妙的是，<strong>上一层 \(d-1\) 算出的各分支得分正好拿来给下一层 \(d\) 做近似最优走法排序，极大加速 \(\alpha\)-\(\beta\) 剪枝！</strong></li>
+        </ul>
+
+        <h3>4.2 经典简答考点：为什么深度 \(d=2\) 的吃豆人会在豆子旁边“鬼畜饿死”（Thrashing, P37）？</h3>
+        <p>看课件第 37 页令人啼笑皆非的翻车现场：迷宫走廊里一颗豆子就在吃豆人正西方 1 步（或 2 步）处，吃豆人使用 \(d=2\) 的深度受限重规划（Replanning），评估函数直接取“当前游戏分数 \(\text{Score}(s)\)”：</p>
+        <ul>
+          <li><strong>翻车病理剖析</strong>：吃一颗豆加 10 分。在 \(t = 0\) 时刻吃豆人往前看 2 步：
+            <ul>
+              <li>方案 A（<strong>现在立刻吃</strong>：先向西吃豆 +10，第 2 步向东闲逛）：因为方圆 2 步视野（Horizon \(d=2\)）内没有第二颗豆子可吃了，2 步结束后的分数是 `8` 分；</li>
+              <li>方案 B（<strong>拖到第 2 步再吃</strong>：第 1 步先向东瞎逛一步，第 2 步再掉头向西把这颗豆吃掉）：2 步结束后的分数<strong>竟然也是 `8` 分</strong>！</li>
+            </ul>
+          </li>
+          <li><strong>致命重规划死循环</strong>：在吃豆人眼里，“现在吃”和“先往东退一步下回合再吃”得分一模一样（平局）！一旦它在 \(t=0\) 平局选了<strong>向东退一步</strong>，到了 \(t=1\) 时刻它重新往前看新的 2 步视野——此时“向西走两步吃到豆”又和“原地徘徊”或拖延路线打成平手，导致吃豆人在走廊里<strong>永远左右来回鬼畜抽搐（Thrashing），活活饿死在豆子面前！</strong></li>
+          <li><strong>一招根治方案（Fixed Evaluation Function）</strong>：评估函数绝不能只看粗粒度的离散当前得分，必须加入<strong>连续的距离引导特征</strong>（例如加上<strong>到最近一颗豆子曼哈顿距离的倒数</strong> \(+\frac{1}{\text{dist\_to\_closest\_dot}(s) + 1}\)，或减去距离惩罚 \(- 0.1 \times \text{dist}(s)\)），让“离豆子更近”的状态立刻获得严格更高的评分，彻底打破拖延平局！</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 深度受限搜索与 Anytime 迭代加深 · L06 P35</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec06/p35.jpg" alt="Lecture 6 Page 35 Limiting Depth Search" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>截断换实时</strong>：在深度上限处用 \(\text{Eval}(s)\) 替代看不见的绿色真实终局叶子。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 吃豆人 \(d=2\) 视野盲区鬼畜饿死机理 · L06 P37</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec06/p37.jpg" alt="Lecture 6 Page 37 Why Pacman Starves Thrashing d=2" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>必考案例解释</strong>：视野 \(d=2\) 内吃完这颗豆后没有新得分点，导致“立刻吃（west, east）”与“拖后吃（east, west）”在 2 步终点处估值同为 `8` 分，在线重规划时陷入左右摇摆死循环。</div>
+          </div>
+        </div>
+
+        <h3>4.3 线性特征加权评估函数（Linear Evaluation Functions）与深度权衡（P40, P44 &amp; Note 6 P7）</h3>
+        <p>理想情况下，最好的评估函数就是该局面的真实 Minimax 值；工程实践中，最经典的设计是将局面提取出 \(n\) 个数值特征 \(f_1(s), \dots, f_n(s)\)，构造成<strong>特征的加权线性组合</strong>（或用自我对弈强化学习训练深度神经网络）：</p>
+        <div class="formula">
+          \[\text{Eval}(s) = \sum_{i=1}^{n} w_i\, f_i(s) = w_1 f_1(s) + w_2 f_2(s) + \dots + w_n f_n(s)\]
+        </div>
+        <ul>
+          <li><strong>西洋跳棋实例（<code>Note 6 P7</code>）</strong>：提取我方王棋数、我方兵数、敌方王棋数、敌方兵数 4 个特征，因为王棋比普通兵更强，赋予权重 \(\pm 2\) 与 \(\pm 1\)：
+            \[\text{Eval}(s) = 2\cdot \text{agent\_kings}(s) + 1\cdot \text{agent\_pawns}(s) - 2\cdot \text{opp\_kings}(s) - 1\cdot \text{opp\_pawns}(s)\]
+          </li>
+          <li><strong>深度 vs 特征复杂度权衡（Depth Matters，<code>P44</code>）</strong>：评估函数埋在博弈树越深的地方，它自身的近似误差对根节点决策的负面影响就越小！花 10 倍算力算一个极其复杂的特征但只能搜 2 层，往往被一个极简快速的特征搜到第 8 层吊打（例如两只聪明幽灵在 \(d=10\) 下无需任何合围脚本就能自动算出左右包抄堵死吃豆人的战术！）。</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 线性加权特征评估函数 · L06 P40</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec06/p40.jpg" alt="Lecture 6 Page 40 Linear Evaluation Functions" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>国际象棋经典子力权重</strong>：后（Queen）\(\approx 9\)、车（Rook）\(\approx 5\)、象/马（Bishop/Knight）\(\approx 3\)、兵（Pawn）\(\approx 1\)，再加王的安全度与中心控制力特征。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 搜索深度与特征质量权衡 · L06 P44</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec06/p44.jpg" alt="Lecture 6 Page 44 Depth Matters" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>核心权衡定律</strong>：<em>The deeper in the tree the evaluation function is buried, the less the quality of the evaluation function matters.</em></div>
+          </div>
+        </div>
+
+        <h2>5. 实战满分通关：HW3 Question 4(a) &amp; 4(b) 官方手写批注级全解 [12 Marks]</h2>
+        <p>下面这道 <strong>2026/27 Homework 3 Question 4</strong> 是期末试卷第 2 道 25 分大题（Q2. Game Trees）的绝对母题！我们将 <strong>Dr Pengfei Fan 标准答案手写批注图</strong> 中的每一处 \(\alpha, \beta\) 划改与红色剪枝圈选 1:1 矢量化高清还原：</p>
+
+        <p><strong>题目结构（Figure 3）</strong>：回合制战术游戏博弈树共 3 层决策（深度 3 plies）：顶层 `Root` 为玩家 AI（<strong>MAX</strong>，\(\triangle\)）；第 2 层有三个对手节点（<strong>MIN</strong>，\(\nabla\)）：`A, B, C`；第 3 层每个 MIN 各有两个玩家反制节点（<strong>MAX</strong>，\(\triangle\)）：`A0, A1`、`B0, B1`、`C0, C1`；最底层共 12 个终局效用叶子：`A: [[3, 5], [6, 9]]`，`B: [[1, 2], [0, -1]]`，`C: [[7, 4], [5, 6]]`。</p>
+
+        <div class="diagram-box">
+          <svg viewBox="0 0 880 390" width="880" height="390" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="HW3 Q4a Q4b Minimax 与 Alpha-Beta 剪枝官方标答全过程还原图">
+            <rect x="6" y="6" width="868" height="378" rx="14" fill="var(--svg-card)" stroke="var(--svg-stroke)" stroke-width="1.5"/>
+            <text x="440" y="29" text-anchor="middle" font-size="14.5" font-weight="800" fill="var(--svg-text)">HW3 Figure 3 官方手写标答高清还原：从左到右 α-β 剪枝全轨迹（红叉 ✕ 为两处被剪枝分支）</text>
+
+            <!-- Edges Root -> A, B, C -->
+            <line x1="440" y1="84" x2="180" y2="152" stroke="#13261f" stroke-width="2"/>
+            <line x1="440" y1="84" x2="440" y2="152" stroke="#13261f" stroke-width="2"/>
+            <line x1="440" y1="84" x2="700" y2="152" stroke="#117a56" stroke-width="3"/>
+
+            <!-- Edges A -> A0, A1 -->
+            <line x1="180" y1="184" x2="115" y2="246" stroke="#13261f" stroke-width="2"/>
+            <line x1="180" y1="184" x2="245" y2="246" stroke="#13261f" stroke-width="2"/>
+
+            <!-- Edges B -> B0, B1 (B1 PRUNED!) -->
+            <line x1="440" y1="184" x2="375" y2="246" stroke="#13261f" stroke-width="2"/>
+            <line x1="440" y1="184" x2="505" y2="246" stroke="#dc2626" stroke-width="2.2" stroke-dasharray="5,4"/>
+            <!-- Red Cross on B -> B1 -->
+            <text x="480" y="218" text-anchor="middle" font-size="20" font-weight="900" fill="#dc2626">✕</text>
+
+            <!-- Edges C -> C0, C1 -->
+            <line x1="700" y1="184" x2="635" y2="246" stroke="#13261f" stroke-width="2"/>
+            <line x1="700" y1="184" x2="765" y2="246" stroke="#117a56" stroke-width="2.5"/>
+
+            <!-- Edges Level 3 -> Leaves -->
+            <!-- A0 -> 3, 5 -->
+            <line x1="115" y1="276" x2="85" y2="322" stroke="#13261f" stroke-width="1.8"/>
+            <line x1="115" y1="276" x2="145" y2="322" stroke="#13261f" stroke-width="1.8"/>
+            <!-- A1 -> 6, 9 (9 PRUNED!) -->
+            <line x1="245" y1="276" x2="215" y2="322" stroke="#13261f" stroke-width="1.8"/>
+            <line x1="245" y1="276" x2="275" y2="322" stroke="#dc2626" stroke-width="2" stroke-dasharray="4,3"/>
+            <text x="266" y="305" text-anchor="middle" font-size="18" font-weight="900" fill="#dc2626">✕</text>
+
+            <!-- B0 -> 1, 2 -->
+            <line x1="375" y1="276" x2="345" y2="322" stroke="#13261f" stroke-width="1.8"/>
+            <line x1="375" y1="276" x2="405" y2="322" stroke="#13261f" stroke-width="1.8"/>
+            <!-- B1 -> 0, -1 (PRUNED SUBTREE) -->
+            <line x1="505" y1="276" x2="475" y2="322" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4,3" opacity="0.65"/>
+            <line x1="505" y1="276" x2="535" y2="322" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4,3" opacity="0.65"/>
+
+            <!-- C0 -> 7, 4 -->
+            <line x1="635" y1="276" x2="605" y2="322" stroke="#13261f" stroke-width="1.8"/>
+            <line x1="635" y1="276" x2="665" y2="322" stroke="#13261f" stroke-width="1.8"/>
+            <!-- C1 -> 5, 6 -->
+            <line x1="765" y1="276" x2="735" y2="322" stroke="#13261f" stroke-width="1.8"/>
+            <line x1="765" y1="276" x2="795" y2="322" stroke="#117a56" stroke-width="2.2"/>
+
+            <!-- ROOT MAX Triangle -->
+            <polygon points="440,48 416,84 464,84" fill="#d1fae5" stroke="#117a56" stroke-width="2.5"/>
+            <text x="440" y="79" text-anchor="middle" font-size="14" font-weight="900" fill="#064e3b">6</text>
+            <text x="396" y="64" text-anchor="end" font-size="12.5" font-weight="800" fill="#13261f">Root (MAX)</text>
+            <text x="474" y="63" font-size="11.5" font-weight="700" fill="#0f766e">α: -∞ → 5 → 6</text>
+            <text x="474" y="78" font-size="11.5" fill="#4f665d">β: +∞</text>
+
+            <!-- Level 1 MIN Triangles (Pointing Down) -->
+            <!-- A -->
+            <polygon points="156,152 204,152 180,188" fill="#fef3c7" stroke="#b45309" stroke-width="2.2"/>
+            <text x="180" y="169" text-anchor="middle" font-size="13.5" font-weight="900" fill="#78350f">5</text>
+            <text x="148" y="165" text-anchor="end" font-size="13" font-weight="800" fill="#13261f">A</text>
+            <text x="148" y="180" text-anchor="end" font-size="11" fill="#4f665d">α=-∞, β:+∞→5</text>
+
+            <!-- B -->
+            <polygon points="416,152 464,152 440,188" fill="#fef3c7" stroke="#b45309" stroke-width="2.2"/>
+            <text x="440" y="169" text-anchor="middle" font-size="12.5" font-weight="900" fill="#991b1b">≤2</text>
+            <text x="408" y="165" text-anchor="end" font-size="13" font-weight="800" fill="#13261f">B</text>
+            <text x="408" y="180" text-anchor="end" font-size="11" fill="#991b1b">α=5, v=2≤5 剪!</text>
+            <text x="470" y="168" font-size="10.5" fill="#4f665d">(真Minimax=0)</text>
+
+            <!-- C -->
+            <polygon points="676,152 724,152 700,188" fill="#fef3c7" stroke="#117a56" stroke-width="2.5"/>
+            <text x="700" y="169" text-anchor="middle" font-size="13.5" font-weight="900" fill="#064e3b">6</text>
+            <text x="668" y="165" text-anchor="end" font-size="13" font-weight="800" fill="#13261f">C</text>
+            <text x="732" y="165" font-size="11" fill="#0f766e">α=5</text>
+            <text x="732" y="180" font-size="11" fill="#0f766e">β:+∞→7→6</text>
+
+            <!-- Level 2 MAX Triangles (Pointing Up) -->
+            <!-- A0 -->
+            <polygon points="115,244 95,276 135,276" fill="#e6f6ef" stroke="#117a56" stroke-width="2"/>
+            <text x="115" y="272" text-anchor="middle" font-size="12.5" font-weight="800" fill="#064e3b">5</text>
+            <text x="89" y="259" text-anchor="end" font-size="11.5" font-weight="700" fill="#13261f">A₀</text>
+            <text x="89" y="273" text-anchor="end" font-size="10" fill="#4f665d">α:-∞→3→5</text>
+
+            <!-- A1 -->
+            <polygon points="245,244 225,276 265,276" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+            <text x="245" y="272" text-anchor="middle" font-size="11.5" font-weight="800" fill="#991b1b">≥6</text>
+            <text x="220" y="259" text-anchor="end" font-size="11.5" font-weight="700" fill="#13261f">A₁</text>
+            <text x="270" y="259" font-size="10" fill="#991b1b">β=5, v=6≥5!</text>
+            <text x="270" y="272" font-size="10" fill="#4f665d">(真值=9)</text>
+
+            <!-- B0 -->
+            <polygon points="375,244 355,276 395,276" fill="#e6f6ef" stroke="#117a56" stroke-width="2"/>
+            <text x="375" y="272" text-anchor="middle" font-size="12.5" font-weight="800" fill="#064e3b">2</text>
+            <text x="350" y="264" text-anchor="end" font-size="11.5" font-weight="700" fill="#13261f">B₀</text>
+
+            <!-- B1 (PRUNED) -->
+            <rect x="456" y="238" width="98" height="118" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="5,3"/>
+            <polygon points="505,244 485,276 525,276" fill="#fee2e2" stroke="#dc2626" stroke-width="1.6" opacity="0.7"/>
+            <text x="505" y="272" text-anchor="middle" font-size="11" font-weight="800" fill="#991b1b">剪</text>
+            <text x="480" y="258" text-anchor="end" font-size="11.5" font-weight="700" fill="#991b1b">B₁</text>
+
+            <!-- C0 -->
+            <polygon points="635,244 615,276 655,276" fill="#e6f6ef" stroke="#117a56" stroke-width="2"/>
+            <text x="635" y="272" text-anchor="middle" font-size="12.5" font-weight="800" fill="#064e3b">7</text>
+            <text x="610" y="260" text-anchor="end" font-size="11.5" font-weight="700" fill="#13261f">C₀</text>
+            <text x="610" y="273" text-anchor="end" font-size="10" fill="#4f665d">α:5→7</text>
+
+            <!-- C1 -->
+            <polygon points="765,244 745,276 785,276" fill="#d1fae5" stroke="#117a56" stroke-width="2.2"/>
+            <text x="765" y="272" text-anchor="middle" font-size="12.5" font-weight="800" fill="#064e3b">6</text>
+            <text x="740" y="260" text-anchor="end" font-size="11.5" font-weight="700" fill="#13261f">C₁</text>
+            <text x="790" y="260" font-size="10" fill="#0f766e">α:5→6</text>
+            <text x="790" y="273" font-size="10" fill="#0f766e">β=7</text>
+
+            <!-- 12 Terminal Leaves -->
+            <!-- A leaves: 3, 5, 6, 9(pruned) -->
+            <rect x="70" y="322" width="30" height="26" rx="4" fill="#fff" stroke="#13261f" stroke-width="1.6"/>
+            <text x="85" y="340" text-anchor="middle" font-size="13" font-weight="800" fill="#13261f">3</text>
+
+            <rect x="130" y="322" width="30" height="26" rx="4" fill="#fff" stroke="#13261f" stroke-width="1.6"/>
+            <text x="145" y="340" text-anchor="middle" font-size="13" font-weight="800" fill="#13261f">5</text>
+
+            <rect x="200" y="322" width="30" height="26" rx="4" fill="#fff" stroke="#13261f" stroke-width="1.6"/>
+            <text x="215" y="340" text-anchor="middle" font-size="13" font-weight="800" fill="#13261f">6</text>
+
+            <rect x="260" y="322" width="30" height="26" rx="4" fill="#fee2e2" stroke="#dc2626" stroke-width="2" stroke-dasharray="3,2"/>
+            <text x="275" y="340" text-anchor="middle" font-size="13" font-weight="800" fill="#dc2626">9</text>
+
+            <!-- B leaves: 1, 2, 0(pruned), -1(pruned) -->
+            <rect x="330" y="322" width="30" height="26" rx="4" fill="#fff" stroke="#13261f" stroke-width="1.6"/>
+            <text x="345" y="340" text-anchor="middle" font-size="13" font-weight="800" fill="#13261f">1</text>
+
+            <rect x="390" y="322" width="30" height="26" rx="4" fill="#fff" stroke="#13261f" stroke-width="1.6"/>
+            <text x="405" y="340" text-anchor="middle" font-size="13" font-weight="800" fill="#13261f">2</text>
+
+            <rect x="460" y="322" width="30" height="26" rx="4" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/>
+            <text x="475" y="340" text-anchor="middle" font-size="13" font-weight="700" fill="#dc2626">0</text>
+
+            <rect x="520" y="322" width="30" height="26" rx="4" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/>
+            <text x="535" y="340" text-anchor="middle" font-size="13" font-weight="700" fill="#dc2626">-1</text>
+
+            <!-- C leaves: 7, 4, 5, 6 -->
+            <rect x="590" y="322" width="30" height="26" rx="4" fill="#fff" stroke="#13261f" stroke-width="1.6"/>
+            <text x="605" y="340" text-anchor="middle" font-size="13" font-weight="800" fill="#13261f">7</text>
+
+            <rect x="650" y="322" width="30" height="26" rx="4" fill="#fff" stroke="#13261f" stroke-width="1.6"/>
+            <text x="665" y="340" text-anchor="middle" font-size="13" font-weight="800" fill="#13261f">4</text>
+
+            <rect x="720" y="322" width="30" height="26" rx="4" fill="#fff" stroke="#13261f" stroke-width="1.6"/>
+            <text x="735" y="340" text-anchor="middle" font-size="13" font-weight="800" fill="#13261f">5</text>
+
+            <rect x="780" y="322" width="30" height="26" rx="4" fill="#d1fae5" stroke="#117a56" stroke-width="2.2"/>
+            <text x="795" y="340" text-anchor="middle" font-size="13" font-weight="900" fill="#064e3b">6</text>
+
+            <text x="440" y="372" text-anchor="middle" font-size="12" font-weight="700" fill="var(--svg-muted)">两处剪枝精准定位：① A₁ 处 β=5 遇叶子 6 (v=6 ≥ β=5) 剪掉叶子 9；② B 处 α=5 遇 B₀ 返回 2 (v=2 ≤ α=5) 剪掉整棵子树 B₁ [0, -1]！</text>
+          </svg>
+          <div class="diagram-caption">图 6.1：<code>HW3 Question 4(a)(b)</code> 官方手写评分标准完整复刻图（注意看 <code>A₁</code> 返回 6 而非真值 9、<code>B</code> 返回 2 而非真值 0，完美印证 <code>P31</code>“被剪枝中间节点值可能偏离真值但根节点 6 绝对精确”！）</div>
+        </div>
+
+        <h3>5.1 第 (a) 问满分标准答案：Minimax Search [6 Marks]</h3>
+        <ul>
+          <li><strong>第 3 层（6 个 MAX 节点，各 0.5 分）</strong>：
+            <ul>
+              <li>\(A_0 = \max(3, 5) = \mathbf{5}\)，\(\quad A_1 = \max(6, 9) = \mathbf{9}\)</li>
+              <li>\(B_0 = \max(1, 2) = \mathbf{2}\)，\(\quad B_1 = \max(0, -1) = \mathbf{0}\)</li>
+              <li>\(C_0 = \max(7, 4) = \mathbf{7}\)，\(\quad C_1 = \max(5, 6) = \mathbf{6}\)</li>
+            </ul>
+          </li>
+          <li><strong>第 2 层（3 个 MIN 节点，各 0.5 分）</strong>：
+            <ul>
+              <li>\(A = \min(5, 9) = \mathbf{5}\)</li>
+              <li>\(B = \min(2, 0) = \mathbf{0}\)</li>
+              <li>\(C = \min(7, 6) = \mathbf{6}\)</li>
+            </ul>
+          </li>
+          <li><strong>第 1 层根节点（0.5 分）与最优动作（1 分）</strong>：
+            \[\text{Root (MAX)} = \max(5,\; 0,\; 6) = \mathbf{6}, \qquad \textbf{Optimal Action: Go to Node C}\]
+            <em>（共 10 个内部节点各 0.5 分 = 5 分 + 最优动作 1 分 = 6 分满分！）</em>
+          </li>
+        </ul>
+
+        <h3>5.2 第 (b) 问满分标准答案：从左到右 Alpha-Beta 剪枝逐步追踪 [6 Marks]</h3>
+        <p>评分细则要求三要素齐全：① 各内部节点 \(\alpha, \beta\) 更新过程（2 分）；② 指明被剪掉的节点及剪枝原因（2 分）；③ 写明根节点最终值与最优动作未发生改变（2 分）：</p>
+        <ol>
+          <li><strong>初始化 `Root (MAX)`</strong>：\(\alpha = -\infty,\; \beta = +\infty\)，进入左子 `A (MIN)`（传入 \([-\infty, +\infty]\)）。</li>
+          <li><strong>探索子树 `A (MIN)`</strong>：
+            <ul>
+              <li>进入 `A0 (MAX)`（传入 \([-\infty, +\infty]\)）：看叶子 `3` \(\implies v=3, \alpha=3\)；看叶子 `5` \(\implies v=5, \alpha=5\)。`A0` 返回 `5` 给 `A`；</li>
+              <li>`A (MIN)` 收到 `5`：更新 \(v = 5\)，因 \(5 > \alpha(-\infty)\) 不剪枝，<strong>更新 `A` 的 \(\beta \leftarrow \min(+\infty, 5) = 5\)</strong>；</li>
+              <li>进入 `A1 (MAX)`（传入 \([\alpha = -\infty,\; \beta = 5]\)）：刚看到第一个叶子 `6` \(\implies v = \max(-\infty, 6) = \mathbf{6}\)！立刻触发 <strong>\(\beta\)-剪枝条件 \(v \ge \beta\)（\(6 \ge 5\)）</strong>！<strong>✂️ 剪掉 `A1` 的第二个叶子 `9`（原因：`A1` 是 MAX 节点，返回值至少 \(\ge 6\)，而父节点 `A` 是 MIN 节点且手握 `A0=5` 的保底，绝不会选 `A1`）！</strong> `A1` 提前返回 `6`；</li>
+              <li>`A (MIN)` 取 \(\min(5, 6) = \mathbf{5}\) 返回给 `Root`。</li>
+            </ul>
+          </li>
+          <li><strong>回到 `Root (MAX)`</strong>：更新 \(v = 5\)，<strong>更新根的 \(\alpha \leftarrow \max(-\infty, 5) = \mathbf{5}\)</strong>（此时根区间变为 \([5, +\infty]\)）。</li>
+          <li><strong>探索子树 `B (MIN)`（传入 \([\alpha = 5,\; \beta = +\infty]\)）</strong>：
+            <ul>
+              <li>进入 `B0 (MAX)`（传入 \([5, +\infty]\)）：依次检查叶子 `1` 和 `2`（均 \(< \beta\)，局部 \(\alpha\) 保持 `5`），`B0` 返回 \(\max(1, 2) = \mathbf{2}\) 给 `B`；</li>
+              <li>`B (MIN)` 收到 `2`：更新 \(v = \min(+\infty, 2) = \mathbf{2}\)！立刻触发 <strong>\(\alpha\)-剪枝条件 \(v \le \alpha\)（\(2 \le 5\)）</strong>！<strong>✂️ 整棵剪掉 `B` 的右子树 `B1`（及其下属叶子 `0` 和 `-1`）！（原因：`B` 是 MIN 节点，最终值至多 \(\le 2\)，而根节点 MAX 已经从 `A` 拿到了保底的 \(\alpha = 5\)，绝不可能选 `B`！）</strong> `B` 提前返回 `2`。</li>
+            </ul>
+          </li>
+          <li><strong>回到 `Root (MAX)`</strong>：\(v = \max(5, 2) = 5\)，\(\alpha = 5\) 保持不变。</li>
+          <li><strong>探索子树 `C (MIN)`（传入 \([\alpha = 5,\; \beta = +\infty]\)）</strong>：
+            <ul>
+              <li>进入 `C0 (MAX)`（传入 \([5, +\infty]\)）：看叶子 `7`（局部 \(\alpha \leftarrow 7 < +\infty\)），看叶子 `4`，`C0` 返回 \(\max(7, 4) = \mathbf{7}\)；</li>
+              <li>`C (MIN)` 收到 `7`：\(v = 7 > \alpha(5)\)（比 5 大，有希望超越 `A`，不能剪！），<strong>更新 `C` 的 \(\beta \leftarrow \min(+\infty, 7) = \mathbf{7}\)</strong>；</li>
+              <li>进入 `C1 (MAX)`（传入 \([\alpha = 5,\; \beta = 7]\)）：看叶子 `5`（\(v=5 < \beta=7\)，局部 \(\alpha=5\)）；看叶子 `6`（\(v=6 < \beta=7\)，局部 \(\alpha \leftarrow 6\)），`C1` 返回 \(\mathbf{6}\)；</li>
+              <li>`C (MIN)` 更新 \(v = \min(7, 6) = \mathbf{6}\)，\(\beta \leftarrow 6\)，向 `Root` 返回 `6`。</li>
+            </ul>
+          </li>
+          <li><strong>最终汇总结论（必写拿满最后 2 分！）</strong>：`Root (MAX)` 更新 \(v = \max(5, 6) = \mathbf{6}\)，\(\alpha \leftarrow 6\)。<strong>共剪掉了叶子 `9` 以及整个子树 `B1`（含叶子 `0, -1`）；最终根节点 Minimax 价值仍为 `6`，最优动作仍为走向节点 `C`（与未剪枝 Minimax 结果完全一致）！</strong></li>
+        </ol>
+
+        <h2>6. 本讲交互式自测（Interactive Quiz）</h2>
+        <div class="quiz-wrap">
+          <details class="quiz-item">
+            <summary>自测 1：在上面的 HW3 Figure 3 博弈树中，如果我们改变根节点三个子树的探索顺序，改成**从右往左（先搜 `C`，再搜 `B`，最后搜 `A`）**运行 \(\alpha\)-\(\beta\) 剪枝，总共能剪掉多少个终端叶子节点？（对比从左往右剪掉的 3 个叶子！）</summary>
+            <div class="quiz-ans">
+              <p><strong>能剪掉 4 个叶子（证明了“最强走法 `C` 排在最前面时剪枝威力更大”）！</strong> 让我们快速推一遍：</p>
+              <ol>
+                <li>先搜最强的 <strong>`C`</strong>（从右往左看 `C1=[6,5]` 得 `6`，`C` 的 \(\beta=6\)；再看 `C0` 第一个叶子若为 `4` 还要看 `7`，`C0` 得 `7`；或者保持子树内左到右只把根改成 `C → B → A`：`C0=7 (\beta=7), C1=6` \(\implies C=6\)）。此时<strong>根节点一上来就把保底线拉高到了 \(\alpha = 6\)</strong>！</li>
+                <li>接着搜 <strong>`B`</strong>（传入 \(\alpha = 6\)）：看完 `B0=[1, 2]` 返回 `2` \(\le 6\) \(\implies\) <strong>剪掉 `B1` 的 2 个叶子 `0, -1`</strong>！</li>
+                <li>最后搜 <strong>`A`</strong>（传入 \(\alpha = 6\)）：看完 `A0=[3, 5]` 返回 `5` \(\implies\) `A` 更新 \(v = 5 \le \alpha(6)\)！<strong>当场触发 \(\alpha\)-剪枝，把整棵 `A1` 子树的 2 个叶子 `6, 9` 全部一刀剪掉！</strong>（\(2 + 2 = \mathbf{4}\) 个叶子被剪！）</li>
+              </ol>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>自测 2：给一棵深度固定、所有叶子效用值已知的零和博弈树，如果把所有叶子的效用值都做一次严格单调递增的非线性变换（例如把所有叶子分数取立方 \(U'(s) = [U(s)]^3\)），Minimax 选出的根节点最优动作会发生改变吗？</summary>
+            <div class="quiz-ans">
+              <p><strong>完全不会改变！（下讲对比 Expectimax 时的超级伏笔题！）</strong></p>
+              <p>因为对任意严格单调递增函数 \(g(\cdot)\)（当 \(x > y\) 时恒有 \(g(x) > g(y)\)），都有 \(\max(g(x), g(y)) = g(\max(x, y))\) 且 \(\min(g(x), g(y)) = g(\min(x, y))\)！也就是说，<strong>Minimax 和 \(\alpha\)-\(\beta\) 剪枝只关心叶子效用值之间的大小相对顺序（Ordinal order），对具体数值的非线性拉伸完全不敏感</strong>！（剧透：到了下一讲带概率平均的 <strong>Expectimax</strong>，把 `9` 和 `100` 取立方就会彻底颠覆根节点的选择！）</p>
+            </div>
+          </details>
+        </div>
+
+        <div class="source-list">
+          <div class="source-list-title">SLIDE MAP / 本讲已收录原页（18 页）与配套资料</div>
+          <div class="source-item">• <code>EBU6232-2627-lec06.pdf</code>：P04, P08, P09, P10, P13, P15, P17, P19, P21, P24, P28, P29, P30, P31, P35, P37, P40, P44（共 18 页核心原图）</div>
+          <div class="source-item">• 配套官方讲义与真题：<code>EBU6232-2526-note06.pdf</code>（P1–P7 全文融合）、<code>HW3_Solutions_2627_EBU6232_AI_in_Games.pdf</code>（Question 4a &amp; 4b 手写标答完整还原）</div>
+        </div>
+      </article>
+      <div class="chapter-actions">
+        <button class="mark-read">✓ 标记本讲已读</button>
+        <div>
+          <button class="prev-btn">← 上一讲</button>
+          <button class="next-btn">下一讲 →</button>
+        </div>
+      </div>
+    </section>
+
     <!-- LECTURES_CONTENT_END -->
   </main>
 
@@ -3102,7 +3973,9 @@ const chapters = [
   { id: "lec01", heading: "Lecture 1｜游戏人工智能导论、理性智能体、PEAS 与任务环境分类", short: "L01 导论与理性智能体" },
   { id: "lec02", heading: "Lecture 2｜搜索问题建模、状态空间计数与四大无信息搜索算法", short: "L02 搜索建模与盲目搜索" },
   { id: "lec03", heading: "Lecture 3｜有信息启发式搜索：Greedy、A*、图搜索与可采纳/一致性证明", short: "L03 启发式搜索 A*" },
-  { id: "lec04", heading: "Lecture 4｜约束满足问题（CSP I）：建模、回溯搜索、前向检验与 AC-3", short: "L04 约束满足 CSP I" }
+  { id: "lec04", heading: "Lecture 4｜约束满足问题（CSP I）：建模、回溯搜索、前向检验与 AC-3", short: "L04 约束满足 CSP I" },
+  { id: "lec05", heading: "Lecture 5｜约束满足问题（CSP II）：MRV / LCV 排序、树结构 CSP 与割集条件化", short: "L05 CSP II 排序与结构" },
+  { id: "lec06", heading: "Lecture 6｜对抗博弈树（Game Trees I）：零和 Minimax、α-β 剪枝与评估函数", short: "L06 博弈树 Minimax/α-β" }
   // LECTURES_DATA_END
 ];
 
