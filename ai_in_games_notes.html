@@ -546,10 +546,21 @@
         <span class="nav-label">搜索建模 &amp; 盲目搜索算法</span>
         <span class="nav-check" aria-hidden="true">✓</span>
       </button>
+      <button class="chapter-link" data-chapter="lec03" title="Lecture 3｜有信息启发式搜索：Greedy、A*、图搜索与一致性（含 HW1 Q2 22分全解）">
+        <span class="nav-num">L03</span>
+        <span class="nav-label">启发式搜索 A* &amp; 图搜索</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
+      <div class="module-tag">Module 2 · CSPs (Search Identification)</div>
+      <button class="chapter-link" data-chapter="lec04" title="Lecture 4｜约束满足问题 CSP I：建模、回溯、前向检验与 AC-3（含 HW2 Q3 全解）">
+        <span class="nav-num">L04</span>
+        <span class="nav-label">约束满足 CSP I &amp; AC-3 过滤</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
       <!-- LECTURES_NAV_END -->
     </nav>
     <div class="side-bottom">
-      <div class="badge">持续连载中 · L01–L02 已上线</div>
+      <div class="badge">持续连载中 · L01–L04 已上线</div>
       <div>期末卷面：4 × 25 分 = 100 分（Agents &amp; Search / Game Trees / MDPs / RL）</div>
       <div style="margin-top:6px">提示：左上角可一键切换至 <b>认知机器人</b>；点击任意 <b>PPT 原页</b> 可全屏放大。</div>
     </div>
@@ -575,8 +586,8 @@
       <h1>从理性决策、搜索博弈到强化学习<br/>AI in Games 深度精讲与手算通关</h1>
       <p>完全对标 <strong>Dr Pengfei Fan</strong> 的授课课件（<code>lec01–lec12</code>）、UC Berkeley CS188 官方配套讲义（<code>note01–note11</code>）以及 <strong>HW1–HW5 标准答案与评分细则（Rubric）</strong>，助你精准拿下期末 4 × 25 分大题。</p>
       <div class="metrics">
-        <div class="metric"><strong>L01–L02 已更</strong><span>全课 12 讲 + 3 专题连载</span></div>
-        <div class="metric"><strong>36 Slides</strong><span>高清 PPT 原页嵌入</span></div>
+        <div class="metric"><strong>L01–L04 已更</strong><span>全课 12 讲 + 3 专题连载</span></div>
+        <div class="metric"><strong>72 Slides</strong><span>高清 PPT 原页嵌入</span></div>
         <div class="metric"><strong>4 × 25 Marks</strong><span>直击期末四大必考题型</span></div>
         <div class="metric"><strong>HW1–HW5 融合</strong><span>官方 Rubric 级手算推演</span></div>
       </div>
@@ -1892,6 +1903,1175 @@
       </div>
     </section>
 
+    <!-- ========================================================= -->
+    <!-- LECTURE 03                                                -->
+    <!-- ========================================================= -->
+    <section class="chapter-panel" data-id="lec03" id="chapter-lec03" aria-label="Lecture 3｜有信息启发式搜索：Greedy、A*、图搜索与一致性">
+      <div class="chapter-topline">
+        <span class="chapter-index">LECTURE 03 · MODULE 1 (EXAM Q1 · 25 MARKS CORE)</span>
+        <span class="paper-section">EBU6232-2627-lec03.pdf (67p) + note03.pdf (8p) + HW1 Q2 (22m) · 18 页原图辅助</span>
+      </div>
+      <article class="paper">
+        <h1>Lecture 3｜有信息启发式搜索：Greedy、A*、图搜索与可采纳/一致性证明</h1>
+        <blockquote>
+          <p><strong>全讲核心主线</strong>：上一讲的一致代价搜索（UCS）虽然完备且最优，但它像没装指南针的雷达一样向四面八方盲目扩张。本讲引入<strong>启发式函数（Heuristic Function \(h(n)\)）</strong>为智能体装上指向终点的“前瞻罗盘”：只看前瞻距离 \(h(n)\) 的<strong>贪心搜索（Greedy Search）</strong>跑得快却会误入歧途；将历史真实代价 \(g(n)\) 与未来估计代价 \(h(n)\) 相加得到 \(f(n)=g(n)+h(n)\) 的 <strong>A* 搜索</strong>，则在满足<strong>可采纳性（Admissibility，针对树搜索）</strong>与<strong>一致性（Consistency，针对带 Closed Set 的图搜索）</strong>的前提下，同时实现了启发式定向加速与全局严格最优！本讲末尾完整复盘 <strong><code>HW1 Question 2</code>（22 分全真大题）</strong>，帮你彻底封死期末 Q1 的全部扣分点。</p>
+        </blockquote>
+
+        <h2>1. 启发式函数（Search Heuristics）：给搜索装上方向感</h2>
+        <h3>1.1 什么是启发式函数 \(h(n)\)？</h3>
+        <p>结合课件第 10–12 页与官方讲义 <code>Note 3</code> 第 1 页，<strong>启发式函数（Heuristic Function）</strong>是一个针对特定搜索问题量身设计的函数 \(h: \mathcal{S} \to \mathbb{R}\)，它输入一个状态 \(n\)，输出<strong>从状态 \(n\) 到达最近一个目标状态所需剩余代价的估计值（Estimated forward cost）</strong>。对于任何已经满足目标测试的终点状态 \(G\)，自然规定 \(h(G) = 0\)。</p>
+        <ul>
+          <li><strong>案例 1 —— 吃豆人迷宫定点寻路（Pacman Pathing，<code>P10</code>）</strong>：设当前坐标为 \((x_1, y_1)\)，终点坐标为 \((x_2, y_2)\)。
+            <ul>
+              <li>若吃豆人只能沿上下左右四个正交方向走（不能斜角穿行），去掉所有迷宫内墙后的最短步数就是<strong>曼哈顿距离（Manhattan Distance）</strong>：
+                \[h_{\text{Manhattan}}(x_1, y_1) = \lvert x_1 - x_2 \rvert + \lvert y_1 - y_2 \rvert \quad (\text{如 } 10 + 5 = 15)\]
+              </li>
+              <li>若允许任意角度直线飞行，去掉墙壁后的直线距离就是<strong>欧几里得距离（Euclidean Distance）</strong>：
+                \[h_{\text{Euclidean}}(x_1, y_1) = \sqrt{(x_1 - x_2)^2 + (y_1 - y_2)^2} \quad (\text{如 } \sqrt{10^2 + 5^2} \approx 11.2)\]
+              </li>
+            </ul>
+          </li>
+          <li><strong>案例 2 —— 翻煎饼排序问题（The Pancake Problem，<code>P05–P12</code>）</strong>：盘子里叠着 \(N=4\) 张大小不同的煎饼，每次把铲子插进第 \(k\) 张煎饼下方把顶部 \(k\) 张整体翻转，<strong>动作代价等于被翻转的煎饼张数 \(k\)</strong>，目标是把煎饼按“上小下大”排好序。
+            <ul>
+              <li>课件第 12 页给出的精妙启发式：<strong>\(h(x) = \text{当前位置还不正确的最大那张煎饼的编号}\)</strong>（若全排好则为 \(0\)）。</li>
+              <li><em>为什么它极其合理且不会高估真实代价？</em> 假设最大的 4 号煎饼现在不在最底层，要想把它翻到最底层，你至少得把铲子插到最底层翻一次全部 4 张煎饼（那一次动作至少就要付出代价 \(4\)）！同理，若 4 号已在底层、3 号不在倒数第二层，至少还得翻一次前 3 张（代价至少为 \(3\)）。</li>
+            </ul>
+          </li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 翻煎饼带权状态空间图 · L03 P07</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec03/p07.jpg" alt="Lecture 3 Page 7 Pancake Problem State Space Graph" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>非均匀边权实例</strong>：翻顶部 2 张代价为 <code>2</code>，翻 3 张代价为 <code>3</code>，翻全部 4 张代价为 <code>4</code>。边权不等时 BFS 不再最优。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 曼哈顿与欧氏距离启发式 · L03 P10</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec03/p10.jpg" alt="Lecture 3 Page 10 Search Heuristics Manhattan Euclidean" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>几何直觉</strong>：曼哈顿距离 \(10+5=15\) 与欧氏距离 \(11.2\) 都是“假设迷宫没有墙壁”时对真实绕墙最短距离的下界估计。</div>
+          </div>
+        </div>
+
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 翻煎饼启发式函数赋值 · L03 P12</span>
+            <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/aigames/lec03/p12.jpg" alt="Lecture 3 Page 12 Pancake Heuristic Largest Out of Place" loading="lazy"/>
+          </div>
+          <div class="slide-note"><strong>核对图中标红的 \(h(x)\)</strong>：终点已排好序 \(h=0\)；4 号在最底下但 3 号没归位的各状态 \(h=3\)；4 号已在底且 3 号归位仅顶上两张反了的状态 \(h=2\)；其余 4 号不在底的状态全部 \(h=4\)。</div>
+        </div>
+
+        <h2>2. 贪心最佳优先搜索（Greedy Best-First Search）：只看眼前的诱惑</h2>
+        <ul>
+          <li><strong>扩展策略（<code>P15</code> &amp; <code>Note 3 P2</code>）</strong>：Fringe 依然是<strong>最小堆优先队列（Priority Queue）</strong>，但只用<strong>估计前向代价 \(h(n)\)</strong> 作为唯一排序优先级（即永远扩展“它自以为离终点最近”的那个节点，完全无视走到 \(n\) 已经花掉了多少历史代价 \(g(n)\)！）。</li>
+          <li><strong>四大性质与翻车本质</strong>：
+            <ul>
+              <li><strong>最优性 —— ❌ 不最优（Not Optimal）</strong>：极易被“表面离终点很近、但前面每一步收费天价，或者最后一步被死墙堵死”的假捷径骗过去（在多目标地图中，经常一头扎进离起点总代价更贵的那个错误目标，正好就是后面 <code>HW1 Q2a</code> 中 Greedy 选了代价 3 的 <code>A→E</code> 而漏掉代价 2 的最优路径 <code>A→D→G</code> 的原因！）。</li>
+              <li><strong>完备性 —— ❌ 树搜索不完备（图搜索在有限状态图上完备）</strong>：在没有已访问判重的树搜索中，错误的启发式会让 Greedy 在两个低 \(h\) 节点之间死循环；最坏情况下退化成“被误导的 DFS（badly-guided DFS）”，时空复杂度最坏均为 \(O(b^m)\)。</li>
+            </ul>
+          </li>
+        </ul>
+
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 贪心搜索策略与最坏退化 · L03 P15</span>
+            <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/aigames/lec03/p15.jpg" alt="Lecture 3 Page 15 Greedy Search" loading="lazy"/>
+          </div>
+          <div class="slide-note"><strong>顺境一条直线，逆境堪比盲目 DFS</strong>：右图展示了 Greedy 直奔一个“表面 \(h\) 很小但总代价次优”的错误目标，而把左下方真正的最优目标晾在了一边。</div>
+        </div>
+
+        <h2>3. A* 搜索算法与树搜索最优性严格证明（期末必考核心！）</h2>
+        <h3>3.1 A* 的核心公式：历史真实代价 \(g(n)\) + 未来估计代价 \(h(n)\)</h3>
+        <p>既然 UCS 只看过去（\(g(n)\)，稳健但太慢），Greedy 只看未来（\(h(n)\)，快但鲁莽），Hart、Nilsson 与 Raphael（1968）提出了大名鼎鼎的 <strong>A* Search</strong>（<code>P22</code>）：在优先队列中按两者的总和 \(f(n)\) 从小到大排序扩展：</p>
+        <div class="formula">
+          \[f(n) \;=\; \underbrace{g(n)}_{\substack{\text{Backward Cost}\\\text{从起点 } s_0 \text{ 到 } n \text{ 的累计真实代价}}} \;+\; \underbrace{h(n)}_{\substack{\text{Forward Cost (Heuristic)}\\\text{从 } n \text{ 到最近终点的估计剩余代价}}}\]
+        </div>
+        <p><strong>物理直觉</strong>：\(f(n)\) 代表<strong>“强行要求经过节点 \(n\) 的前提下，从起点走到终点的整条路径预计总开销”</strong>！每次弹出 \(f(n)\) 最小的节点，就是在当前最有希望成为全局最短路径的候选方案上继续深挖。</p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 UCS + Greedy = A* 手算示例 · L03 P22</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec03/p22.jpg" alt="Lecture 3 Page 22 A* Combining UCS and Greedy" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>Teg Grenager 经典对比图</strong>：在同一张图上，Greedy 会顺着 <code>h=1</code> 误闯左下角死胡同 <code>e</code>；UCS 会浪费时间去搜左上角 <code>b, c</code>；而 A* 利用 \(f=g+h\) 精准剪掉 <code>b (f=8)</code> 和 <code>c (f=10)</code>，沿着 <code>S(7) → a(6) → d(6) → G(6)</code> 直达最优解！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 UCS vs A* 扩展等高线对比 · L03 P37</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec03/p37.jpg" alt="Lecture 3 Page 37 UCS vs A* Contours" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>几何轮廓对比</strong>：UCS 的 \(g\)-等高线是以 Start 为圆心的正圆（全方向均摊）；A* 的 \(f\)-等高线则是被 \(h(n)\) 拉向 Goal 方向的椭圆锥——既主攻终点方向，又适度保留后方余量以确保绝不漏掉真最优解。</div>
+          </div>
+        </div>
+
+        <h3>3.2 A* 树搜索的两大生死红线：何时停机？何时翻车？</h3>
+        <ol>
+          <li><strong>停机红线（<code>P23</code>）：绝不能在终点入队（Enqueue）时停机，必须等终点从优先队列弹出（Dequeue）时才停机！</strong>
+            <p>看下方左图 <code>P23</code> 的三分钟秒懂反例：从 <code>S</code> 扩展出 <code>B (g=2, h=2 ⇒ f=4)</code> 和直达终点 <code>G (g=5, h=0 ⇒ f=5)</code>（图中 <code>S→G</code> 边权 5 或右路 <code>S→A(2)→G(3)</code> 总代价 5，左路 <code>S→B(2)→A(2)</code> 再 <code>A→G</code> 或图中标注 <code>S→B(2)→G(2)</code> 总代价 4）。当代价 <code>f=5</code> 的次优终点 <code>G</code> 刚被塞进队列时，队列里还躺着 <code>f=4</code> 的节点 <code>B</code>！只有耐心等 <code>B (f=4)</code> 先出队扩展出真正代价为 <code>4</code> 的最优 <code>G (f=4+0=4)</code> 并率先弹出，才能保住最优性。</p>
+          </li>
+          <li><strong>高估翻车红线（<code>P24</code>）：一旦 \(h(n)\) 高估了真实剩余距离（悲观估计 Pessimistic），好路径就会被永久困死在 Fringe 里！</strong>
+            <p>看下方右图 <code>P24</code>：真实最优路径是 <code>S → A (1) → G (3)</code>，总代价仅 <code>4</code>；次优直达边是 <code>S → G (5)</code>。但因为给 <code>A</code> 标了一个<strong>高估</strong>的启发值 \(h(A) = 6 > h^*(A) = 3\)，导致 <code>A</code> 的估值虚高变成 \(f(A) = 1 + 6 = \mathbf{7}\)！结果优先队列认为直达次优解 \(f(S\to G) = 5 + 0 = \mathbf{5} < 7\) 更划算，直接弹出代价 <code>5</code> 的坏终点停机了，真正的最优中转站 <code>A</code> 到死都没机会出队！</p>
+          </li>
+        </ol>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 红线 1：必须出队（Dequeue）才停机 · L03 P23</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec03/p23.jpg" alt="Lecture 3 Page 23 When should A* terminate Dequeue" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>看搜索树底部两个 G</strong>：右支 <code>G (f=5+0=5)</code> 虽然更早入队，但左支 <code>A (f=2+1=3)</code> 会先出队生出 <code>G (f=4+0=4)</code> 并抢先出队！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 红线 2：高估启发式破坏最优性 · L03 P24</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec03/p24.jpg" alt="Lecture 3 Page 24 Is A* Optimal Overestimate Failure" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>经典反例</strong>：当 \(h(A)=6 > 3\) 时，“坏终点的真实代价 \(5\)”小于“好路径的虚高估计代价 \(1+6=7\)”，直接把好路径憋死在队列里！</div>
+          </div>
+        </div>
+
+        <h3>3.3 可采纳性（Admissibility）与 A* 树搜索最优性定理完整证明</h3>
+        <p>设 \(h^*(n)\) 表示从状态 \(n\) 到最近目标状态的<strong>真实最小剩余代价（True optimal forward cost）</strong>。如果一个启发式函数 \(h\) 永远保持<strong>乐观（Optimistic）——既不为负，也绝不高估真实剩余代价</strong>，就称 \(h\) 是<strong>可采纳的（Admissible）</strong>（<code>P27</code> &amp; <code>Note 3 P3</code>）：</p>
+        <div class="formula">
+          \[\text{Admissibility:} \qquad \forall n \in \mathcal{S}, \quad 0 \;\le\; h(n) \;\le\; h^*(n)\]
+        </div>
+        <p><em>（注：由 \(h^*(G) = 0\) 及 \(0 \le h(G) \le h^*(G)\) 立即推得：<strong>任何可采纳启发式在任意目标状态 \(G\) 上必定满足 \(h(G) = 0\)</strong>！）</em></p>
+
+        <div class="callout-exam">
+          <div class="callout-title">📝 期末证明题模板：为什么 \(h\) 可采纳（Admissible）就能保证 A* Tree Search 一定找到最优解？（L03 P29–P34 &amp; Note 3 P4）</div>
+          <p><strong>定理</strong>：若启发式 \(h\) 满足可采纳条件 \(\forall n,\, 0 \le h(n) \le h^*(n)\)，则 A* 树搜索必返回最优解。</p>
+          <p><strong>三步标准英文/数学证明（建议直接背熟逻辑链）</strong>：</p>
+          <ol>
+            <li><strong>设定最优与次优目标节点</strong>：设搜索树中存在一个最优目标节点 \(A\)（真实总代价 \(g(A) = C^*\)）和任意一个次优目标节点 \(B\)（真实总代价 \(g(B) > g(A)\)）。假设在某一时刻次优目标 \(B\) 已经进入了 Fringe 队列；由于 \(A\) 从根节点可达，此时从根通往 \(A\) 的最优路径上必定有某个祖先节点 \(n\)（也可能是 \(A\) 本身）正处于 Fringe 队列中。</li>
+            <li><strong>比较两个终点的 \(f\) 值</strong>：因为 \(A, B\) 均为目标状态，由可采纳性知 \(h(A) = h(B) = 0\)。于是：
+              \[f(A) = g(A) + h(A) = g(A) \;<\; g(B) = g(B) + h(B) = f(B) \implies f(A) < f(B)\]
+            </li>
+            <li><strong>利用 \(h(n)\) 的可采纳性锁死祖先节点 \(n\) 的上界</strong>：因为 \(n\) 位于通往最优目标 \(A\) 的最优路径上，从 \(n\) 走到 \(A\) 的真实最小剩余代价恰好为 \(h^*(n) = g(A) - g(n)\)。由 \(h(n) \le h^*(n)\) 得：
+              \[f(n) = g(n) + h(n) \;\le\; g(n) + h^*(n) = g(A) = f(A)\]
+              联立第 2 步的不等式即得核心传递链：
+              \[f(n) \;\le\; f(A) \;<\; f(B) \quad\Longrightarrow\quad f(n) < f(B)\]
+            </li>
+          </ol>
+          <p><strong>结论</strong>：通往最优解 \(A\) 的每一个祖先节点 \(n\)（包括 \(A\) 自己）的 \(f\) 值都严格小于次优终点 \(B\) 的 \(f\) 值，因此 <strong>\(A\) 的所有祖先以及 \(A\) 本身必定在 \(B\) 被弹出之前率先从优先队列弹出</strong>！A* 树搜索绝不可能提前返回任何次优解 \(B\)。\(\blacksquare\)</p>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 可采纳启发式定义 · L03 P27</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec03/p27.jpg" alt="Lecture 3 Page 27 Admissible Heuristics" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>乐观主义原则</strong>：在吃豆人迷宫里，当前点到右下角终点直线曼哈顿距离是 <code>4</code>，而绕过墙壁真实要走 <code>15</code> 步，\(4 \le 15\) 故曼哈顿距离完全可采纳！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 A* 树搜索最优性证明总纲 · L03 P34</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec03/p34.jpg" alt="Lecture 3 Page 34 Optimality of A* Tree Search Proof" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>三行不等式定乾坤</strong>：① \(f(n) \le f(A)\)；② \(f(A) < f(B)\)；③ \(n\) 必先于 \(B\) 出队扩展 \(\Rightarrow A\) 先于 \(B\) 出队！</div>
+          </div>
+        </div>
+
+        <h2>4. 如何凭空发明好启发式？松弛问题、支配性与半格结构</h2>
+        <h3>4.1 松弛问题法（Relaxed Problems）与八数码（8-Puzzle）经典对比</h3>
+        <p>实战中怎么既不靠瞎猜、又能 100% 保证写出来的启发式满足可采纳性？课件第 47–50 页给出了人工智能最核心的设计武器——<strong>松弛问题（Relaxed Problems）</strong>：</p>
+        <ul>
+          <li><strong>核心原理</strong>：把原游戏规则里的某些动作限制删掉（相当于给玩家开了“穿墙挂”或“瞬移挂”），使合法动作集合变大（\(\mathcal{A}_{\text{orig}}(s) \subseteq \mathcal{A}_{\text{relax}}(s)\)）。因为原问题里的每一条合法通关路径在松弛问题里依然合法，所以<strong>松弛问题的精确最短路代价 \(h_{\text{relax}}(n) = h^*_{\text{relax}}(n)\) 必定小于等于原问题的真实最短路代价 \(h^*(n)\)</strong>——天生可采纳（而且天生满足后面讲的一致性）！</li>
+          <li><strong>经典标杆案例 —— 八数码滑块拼图（8-Puzzle，<code>P48–P51</code>）</strong>：\(3 \times 3\) 棋盘上有 8 块编号 1–8 的滑块和 1 个空格（共 \(9!/2 = 181{,}440\) 个可达状态），每次只能把与空格相邻的一块滑块滑进空格（代价 1）。看两种不同力度的松弛：
+            <ol>
+              <li><strong>松弛启发式 1：错位滑块个数 \(h_{\text{tiles}}(n)\)（Number of Misplaced Tiles，<code>P49</code>）</strong>
+                <ul>
+                  <li><em>对应的松弛规则</em>：“允许任何一块滑块无视棋盘距离与阻挡，花 1 步直接飞回它的目标格子”。</li>
+                  <li>在课件起始局面中，全部 8 块都不在目标位，故 \(h_{\text{tiles}}(\text{start}) = 8\)。当真实最优解深度为 12 步时，盲目 UCS 平均要扩展 <strong>3,600,000（三百六十万）</strong> 个节点，而用 \(h_{\text{tiles}}\) 的 A* 只需扩展 <strong>227</strong> 个节点！</li>
+                </ul>
+              </li>
+              <li><strong>松弛启发式 2：总曼哈顿距离 \(h_{\text{man}}(n)\)（Total Manhattan Distance，<code>P50</code>）</strong>
+                <ul>
+                  <li><em>对应的松弛规则</em>：“每次依然只能上下左右移动一格，但允许滑块直接叠在其他滑块头上穿过去（无视空格限制）”。</li>
+                  <li>此时每块滑块 \(i\) 归位至少要走它当前位置与目标位置的曼哈顿距离之和：
+                    \[h_{\text{man}}(n) = \sum_{i=1}^{8} \Big(\lvert x_i - x_i^{\text{goal}} \rvert + \lvert y_i - y_i^{\text{goal}} \rvert\Big) \quad (\text{起始局面 } h_{\text{man}} = 3 + 1 + 2 + \dots = 18)\]
+                  </li>
+                  <li>深度 12 步时，A* + \(h_{\text{man}}\) 平均仅需扩展 <strong>73</strong> 个节点（又比 \(h_{\text{tiles}}\) 快了 3 倍以上）！</li>
+                </ul>
+              </li>
+            </ol>
+          </li>
+          <li><strong>启发式精度与单节点计算量的权衡（Trade-off，<code>P51</code>）</strong>：如果直接把真实最优代价 \(h^*(n)\) 当启发式，A* 虽然一个冤枉节点都不扩，但为了算出一个节点的 \(h^*(n)\) 就得先把原题完整搜一遍，总耗时反而爆炸！好的启发式应当<strong>在单次计算极快（\(O(1)\) 或线性时间）的前提下，尽可能紧贴 \(h^*(n)\)</strong>。</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 松弛问题构造可采纳启发式 · L03 P47</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec03/p47.jpg" alt="Lecture 3 Page 47 Creating Admissible Heuristics Relaxed Problems" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>罗马尼亚地图与吃豆人</strong>：罗马尼亚导航中的“两点间直线距离（366km）”就是把“必须沿公路开车”松弛为“可以开直升机直线飞”后的精确解。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 八数码启发式 1：错位块数 · L03 P49</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec03/p49.jpg" alt="Lecture 3 Page 49 8-Puzzle Misplaced Tiles" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>威力初显</strong>：12 步最优解下，扩展节点数从 UCS 的 \(3.6 \times 10^6\) 暴降到 <code>227</code>！</div>
+          </div>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 八数码启发式 2：总曼哈顿距离 · L03 P50</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec03/p50.jpg" alt="Lecture 3 Page 50 8-Puzzle Total Manhattan Distance" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>更紧的松弛</strong>：每块错位滑块只要错位，它的曼哈顿距离就 \(\ge 1\)，因此恒有 \(h_{\text{man}}(n) \ge h_{\text{tiles}}(n)\)，12 步仅扩展 <code>73</code> 个节点！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 支配性（Dominance）与启发式半格 · L03 P53</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec03/p53.jpg" alt="Lecture 3 Page 53 Dominance and Semi-Lattice of Heuristics" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>启发式半格（Semi-Lattice）</strong>：最底端是平凡零启发式 \(h=0\)（即 UCS），最顶端是精确真实代价 \(h^*\)；任意两个可采纳启发式取逐点最大值 \(\max(h_a, h_b)\) 依然可采纳且支配两者！</div>
+          </div>
+        </div>
+
+        <h3>4.2 启发式的支配性（Dominance）与 \(\max\) 组合定理（直击 HW1 Q2b-iii！）</h3>
+        <ul>
+          <li><strong>支配性严格定义（Dominance，<code>P53</code> &amp; <code>Note 3 P7</code>）</strong>：给定两个可采纳启发式 \(h_a\) 和 \(h_b\)，若对于状态空间中的<strong>每一个状态 \(n\)</strong> 都有：
+            \[h_a \succeq h_b \quad\Longleftrightarrow\quad \forall n \in \mathcal{S},\;\; h_a(n) \ge h_b(n)\]
+            则称 <strong>\(h_a\) 支配（dominates）\(h_b\)</strong>（例如八数码中 \(\forall n,\, h_{\text{man}}(n) \ge h_{\text{tiles}}(n)\)，故曼哈顿距离支配错位块数）。</li>
+          <li><strong>为什么支配者更好？</strong> 因为两者都不超过真实值 \(h^*(n)\)（\(h_b(n) \le h_a(n) \le h^*(n)\)），数值更大的 \(h_a(n)\) 意味着它<strong>离真实剩余代价更接近、估计更精确</strong>！因为所有满足 \(f(n) < C^*\)（即 \(h(n) < C^* - g(n)\)）的节点都必定会被 A* 扩展，更大的 \(h_a(n)\) 能把更多旁支节点顶到 \(C^*\) 以上，从而<strong>A* 使用 \(h_a\) 扩展的节点数永远不会超过使用 \(h_b\)（除了 \(f(n)=C^*\) 的平局边界点外严格更少）</strong>。</li>
+          <li><strong>半格（Semi-Lattice）与最大值组合法则</strong>：
+            <ul>
+              <li>最底端（Bottom）：<strong>平凡启发式（Trivial Heuristic）</strong> \(h_{\text{zero}}(n) = 0\)，此时 \(f(n) = g(n) + 0 = g(n)\)，<strong>A* 精确退化为一致代价搜索 UCS</strong>！所有可采纳启发式都支配零启发式。</li>
+              <li><strong>\(\max\) 合成定理</strong>：若 \(h_1, h_2, \dots, h_k\) 都是可采纳（或一致）的启发式，但互不支配（有的状态 \(h_1\) 大，有的状态 \(h_2\) 大），则构造函数：
+                \[h_{\max}(n) = \max\big(h_1(n),\, h_2(n),\, \dots,\, h_k(n)\big)\]
+                <strong>100% 依然是可采纳（且一致）的，并且同时支配所有单个 \(h_i\)！</strong>（⚠️ <em>排雷警告</em>：千万不能随便把两个可采纳启发式<strong>相加</strong> \(h_1(n) + h_2(n)\)，相加极易超过 \(h^*(n)\) 破坏可采纳性，除非它们度量的是完全不相交的独立子任务代价！）</li>
+            </ul>
+          </li>
+        </ul>
+
+        <h2>5. 图搜索（Graph Search）与一致性（Consistency）：补齐最后一块拼图</h2>
+        <h3>5.1 树搜索的指数级重复灾难与 Graph Search（Closed Set）</h3>
+        <p>在栅格迷宫中，从 \((0,0)\) 走到 \((2,2)\) 有 \(\binom{4}{2}=6\) 条不同走法，走到 \((10,10)\) 有 \(\binom{20}{10}=184{,}756\) 条走法！不做判重的树搜索会把同一个状态 \((x,y)\) 当成成千上万个不同的树节点反复扩展（<code>P55–P56</code>）。解决方案就是升级为 <strong>图搜索（Graph Search，<code>P57</code> &amp; <code>Note 3 P5</code>）</strong>：</p>
+        <pre><code>function GRAPH-SEARCH(problem, frontier) returns a solution node or failure:
+    closed ← EMPTY-HASH-SET()                      # ⚠️ 必须用哈希集合 Hash Set (O(1)查询)，严禁用 List (O(n))！
+    frontier.INSERT( MAKE-NODE(problem.INITIAL-STATE, cost = 0) )
+    while not frontier.IS-EMPTY() do:
+        node ← frontier.POP()
+        if problem.IS-GOAL(node.state) then return node
+        if node.state not in closed then:          # 核心判重：若该状态此前已被扩展过，直接丢弃跳过！
+            closed.ADD(node.state)                 # 首次扩展该状态，记入 Closed Set (又称 Explored / Reached Set)
+            for each child in EXPAND(problem, node) do:
+                if child.state not in closed then:
+                    frontier.INSERT(child)
+    return failure</code></pre>
+
+        <h3>5.2 惊天反转：为什么“仅满足可采纳性”在 A* 图搜索中会丢失最优解？（P58 必考反例）</h3>
+        <p>加上 <code>closed</code> 集合保证“每个状态一辈子最多只扩展一次”后，如果某个中间状态 \(C\) <strong>第一次被弹出扩展时走的是次优绕远路</strong>，它就会被锁进 <code>closed</code> 集合；等后面真正的最优路径到达 \(C\) 时，就会被 <code>if node.state not in closed</code> 无情拦在门外！</p>
+        <p>直接看课件第 58 页的<strong>五节点反例（必考看图分析！）</strong>：</p>
+        <ul>
+          <li><strong>图结构与真实最优解</strong>：<code>S → A (1) → C (1) → G (3)</code> 总代价 \(1+1+3 = \mathbf{5}\)（全局最优！）；另一条路 <code>S → B (1) → C (2) → G (3)</code> 总代价 \(1+2+3 = \mathbf{6}\)（次优）。</li>
+          <li><strong>检查可采纳性</strong>：各点到 <code>G</code> 的真实最短距离分别为 \(h^*(S)=5, h^*(A)=4, h^*(B)=5, h^*(C)=3, h^*(G)=0\)。题目给的启发值为 \(h(S)=2, h(A)=4, h(B)=1, h(C)=1, h(G)=0\)——<strong>每一个点都满足 \(0 \le h(n) \le h^*(n)\)，100% 可采纳！</strong></li>
+          <li><strong>A* Graph Search 翻车全过程</strong>：
+            <ol>
+              <li>弹出 <code>S</code>（<code>closed = {S}</code>），入队 <code>A (f = 1+4 = 5)</code> 和 <code>B (f = 1+1 = 2)</code>；</li>
+              <li>因为 \(2 < 5\)，先弹出 <code>B</code>（<code>closed = {S, B}</code>），沿着次优边扩展出 <code>C (g = 1+2 = 3, f = 3+1 = 4)</code>；</li>
+              <li>此时队列里是 <code>C (f = 4)</code> 和 <code>A (f = 5)</code>！因为 \(4 < 5\)，<strong>次优路径生出的 <code>C (g=3)</code> 竟然赶在 <code>A (f=5)</code> 之前被弹出了！</strong> 于是 <code>C</code> 被锁进 <code>closed = {S, B, C}</code>，并入队 <code>G (g = 3+3 = 6, f = 6)</code>；</li>
+              <li>下一轮终于轮到 <code>A (f = 5)</code> 出队（<code>closed = {S, B, C, A}</code>），它生成了更便宜的最优子节点 <code>C (g = 1+1 = 2, f = 2+1 = 3)</code>；<strong>但此时 <code>C</code> 已经在 <code>closed</code> 集合里了！</strong> 最优分支被当场丢弃，最后弹出 <code>G (cost = 6)</code> 宣告翻车！</li>
+            </ol>
+          </li>
+          <li><strong>罪魁祸首在哪？</strong> 看边 <code>A → C</code>（真实边权仅为 <code>1</code>）：在 <code>A</code> 点启发式估计离终点还有 \(h(A)=4\)，往前走一步代价 <code>1</code> 到了 <code>C</code>，估计距离突然暴跌了 \(4 - 1 = 3\)（变成 \(h(C)=1\)）！启发式对单条边 <code>A → C</code> 的差值估计（\(3\)）<strong>高估</strong>了这条边的真实步代价（\(1\)），导致路径 <code>A → C</code> 上的 \(f\) 值出现了<strong>倒挂下降</strong>（\(f(A)=5 \to f(C)=3\)）！</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 图搜索（Closed Set）核心思想 · L03 P57</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec03/p57.jpg" alt="Lecture 3 Page 57 Graph Search Closed Set" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>工程考点</strong>：<code>closed set</code> 必须存为哈希集合 <code>set</code>（查询 \(O(1)\)），若误存为数组列表 <code>list</code>（每次查询 \(O(N)\)），图搜索的加速红利将荡然无存。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 A* 图搜索在不一致启发式下翻车 · L03 P58</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec03/p58.jpg" alt="Lecture 3 Page 58 A* Graph Search Gone Wrong" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>记住这张经典反例图</strong>：虽然 \(h(A)=4 \le h^*(A)=4\) 可采纳，但边 <code>A→C</code> 上 \(h(A)-h(C) = 4-1 = 3 > \text{cost}(A,C)=1\)，导致次优 <code>C</code> 抢先占坑 Closed Set！</div>
+          </div>
+        </div>
+
+        <h3>5.3 一致性 / 单调性（Consistency）定义与 A* 图搜索最优性证明</h3>
+        <p>为了彻底杜绝上述 \(f\) 值倒挂，我们需要比可采纳性更强一步的性质——<strong>一致性（Consistency，又称单调性 Monotonicity，<code>P59–P62</code> &amp; <code>Note 3 P6</code>）</strong>：要求启发式不仅对“到终点的总代价”不高估，而且对<strong>图中每一条有向边 \((n, n')\) 的步代价也不高估（三角不等式）</strong>：</p>
+        <div class="formula">
+          \[\text{Consistency:} \qquad \forall \text{ edge } (n \xrightarrow{a} n'), \quad h(n) - h(n') \;\le\; c(n, a, n') \quad \Longleftrightarrow \quad h(n) \;\le\; c(n, a, n') + h(n')\]
+        </div>
+        <p>（同时对所有目标状态规定 \(h(G) = 0\)。）一致性立刻带来三大黄金推论：</p>
+        <ol>
+          <li><strong>推论 1 —— 沿任意路径 \(f(n)\) 单调不减（Monotonicity of \(f\)）</strong>：对任意父子转移 \(n \to n'\)，利用 \(h(n) \le c(n,a,n') + h(n')\) 得：
+            \[f(n') = g(n') + h(n') = \big(g(n) + c(n,a,n')\big) + h(n') \;\ge\; g(n) + h(n) = f(n)\]
+            既然沿着任何路径往下走 \(f\) 值永远只增不减，A* 就会严格按照递增的 \(f\)-等高线一层层弹出节点；因此<strong>任何一个状态 \(s\) 第一次从优先队列弹出进入 Closed Set 时，到达它的路径必定已经是通往 \(s\) 的全局最短路径（\(g(s) = g^*(s)\)）</strong>！从而 A* Graph Search 保证 100% 最优！</li>
+          <li><strong>推论 2 —— 一致性必蕴含可采纳性（Consistency \(\implies\) Admissibility），反之不成立！</strong>
+            <p><em>一句话证明</em>：任取状态 \(n\)，沿着从 \(n\) 到最近目标 \(G\) 的真实最优路径 \(n = s_0 \to s_1 \to \dots \to s_k = G\) 将每条边的一致性不等式 \(h(s_{i-1}) - h(s_i) \le c(s_{i-1}, s_i)\) 累加（裂项相消），结合 \(h(G)=0\) 立得 \(h(n) = h(n) - h(G) \le \sum_{i=1}^k c(s_{i-1}, s_i) = h^*(n)\)。而刚才 `P58`（以及下面 `HW1 Q2b` 的 \(h_2\)）就是“可采纳但不一致”的标准反例！</p>
+          </li>
+          <li><strong>推论 3 —— 由松弛问题导出的自然启发式（如曼哈顿距离、错位块数、欧氏距离）几乎全都是天然一致的！</strong> UCS（\(h(n)=0\)）因为 \(0 - 0 \le c(n,a,n')\)（边权非负），无论是树搜索还是图搜索都天然一致且最优。</li>
+        </ol>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 一致性三角不等式与 \(f\) 单调不减 · L03 P59</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec03/p59.jpg" alt="Lecture 3 Page 59 Consistency of Heuristics" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>做题检查口诀</strong>：逐条边核对“起点 \(h\) 减去终点 \(h\) 是否 \(\le\) 该边权值”！只要有一条边出现 \(h(n) - h(n') > \text{cost}(n, n')\)，该启发式就不一致！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 A* 最优性条件终极总结 · L03 P62</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec03/p62.jpg" alt="Lecture 3 Page 62 A* Optimality Summary" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>必背四句话</strong>：① 树搜索 A* 最优 \(\Leftarrow\) 可采纳（Admissible）；② 图搜索 A* 最优 \(\Leftarrow\) 一致（Consistent）；③ 一致 \(\Rightarrow\) 可采纳；④ UCS 是 \(h=0\) 的特例。</div>
+          </div>
+        </div>
+
+        <h2>6. 实战满分通关：HW1 Question 2（22 分全真大题）官方评分细则精解</h2>
+        <p>这道大题几乎就是期末试卷第一道 25 分大题（Q1. Agents and Search）的 1:1 预演！我们把原题地图高清重绘，并逐问拆解 Dr Pengfei Fan 标准答案的每一个得分点。</p>
+
+        <h3>6.1 HW1 Q2(a)：Quest for the Power Orb — 五大搜索算法图搜索手算追踪 [15 Marks]</h3>
+        <p><strong>题目设定</strong>：英雄初始位于区域 <code>A</code>，地图中有<strong>两个胜利目标区域 <code>G</code> 和 <code>E</code></strong>（均装有能量球 Power Orb，浅灰底高亮标出）。有向边上标注了通行时间代价，每个圆圈内标注了该区域到最近能量球的启发式估计 \(h\)。请使用<strong>图搜索（Graph Search，不重复访问已探索区域）</strong>分别运行 DFS、BFS、UCS、Greedy、A*，并在<strong>优先级相同时按字母表顺序打破平局（Alphabetical tie-breaking，如 C 优先于 D，E 优先于 F）</strong>。对每种算法汇报：① 加入 Explored Set 的节点顺序（1 分）；② 最终到达能量球的路径（1 分）；③ 路径总代价（1 分）。</p>
+
+        <div class="diagram-box">
+          <svg viewBox="0 0 760 330" width="760" height="330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="HW1 Q2a Figure 1 Quest for the Power Orb 有向带权启发式地图">
+            <defs>
+              <marker id="arrHW1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#13261f"/>
+              </marker>
+            </defs>
+            <rect x="6" y="6" width="748" height="318" rx="13" fill="var(--svg-card)" stroke="var(--svg-stroke)" stroke-width="1.5"/>
+            <text x="380" y="28" text-anchor="middle" font-size="14" font-weight="800" fill="var(--svg-text)">HW1 Figure 1：Quest for the Power Orb（起点 A；双目标终点 G 与 E 已高亮）</text>
+
+            <!-- Directed Edges -->
+            <!-- B -> A (cost 2) -->
+            <line x1="208" y1="100" x2="387" y2="75" stroke="#13261f" stroke-width="2" marker-end="url(#arrHW1)"/>
+            <text x="292" y="79" font-size="13" font-weight="800" fill="#117a56">2</text>
+
+            <!-- A -> C (cost 2) -->
+            <line x1="418" y1="100" x2="335" y2="148" stroke="#13261f" stroke-width="2" marker-end="url(#arrHW1)"/>
+            <text x="363" y="117" font-size="13" font-weight="800" fill="#117a56">2</text>
+
+            <!-- A -> D (cost 1) -->
+            <line x1="420" y1="100" x2="420" y2="144" stroke="#13261f" stroke-width="2" marker-end="url(#arrHW1)"/>
+            <text x="431" y="128" font-size="13" font-weight="800" fill="#117a56">1</text>
+
+            <!-- A -> E (cost 3) -->
+            <line x1="424" y1="100" x2="515" y2="148" stroke="#13261f" stroke-width="2" marker-end="url(#arrHW1)"/>
+            <text x="480" y="117" font-size="13" font-weight="800" fill="#117a56">3</text>
+
+            <!-- F -> B (cost 3) -->
+            <line x1="255" y1="246" x2="188" y2="136" stroke="#13261f" stroke-width="2" marker-end="url(#arrHW1)"/>
+            <text x="204" y="198" font-size="13" font-weight="800" fill="#117a56">3</text>
+
+            <!-- C -> F (cost 2) -->
+            <line x1="312" y1="202" x2="275" y2="245" stroke="#13261f" stroke-width="2" marker-end="url(#arrHW1)"/>
+            <text x="278" y="218" font-size="13" font-weight="800" fill="#117a56">2</text>
+
+            <!-- C -> G (cost 1) -->
+            <line x1="322" y1="202" x2="362" y2="245" stroke="#13261f" stroke-width="2" marker-end="url(#arrHW1)"/>
+            <text x="351" y="219" font-size="13" font-weight="800" fill="#117a56">1</text>
+
+            <!-- D -> G (cost 1) -->
+            <line x1="415" y1="202" x2="380" y2="245" stroke="#13261f" stroke-width="2" marker-end="url(#arrHW1)"/>
+            <text x="385" y="219" font-size="13" font-weight="800" fill="#117a56">1</text>
+
+            <!-- D -> H (cost 3) -->
+            <line x1="425" y1="202" x2="470" y2="245" stroke="#13261f" stroke-width="2" marker-end="url(#arrHW1)"/>
+            <text x="456" y="219" font-size="13" font-weight="800" fill="#117a56">3</text>
+
+            <!-- E -> H (cost 1) -->
+            <line x1="522" y1="202" x2="484" y2="245" stroke="#13261f" stroke-width="2" marker-end="url(#arrHW1)"/>
+            <text x="490" y="219" font-size="13" font-weight="800" fill="#117a56">1</text>
+
+            <!-- E -> I (cost 1) -->
+            <line x1="532" y1="202" x2="575" y2="245" stroke="#13261f" stroke-width="2" marker-end="url(#arrHW1)"/>
+            <text x="562" y="219" font-size="13" font-weight="800" fill="#117a56">1</text>
+
+            <!-- Nodes -->
+            <!-- A (Start) -->
+            <circle cx="420" cy="72" r="28" fill="#e6f6ef" stroke="#117a56" stroke-width="2.5"/>
+            <text x="420" y="69" text-anchor="middle" font-size="16" font-weight="800" fill="#0d5c40">A</text>
+            <text x="420" y="86" text-anchor="middle" font-size="12" font-weight="700" fill="#0d5c40">h=2</text>
+
+            <!-- B -->
+            <circle cx="180" cy="108" r="28" fill="#ffffff" stroke="#13261f" stroke-width="2"/>
+            <text x="180" y="105" text-anchor="middle" font-size="16" font-weight="800" fill="#13261f">B</text>
+            <text x="180" y="122" text-anchor="middle" font-size="12" fill="#4f665d">h=4</text>
+
+            <!-- C -->
+            <circle cx="318" cy="174" r="28" fill="#ffffff" stroke="#13261f" stroke-width="2"/>
+            <text x="318" y="171" text-anchor="middle" font-size="16" font-weight="800" fill="#13261f">C</text>
+            <text x="318" y="188" text-anchor="middle" font-size="12" fill="#4f665d">h=1</text>
+
+            <!-- D -->
+            <circle cx="420" cy="174" r="28" fill="#ffffff" stroke="#13261f" stroke-width="2"/>
+            <text x="420" y="171" text-anchor="middle" font-size="16" font-weight="800" fill="#13261f">D</text>
+            <text x="420" y="188" text-anchor="middle" font-size="12" fill="#4f665d">h=1</text>
+
+            <!-- E (GOAL!) -->
+            <circle cx="526" cy="174" r="28" fill="#d1fae5" stroke="#0f766e" stroke-width="3"/>
+            <text x="526" y="171" text-anchor="middle" font-size="16" font-weight="900" fill="#064e3b">E ★</text>
+            <text x="526" y="188" text-anchor="middle" font-size="12" font-weight="800" fill="#064e3b">h=0</text>
+
+            <!-- F -->
+            <circle cx="264" cy="272" r="28" fill="#ffffff" stroke="#13261f" stroke-width="2"/>
+            <text x="264" y="269" text-anchor="middle" font-size="16" font-weight="800" fill="#13261f">F</text>
+            <text x="264" y="286" text-anchor="middle" font-size="12" fill="#4f665d">h=6</text>
+
+            <!-- G (GOAL!) -->
+            <circle cx="372" cy="272" r="28" fill="#d1fae5" stroke="#0f766e" stroke-width="3"/>
+            <text x="372" y="269" text-anchor="middle" font-size="16" font-weight="900" fill="#064e3b">G ★</text>
+            <text x="372" y="286" text-anchor="middle" font-size="12" font-weight="800" fill="#064e3b">h=0</text>
+
+            <!-- H (Not goal even though h=0!) -->
+            <circle cx="478" cy="272" r="28" fill="#ffffff" stroke="#13261f" stroke-width="2"/>
+            <text x="478" y="269" text-anchor="middle" font-size="16" font-weight="800" fill="#13261f">H</text>
+            <text x="478" y="286" text-anchor="middle" font-size="12" fill="#4f665d">h=0</text>
+
+            <!-- I (Not goal even though h=0!) -->
+            <circle cx="586" cy="272" r="28" fill="#ffffff" stroke="#13261f" stroke-width="2"/>
+            <text x="586" y="269" text-anchor="middle" font-size="16" font-weight="800" fill="#13261f">I</text>
+            <text x="586" y="286" text-anchor="middle" font-size="12" fill="#4f665d">h=0</text>
+          </svg>
+          <div class="diagram-caption">图 3.1：<code>HW1 Question 2(a)</code> 原题地图 1:1 矢量复刻（注意两处精妙陷阱：① 左翼存在有向环 <code>A → C → F → B → A</code>；② <code>H</code> 和 <code>I</code> 虽然 \(h=0\)，但题干明确规定只有 <strong><code>G</code> 和 <code>E</code></strong> 是包含能量球的 Goal Regions！）</div>
+        </div>
+
+        <p>逐一核对五种算法的官方标准答案（<code>HW1_Solutions</code> P4）与每一步队列演变：</p>
+        <table>
+          <thead>
+            <tr>
+              <th>搜索策略</th>
+              <th>分步队列与平局决胜推演过程</th>
+              <th>官方标答三要素（各 1 分，共 15 分）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>i) DFS</strong><br/>[3 marks]</td>
+              <td>• 扩展 <code>A</code>（Explored: <code>A</code>），子节点深度均为 1：<code>{C, D, E}</code>，按字母序先深钻 <strong><code>C</code></strong>；<br/>• 扩展 <code>C</code>（Explored: <code>A, C</code>），子节点深度均为 2：<code>{F, G}</code>，按字母序先选 <strong><code>F</code></strong>（擦肩而过没选 <code>G</code>！）；<br/>• 扩展 <code>F</code>（Explored: <code>A, C, F</code>），唯一子节点为深度 3 的 <strong><code>B</code></strong>；<br/>• 扩展 <code>B</code>（Explored: <code>A, C, F, B</code>），唯一子节点 <code>A</code> 已在 Explored 集中，死胡同回溯到深度 2 的兄弟节点 <strong><code>G</code></strong>；<br/>• 访问 <code>G</code> 命中终点停机！</td>
+              <td>• <strong>Explored set</strong>: <code>A, C, F, B, G</code><br/>• <strong>Path</strong>: <code>A, C, G</code><br/>• <strong>Cost</strong>: \(2 + 1 = \mathbf{3}\)</td>
+            </tr>
+            <tr>
+              <td><strong>ii) BFS</strong><br/>[3 marks]</td>
+              <td>• 初始检查起点 <code>A</code> 非目标，扩展 <code>A</code>（Explored: <code>A</code>），生成第 1 层子节点 <code>C, D, E</code>。<br/>• <strong>⚠️ 特别注意 Dr Fan 采纳的 AIMA 教材 BFS 早测目标约定（见下方考点框）</strong>：在生成 <code>A</code> 的直接子节点时发现第 1 层的 <strong><code>E</code></strong> 已经是目标区域，直接命中返回！（无需再把同层的非目标 <code>C, D</code> 放进 Explored 集展开下一层）。</td>
+              <td>• <strong>Explored set</strong>: <code>A, E</code><br/>• <strong>Path</strong>: <code>A, E</code><br/>• <strong>Cost</strong>: \(\mathbf{3}\)</td>
+            </tr>
+            <tr>
+              <td><strong>iii) UCS</strong><br/>[3 marks]</td>
+              <td>• 弹出 <code>A (g=0)</code> → Frontier: <code>[D:1, C:2, E:3]</code>；<br/>• 弹出最小代价 <code>D (g=1)</code> → 生出 <code>G (g=1+1=2)</code>, <code>H (g=1+3=4)</code>。Frontier: <code>[C:2, G:2, E:3, H:4]</code>；<br/>• <strong>关键平局</strong>：<code>C (g=2)</code> 与 <code>G (g=2)</code> 累计代价同为 2！按字母序 <strong><code>C</code> 在 <code>G</code> 前面</strong>，故必须先弹出 <code>C</code>！<br/>• 弹出 <code>C (g=2)</code> → 生出 <code>G (g=3)</code>, <code>F (g=4)</code>；<br/>• 下一轮最小代价为 <code>G (g=2, 来自 A→D→G)</code>，弹出 <code>G</code> 命中目标停机！</td>
+              <td>• <strong>Explored set</strong>: <code>A, D, C, G</code><br/>• <strong>Path</strong>: <code>A, D, G</code><br/>• <strong>Cost</strong>: \(1 + 1 = \mathbf{2}\)（全局最优！）</td>
+            </tr>
+            <tr>
+              <td><strong>iv) Greedy</strong><br/>[3 marks]</td>
+              <td>• 按 \(h(n)\) 排序！弹出 <code>A (h=2)</code> → 入队子节点：<code>C (h=1)</code>, <code>D (h=1)</code>, <strong><code>E (h=0)</code></strong>；<br/>• 队列中最小启发值为 <code>E (h=0)</code>（比 <code>C, D</code> 的 \(h=1\) 都小）！<br/>• 弹出 <code>E</code> 命中目标停机（掉进代价 3 的次优目标陷阱）。</td>
+              <td>• <strong>Explored set</strong>: <code>A, E</code><br/>• <strong>Path</strong>: <code>A, E</code><br/>• <strong>Cost</strong>: \(\mathbf{3}\)（次优）</td>
+            </tr>
+            <tr>
+              <td><strong>v) A*</strong><br/>[3 marks]</td>
+              <td>• 按 \(f(n) = g(n) + h(n)\) 排序！弹出 <code>A (f=0+2=2)</code> → 入队：<br/>  <code>D (f = 1+1 = 2)</code>，<code>C (f = 2+1 = 3)</code>，<code>E (f = 3+0 = 3)</code>；<br/>• 最小 \(f\) 唯一为 <strong><code>D (f=2)</code></strong>！弹出 <code>D</code> → 入队：<br/>  <strong><code>G (f = 2+0 = 2)</code></strong>，<code>H (f = 4+0 = 4)</code>；<br/>• 此时队列为 <code>[G:2, C:3, E:3, H:4]</code>——<strong>看 A* 比 UCS 高明在哪：<code>G (f=2)</code> 严格小于 <code>C (f=3)</code>，根本不发生平局，直接跳过 <code>C</code> 弹出 <code>G</code> 停机！</strong></td>
+              <td>• <strong>Explored set</strong>: <code>A, D, G</code><br/>• <strong>Path</strong>: <code>A, D, G</code><br/>• <strong>Cost</strong>: \(1 + 1 = \mathbf{2}\)（全局最优且扩展节点比 UCS 更少！）</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="callout-exam">
+          <div class="callout-title">💡 阅卷评分细节揭秘：为什么官方标答里 BFS 的 Explored Set 是 <code>A, E</code> 而不是 <code>A, C, D, E</code>？</div>
+          <p>在 Russell &amp; Norvig《AIMA 第四版》第 3.4.1 节中，专门为 <strong>BFS</strong> 设计了“<strong>生成子节点时立刻做 Early Goal Test</strong>”的优化（因为 BFS 按层步数递增，只要第 1 层生成了目标 <code>E</code>，第 1 层绝对不可能还有步数更少的解，所以展开 <code>A</code> 时一看到子节点列表里有目标 <code>E</code> 就直接达成，<code>C</code> 和 <code>D</code> 根本没被展开，因此 Explored Set 为 <code>A, E</code>）；而 <strong>UCS 和 A*</strong> 因为步数少不代表代价小，<strong>绝对禁止早测目标，必须在 POP 出队时做 Late Goal Test</strong>（所以 UCS 必须按 `g=2` 字母序先弹 `C` 再弹 `G`，得到 `A, D, C, G`）！期末考试若遇到 BFS 同层有排在目标字母前面的兄弟节点，你可以在卷面上写 <code>Explored set: A, E (early goal test on generation; or A, C, D, E if goal-tested on pop)</code>，两全其美、滴水不漏！</p>
+        </div>
+
+        <h3>6.2 HW1 Q2(b)：Heuristics for Pacman's Maze — 可采纳性、一致性与支配性判定 [7 Marks]</h3>
+        <p><strong>原题表格与条件</strong>：给定迷宫中 5 个状态的三个候选启发式函数 \(h_1, h_2, h_3\) 与真实到终点最短代价 \(h^*(n)\)，以及三条已知有向边：<code>A → B (cost = 2)</code>、<code>B → C (cost = 2)</code>、<code>C → D (cost = 1)</code>：</p>
+        <table>
+          <thead>
+            <tr>
+              <th>State \(n\)</th>
+              <th>\(h_1(n)\)</th>
+              <th>\(h_2(n)\)</th>
+              <th>\(h_3(n)\)</th>
+              <th>True cost to goal \(h^*(n)\)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>A</strong></td><td>5</td><td>3</td><td>4</td><td>6</td></tr>
+            <tr><td><strong>B</strong></td><td>4</td><td>2</td><td>3</td><td>5 <em>（题卷印 4，标答印 5，结论完全一致）</em></td></tr>
+            <tr><td><strong>C</strong></td><td>2</td><td>2</td><td>2</td><td>2</td></tr>
+            <tr><td><strong>D</strong></td><td>1</td><td>0</td><td>1</td><td>1</td></tr>
+            <tr><td><strong>Goal</strong></td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+          </tbody>
+        </table>
+
+        <ul>
+          <li><strong>第 i) 问：哪些启发式是可采纳的（Admissible）？请说明理由。[2 marks]</strong>
+            <ul>
+              <li><em>满分答法</em>：定义：若 \(\forall n,\; 0 \le h(n) \le h^*(n)\)，则 \(h\) 可采纳（1 分）。逐行核对表格：在状态 <code>A</code>（\(5,3,4 \le 6\)）、<code>B</code>（\(4,2,3 \le 4\text{ 或 }5\)）、<code>C</code>（\(2,2,2 \le 2\)）、<code>D</code>（\(1,0,1 \le 1\)）、<code>Goal</code>（\(0,0,0 \le 0\)）上，<strong>三个启发式 \(h_1, h_2, h_3\) 全部满足 \(h(n) \le h^*(n)\)</strong>，因此 <strong>\(h_1, h_2, h_3\) 全部都是可采纳的（All three are admissible）</strong>！（1 分）</li>
+            </ul>
+          </li>
+          <li><strong>第 ii) 问：其中是否存在不一致（Inconsistent）的启发式？请针对给定边验证。[2 marks]</strong>
+            <ul>
+              <li><em>满分答法</em>：定义：一致性要求对每条有向边 \((n, n')\) 满足 \(h(n) - h(n') \le \text{cost}(n, n')\)。逐一检查三条边：
+                <ul>
+                  <li>对 \(h_1\)：<code>A→B</code>: \(5-4=1 \le 2\) ✅；<code>B→C</code>: \(4-2=2 \le 2\) ✅；<code>C→D</code>: \(2-1=1 \le 1\) ✅（一致）；</li>
+                  <li>对 \(h_3\)：<code>A→B</code>: \(4-3=1 \le 2\) ✅；<code>B→C</code>: \(3-2=1 \le 2\) ✅；<code>C→D</code>: \(2-1=1 \le 1\) ✅（一致）；</li>
+                  <li>对 <strong>\(h_2\)</strong>：<code>A→B</code>: \(3-2=1 \le 2\) ✅；<code>B→C</code>: \(2-2=0 \le 2\) ✅；但在边 <strong><code>C → D (cost = 1)</code></strong> 上：
+                    \[h_2(C) - h_2(D) = 2 - 0 = \mathbf{2} \;>\; \text{cost}(C, D) = \mathbf{1} \quad\text{❌ 违反一致性！}\]
+                  </li>
+                </ul>
+                故 <strong>\(h_2\) 是不一致的（inconsistent）</strong>（指出 \(h_2\) 得 1 分，写出 <code>C→D</code> 边上的不等式违例得 1 分）。
+              </li>
+            </ul>
+          </li>
+          <li><strong>第 iii) 问：哪个启发式支配（Dominates）其他启发式？请解释。[3 marks]</strong>
+            <ul>
+              <li><em>满分答法</em>：定义：若 \(\forall n,\; h_a(n) \ge h_b(n)\)，则称 \(h_a\) 支配 \(h_b\)（\(h_a \succeq h_b\)）。逐状态比较三列数值：
+                <ul>
+                  <li>在所有状态上均有 \(h_1(n) \ge h_3(n)\)（\(5\ge 4,\, 4\ge 3,\, 2\ge 2,\, 1\ge 1,\, 0\ge 0\)）\(\implies \mathbf{h_1 \text{ dominates } h_3}\)（1 分）；</li>
+                  <li>在所有状态上均有 \(h_3(n) \ge h_2(n)\)（\(4\ge 3,\, 3\ge 2,\, 2\ge 2,\, 1\ge 0,\, 0\ge 0\)）\(\implies \mathbf{h_3 \text{ dominates } h_2}\)（1 分）；</li>
+                  <li>由传递性（或直接比较 \(h_1 \ge h_2\)），\(\mathbf{h_1 \text{ dominates } h_2}\)，完整支配链为 <strong>\(h_1 \succeq h_3 \succeq h_2\)</strong>，故 <strong>\(h_1\) 支配其余所有启发式</strong>（且 \(h_1\) 既可采纳又一致，是 A* 的最佳选择！）（1 分）。</li>
+                </ul>
+              </li>
+            </ul>
+          </li>
+        </ul>
+
+        <h2>7. 本讲交互式自测（Interactive Quiz）</h2>
+        <div class="quiz-wrap">
+          <details class="quiz-item">
+            <summary>自测 1：如果 \(h_1(n)\) 和 \(h_2(n)\) 都是可采纳启发式，那么平均值 \(h_{\text{avg}}(n) = \frac{1}{2}\big(h_1(n) + h_2(n)\big)\) 是否一定可采纳？在实战中我们应该用 \(h_{\text{avg}}\) 还是 \(h_{\max} = \max(h_1, h_2)\)？为什么？</summary>
+            <div class="quiz-ans">
+              <p><strong>1. 可采纳性判定</strong>：<strong>是的，\(h_{\text{avg}}\) 一定可采纳！</strong> 因为对任意状态 \(n\)，\(0 \le h_1(n) \le h^*(n)\) 且 \(0 \le h_2(n) \le h^*(n)\)，两式相加除以 2 立得 \(0 \le \frac{h_1(n)+h_2(n)}{2} \le \frac{h^*(n)+h^*(n)}{2} = h^*(n)\)。</p>
+              <p><strong>2. 实战选择</strong>：<strong>绝对应该选 \(h_{\max}(n) = \max(h_1(n), h_2(n))\)，而不是 \(h_{\text{avg}}(n)\)！</strong> 因为对任意实数恒有 \(\max(h_1(n), h_2(n)) \ge \frac{h_1(n)+h_2(n)}{2}\)，即 <strong>\(h_{\max}\) 严格支配（dominates）\(h_{\text{avg}}\)</strong>，两者计算复杂度完全一样（都是算完 \(h_1, h_2\) 做一次 \(O(1)\) 运算），但 \(h_{\max}\) 更接近 \(h^*\)，能让 A* 扩展更少的节点！</p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>自测 2：图搜索（Graph Search）加入 Closed Set 后，会不会破坏 BFS 或 DFS 的完备性（Completeness）？会不会破坏 BFS（等边权时）或 UCS 的最优性？</summary>
+            <div class="quiz-ans">
+              <ul>
+                <li><strong>对完备性只有好处、绝无坏处！</strong> 在有限状态空间图中，原本会因为环路而无限死循环的树搜索 DFS，一旦升级为 Graph Search，因为状态总数 \(\lvert \mathcal{S} \rvert\) 有限且每个状态最多扩展一次，<strong>连 DFS 都变成完备的了</strong>！BFS 和 UCS 自然继续保持完备。</li>
+                <li><strong>对 BFS（等正边权）与 UCS 的最优性也完全不会破坏！</strong> 因为 BFS 按步数单调不减扩展，UCS（等同于 \(h(n)=0\) 的一致启发式 A*）按累计非负代价 \(g(n)\) 单调不减扩展，每个状态第一次进入 Closed Set 时天然就是最短路径！<strong>唯独“使用可采纳但不一致启发式的 A*”会被 Graph Search 破坏最优性。</strong></li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <div class="source-list">
+          <div class="source-list-title">SLIDE MAP / 本讲已收录原页（18 页）与配套资料</div>
+          <div class="source-item">• <code>EBU6232-2627-lec03.pdf</code>：P07, P10, P12, P15, P22, P23, P24, P27, P34, P37, P47, P49, P50, P53, P57, P58, P59, P62（共 18 页核心原图）</div>
+          <div class="source-item">• 配套官方讲义与真题：<code>EBU6232-2526-note03.pdf</code>（P1–P8 全文定理证明）、<code>HW1_Solutions_2627_EBU6232_AI_in_Games.pdf</code>（Question 2a &amp; 2b 共 22 分满分解析）</div>
+        </div>
+      </article>
+      <div class="chapter-actions">
+        <button class="mark-read">✓ 标记本讲已读</button>
+        <div>
+          <button class="prev-btn">← 上一讲</button>
+          <button class="next-btn">下一讲 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- LECTURE 04                                                -->
+    <!-- ========================================================= -->
+    <section class="chapter-panel" data-id="lec04" id="chapter-lec04" aria-label="Lecture 4｜约束满足问题 CSP I：建模、回溯、前向检验与 AC-3">
+      <div class="chapter-topline">
+        <span class="chapter-index">LECTURE 04 · MODULE 2 (CSPs &amp; CONSTRAINT PROPAGATION)</span>
+        <span class="paper-section">EBU6232-2627-lec04.pdf (46p) + note04.pdf (7p) + HW2 Q3 (16m) · 18 页原图辅助</span>
+      </div>
+      <article class="paper">
+        <h1>Lecture 4｜约束满足问题（CSP I）：形式化建模、回溯搜索、前向检验与 AC-3 弧一致性</h1>
+        <blockquote>
+          <p><strong>全讲核心主线</strong>：前三讲解决的是<strong>规划问题（Planning）</strong>——状态被当成黑盒，我们要找一条从起点通往终点的最优动作路径；而本讲与下一讲聚焦另一大类核心游戏 AI 问题——<strong>识别与配置问题（Identification：如战略游戏领土势力分配、数独解谜、程序化关卡生成 PCG、赛事排班）</strong>：<strong>怎么走过去的过程根本不重要，唯一重要的是找到一组同时满足所有规则约束的变量赋值！</strong> 一旦把状态黑盒拆开成<strong>“变量（Variables）+ 值域（Domains）+ 约束（Constraints）”</strong>三元组，我们就能利用<strong>回溯搜索（Backtracking）</strong>配合<strong>前向检验（Forward Checking）</strong>与<strong>弧一致性传播（AC-3）</strong>提前剪除死胡同，实现指数级提速。</p>
+        </blockquote>
+
+        <h2>1. 规划问题 vs 识别问题：打开状态的“黑盒”</h2>
+        <h3>1.1 为什么要把 CSP 从普通搜索里独立出来？（P02, P04）</h3>
+        <ul>
+          <li><strong>标准搜索（Standard Search = Planning）</strong>：状态 \(s\) 对算法来说是一个<strong>不透明黑盒（Black Box）</strong>——A* 或 UCS 除了调用 <code>IsGoal(s)</code> 和 <code>Successors(s)</code> 外，根本看不见状态内部长什么样，只能靠问题专属的启发式函数引路，且极其关心<strong>路径顺序与累计代价</strong>。</li>
+          <li><strong>约束满足问题（Constraint Satisfaction Problems, CSPs = Identification）</strong>：我们只关心最终那个满足全部规则的<strong>目标配置本身（The goal itself is important, not the path）</strong>！为此我们把状态打开，用一套标准化的形式语言表示为<strong>三元组 \(\langle X, D, C \rangle\)</strong>：
+            <ol>
+              <li><strong>变量集合（Variables）</strong>：\(X = \{X_1, X_2, \dots, X_N\}\)，共 \(N\) 个待决定的未知量；</li>
+              <li><strong>值域集合（Domains）</strong>：每个变量 \(X_i\) 有一个允许取值的集合 \(D_i\)（若所有变量共享同一值域大小 \(d = \lvert D_i \rvert\)，则完整的候选赋值组合共有 <strong>\(O(d^N)\)</strong> 种）；</li>
+              <li><strong>约束集合（Constraints）</strong>：\(C\) 规定了某些变量子集允许同时取哪些值组合：
+                <ul>
+                  <li><strong>隐式约束（Implicit Constraints）</strong>：用数学公式或代码判别式给出（如地图相邻区域 <code>WA ≠ NT</code>）；</li>
+                  <li><strong>显式约束（Explicit Constraints）</strong>：直接把所有合法的取值元组枚举出来（如 <code>(WA, NT) ∈ {(red,green), (red,blue), (green,red), (green,blue), (blue,red), (blue,green)}</code>）。</li>
+                </ul>
+              </li>
+            </ol>
+          </li>
+          <li><strong>打开黑盒的巨大红利</strong>：我们不再需要为每个新游戏绞尽脑汁手写专属启发式！一套<strong>完全通用的领域无关算法（General-purpose CSP algorithms：回溯 + AC-3 + MRV/LCV）</strong>就能通杀涂色、排班、数独与关卡生成！</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 规划问题 vs 识别问题 · L04 P02</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec04/p02.jpg" alt="Lecture 4 Page 2 Planning vs Identification" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>核心分野</strong>：Planning 重视通往目标的动作序列与路径代价；Identification（CSP）只重视最终所有变量的合法赋值结果。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 黑盒状态 vs CSP 结构化三元组 · L04 P04</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec04/p04.jpg" alt="Lecture 4 Page 4 Standard Search vs CSPs" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>CSP 三要素</strong>：变量 \(X_i\)、值域 \(D_i\)、约束集合 \(C\)。</div>
+          </div>
+        </div>
+
+        <h2>2. 四大经典 CSP 建模范例与约束图（Constraint Graphs）</h2>
+        <h3>2.1 地图涂色（Map Coloring）与二元约束图（Binary Constraint Graph）</h3>
+        <p>课件全程贯穿的教学母题是<strong>澳大利亚地图三色涂色问题（<code>P06, P10</code>）</strong>：</p>
+        <ul>
+          <li><strong>Variables</strong>：澳大利亚 7 个州/领地 \(X = \{\text{WA}, \text{NT}, \text{Q}, \text{NSW}, \text{V}, \text{SA}, \text{T}\}\)；</li>
+          <li><strong>Domains</strong>：每个区域可涂三种颜色 \(D_i = \{\text{red}, \text{green}, \text{blue}\}\)；</li>
+          <li><strong>Constraints</strong>：凡接壤的相邻区域颜色不得相同：\(\text{SA} \neq \text{WA},\; \text{SA} \neq \text{NT},\; \text{SA} \neq \text{Q},\; \text{SA} \neq \text{NSW},\; \text{SA} \neq \text{V},\; \text{WA} \neq \text{NT},\; \text{NT} \neq \text{Q},\; \text{Q} \neq \text{NSW},\; \text{NSW} \neq \text{V}\)。</li>
+          <li><strong>二元约束图（Binary Constraint Graph，<code>P10</code>）</strong>：当每个约束至多只涉及<strong>两个变量</strong>时，该 CSP 称为 <strong>Binary CSP</strong>。把每个变量画成一个顶点（Node），每对存在二元约束的变量之间连一条无向边（Edge），就得到<strong>约束图</strong>！一眼扫过澳大利亚约束图就能发现结构红利：<strong>塔斯马尼亚岛 <code>T</code> 没有任何连边——它是一个完全独立的子问题（Independent Subproblem），随便涂三种颜色里的任何一种都行，根本不用卷入主陆地的回溯搜索！</strong></li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 澳大利亚地图涂色建模 · L04 P06</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec04/p06.jpg" alt="Lecture 4 Page 6 Map Coloring Australia" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>注意 Implicit 与 Explicit 写法区别</strong>：考试若要求写 Binary Constraints（如 <code>HW2 Q3a</code>），直接写简洁的隐式不等式 <code>A ≠ B, A ≠ C ...</code> 即可拿满分！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 二元约束图结构识别 · L04 P10</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec04/p10.jpg" alt="Lecture 4 Page 10 Binary Constraint Graph Australia" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>看图识枢纽</strong>：<code>SA</code>（南澳）跟陆地上其余全部 5 个州都有边相连（度数最高），而孤立点 <code>T</code> 可直接拆出独立求解。</div>
+          </div>
+        </div>
+
+        <h3>2.2 同题不同命：N 皇后（N-Queens）的两种建模方式优劣对比（P07–P08 &amp; Note 4 P1–P2）</h3>
+        <p>怎么选变量和值域，直接决定状态空间差出百亿倍！看 \(N \times N\) 棋盘放 \(N\) 个互不攻击皇后的两种 CSP 建模：</p>
+        <table>
+          <thead>
+            <tr>
+              <th>对比维度</th>
+              <th>建模方案 1：按棋盘格子设布尔变量（<code>P07</code> &amp; <code>Note 4</code>）</th>
+              <th>建模方案 2：按每列皇后所在行号设变量（<code>P08</code>，🌟 极优方案）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>变量 \(X\)</strong></td>
+              <td>\(N^2\) 个变量 \(X_{ij}\)（\(0 \le i,j < N\)，每个格子一个变量）</td>
+              <td>仅 <strong>\(N\) 个变量</strong> \(Q_1, Q_2, \dots, Q_N\)（第 \(k\) 列的皇后放在第几行）</td>
+            </tr>
+            <tr>
+              <td><strong>值域 \(D\)</strong></td>
+              <td>\(\{0, 1\}\)（\(0\) 无皇后，\(1\) 有皇后）</td>
+              <td>\(\{1, 2, \dots, N\}\)（行号）</td>
+            </tr>
+            <tr>
+              <td><strong>完整赋值空间 \(O(d^N)\)</strong></td>
+              <td>\(2^{N^2}\)（当 \(N=8\) 时高达 \(2^{64} \approx \mathbf{1.84 \times 10^{19}}\)！）</td>
+              <td>\(N^N\)（当 \(N=8\) 时仅为 \(8^8 \approx \mathbf{1.68 \times 10^7}\)，缩小了一万亿倍！）</td>
+            </tr>
+            <tr>
+              <td><strong>约束复杂度</strong></td>
+              <td>除同行/同列/对角线不能同为 1 的二元约束外，还被迫引入一个<strong>包含全部 \(N^2\) 个变量的高阶全局约束</strong> \(\sum_{i,j} X_{ij} = N\)！</td>
+              <td>“每列恰好一个皇后”已被变量定义<strong>天然内化消除</strong>！只剩纯粹的二元不冲突约束：<br/>\(\forall i < j:\; Q_i \neq Q_j \;\land\; \lvert Q_i - Q_j \rvert \neq \lvert i - j \rvert\)</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>2.3 算术字谜（Cryptarithmetic）、数独（Sudoku）与四类约束分类（P11–P15）</h3>
+        <ul>
+          <li><strong>算术字谜（<code>TWO + TWO = FOUR</code>，<code>P11</code>）</strong>：字母变量 \(\{F, T, U, W, R, O\}\) 取值 \(\{0,\dots,9\}\)，进位辅助变量 \(\{X_1, X_2, X_3\} \in \{0,1\}\)。包含要求 6 个字母互不相同的全局约束 \(\text{alldiff}(F,T,U,W,R,O)\)、首位非零一元约束 \(F \neq 0, T \neq 0\)，以及每一列的加法高阶约束（如个位 \(O + O = R + 10 X_1\)）。在约束超图（Hypergraph）中，涉及 3 个以上变量的高阶约束用<strong>方形因子节点（Square constraint boxes）</strong>连接相关变量。</li>
+          <li><strong>数独（Sudoku，<code>P12</code>）</strong>：每个空白格是一个变量，值域 \(\{1,\dots,9\}\)；每行、每列、每个 \(3\times 3\) 九宫格各有一个 9 元 \(\text{alldiff}\) 约束（也可等价拆解成每对同行/同列/同宫变量之间的二元不等约束 \(X_i \neq X_j\)）。</li>
+          <li><strong>约束的四大种类（Varieties of Constraints，<code>P15</code> &amp; <code>Note 4 P3</code>）</strong>：
+            <ol>
+              <li><strong>一元约束（Unary Constraints）</strong>：只限制单个变量（如 <code>SA ≠ green</code>），在约束图中不画自环边，直接预处理把 <code>green</code> 从 <code>D(SA)</code> 值域中删掉即可（称为节点一致性 Node Consistency）；</li>
+              <li><strong>二元约束（Binary Constraints）</strong>：涉及两个变量（如 <code>SA ≠ WA</code>），对应约束图中的普通边；</li>
+              <li><strong>高阶约束（Higher-order / N-ary Constraints）</strong>：涉及 \(\ge 3\) 个变量（如算术字谜列进位方程、\(\text{alldiff}\)）；</li>
+              <li><strong>软约束 / 偏好（Preferences / Soft Constraints）</strong>：如“教授更喜欢上午上课（赋代价值）”，把硬满足问题升级为<strong>约束优化问题（Constrained Optimization Problem）</strong>。</li>
+            </ol>
+          </li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 N 皇后紧凑二元建模 · L04 P08</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec04/p08.jpg" alt="Lecture 4 Page 8 N-Queens Formulation 2" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>建模黄金技巧</strong>：每列天然放且仅放 1 个皇后 \(Q_k \in \{1..N\}\)，直接省掉“棋盘总数必须为 \(N\)”的麻烦全局约束！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 算术字谜与高阶约束超图 · L04 P11</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec04/p11.jpg" alt="Lecture 4 Page 11 Cryptarithmetic TWO+TWO=FOUR" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>高阶约束画法</strong>：圆形节点代表变量（字母与进位 \(X_1,X_2,X_3\)），蓝色小方块代表连结多个变量的高阶算术方程或 <code>alldiff</code> 约束。</div>
+          </div>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 数独 CSP 建模 · L04 P12</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec04/p12.jpg" alt="Lecture 4 Page 12 Sudoku CSP" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>高阶转二元</strong>：任何一个 \(k\) 变量的 <code>alldiff</code> 约束，都可以等价展开成 \(\binom{k}{2}\) 条两两不等二元约束 \(X_i \neq X_j\)。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 四类约束汇总 · L04 P15</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec04/p15.jpg" alt="Lecture 4 Page 15 Varieties of Constraints" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>本课重点</strong>：考试手算题 95% 聚焦在<strong>一元约束 + 二元硬约束（Binary CSPs）</strong>。</div>
+          </div>
+        </div>
+
+        <h2>3. 回溯搜索（Backtracking Search）：对朴素 DFS 的两大革命性改造</h2>
+        <p>如果把 CSP 硬套进第 2 讲的标准树搜索（<code>P18–P19</code>）：状态是部分赋值（Partial assignment，初始为空 `{}`），每步挑任意一个未赋值变量赋一个值，直到所有 \(N\) 个变量赋满时才做 Goal Test 检查约束：</p>
+        <ul>
+          <li><strong>为什么 BFS 在 CSP 上是最蠢的选择？</strong> 因为所有完整解都严格位于搜索树的最深层（第 \(N\) 层）！BFS 会把第 \(1, 2, \dots, N-1\) 层指数级庞大的半截赋值全部塞爆内存，却连一个解的影子都摸不到！</li>
+          <li><strong>为什么朴素 DFS 也很蠢？</strong> 第一，在根节点它可以给 \(N\) 个变量各选 \(d\) 个值（分支因子 \(N\cdot d\)），整棵树叶子数高达 <strong>\(N! \cdot d^N\)</strong>（把同一种赋值的 \(N!\) 种先后顺序重复搜了 \(N!\) 遍！）；第二，朴素 DFS 一上来把澳大利亚 7 个州<strong>全涂成红色</strong>走到第 7 层叶子才做 Goal Test 发现冲突，在早就注定死路的子树下白白浪费海量时间！</li>
+        </ul>
+
+        <p>为此，专门用于求解 CSP 的基础盲目算法——<strong>回溯搜索（Backtracking Search，<code>P22</code> &amp; <code>Note 4 P4</code>）</strong>在 DFS 基础上加上了<strong>两大核心改进</strong>：</p>
+        <ol>
+          <li><strong>改进 1 —— 每次只针对单个变量分支（One variable at a time / Fix variable ordering）</strong>：因为变量赋值满足<strong>交换律（Commutativity）</strong>——先涂 `[WA=red, NT=green]` 和先涂 `[NT=green, WA=red]` 到达的是完全同一个结果！因此在每一层<strong>只需固定选出一个未赋值变量</strong>尝试它的 \(d\) 种取值。分支因子从 \(Nd\) 骤降为 \(d\)，搜索树总叶子数从 \(N! d^N\) 暴砍掉 \(N!\) 倍降至 <strong>\(d^N\)</strong>！</li>
+          <li><strong>改进 2 —— 边赋值边检查约束（Check constraints as you go / Incremental goal test）</strong>：给当前变量尝试某个值 \(v\) 时，<strong>立刻检查 \(v\) 是否与前面已经赋好值的变量发生冲突</strong>；一旦冲突当场跳过该值（Fail-on-violation），若所有值都冲突则立刻回溯（Backtrack）到上一层变量改选别的值！仅靠这两招，就能直接解出 \(N \approx 25\) 的 N 皇后问题。</li>
+        </ol>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 CSP 的标准部分赋值搜索树 · L04 P18</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec04/p18.jpg" alt="Lecture 4 Page 18 Standard Search Formulation of CSPs" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>搜索树深度恒为 \(N\)</strong>：根为空赋值 `{}`，每往下走一层多确定一个变量的值，所有合法解都位于深度 \(N\)。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 回溯搜索的两大核心改进 · L04 P22</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec04/p22.jpg" alt="Lecture 4 Page 22 Backtracking Search Two Ideas" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>一句话记忆公式（P25）</strong>：<code>Backtracking = DFS + variable-ordering + fail-on-violation</code>。</div>
+          </div>
+        </div>
+
+        <p>虽然基础回溯好用了很多，但 CSP 本质仍是 NP-hard 问题。课件第 27 页指出，我们可以通过三大通用武器把回溯搜索再加速成千上万倍：① <strong>过滤（Filtering：本讲下半场核心）</strong>；② <strong>变量与取值排序（Ordering：MRV &amp; LCV，第 5 讲）</strong>；③ <strong>利用图结构（Structure：树状 CSP &amp; 割集条件化，第 5 讲）</strong>。</p>
+
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 加速回溯搜索的三大通用引擎 · L04 P27</span>
+            <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/aigames/lec04/p27.jpg" alt="Lecture 4 Page 27 Improving Backtracking Filtering Ordering Structure" loading="lazy"/>
+          </div>
+          <div class="slide-note"><strong>CSP 提速三剑客</strong>：Filtering（提前剪枝死值域）、Ordering（先挑最紧变量与最宽容的值）、Structure（拆解独立子图与树结构）。</div>
+        </div>
+
+        <h2>4. 过滤与约束传播（Filtering）：前向检验 vs AC-3 弧一致性（高频必考！）</h2>
+        <h3>4.1 前向检验（Forward Checking, FC —— `HW2 Q3c` 直接考手算！）</h3>
+        <ul>
+          <li><strong>核心机制（<code>P29</code> &amp; <code>Note 4 P5</code>）</strong>：为每一个<strong>尚未赋值的变量</strong>实时维护一份剩余合法值域表（Remaining Domain）。每当回溯搜索给某个变量 \(X_i\) 赋了一个新值 \(v\) 时，<strong>立刻顺着约束图的边，把所有与 \(X_i\) 相邻的未赋值变量 \(X_j\) 值域中与 \(X_i = v\) 冲突的选项划掉（Cross off / Prune）</strong>！</li>
+          <li><strong>早停回溯触发条件</strong>：如果在划掉冲突值后，发现<strong>任何一个未赋值变量的剩余值域变成了空集（\(\emptyset\)，Domain Wipe-Out）</strong>，根本不用继续往下搜，立刻判定当前分支必死，当场触发回溯（Backtrack）！（回溯撤销 \(X_i = v\) 时，记得恢复刚才因它而删掉的邻居值域。）</li>
+        </ul>
+
+        <h3>4.2 前向检验的盲区：为什么需要约束传播（Constraint Propagation, `P31`）？</h3>
+        <p>仔细看下方右图 <code>P31</code> 澳大利亚涂色走到第 2 步时的惊险场面：</p>
+        <ol>
+          <li>第 1 步令 <code>WA = red</code>：前向检验把相邻的 <code>NT</code> 和 <code>SA</code> 值域里的红块划掉，两者都剩 <code>{green, blue}</code>；</li>
+          <li>第 2 步令 <code>Q = green</code>：前向检验把与 <code>Q</code> 相邻的 <code>NT</code>、<code>SA</code>、<code>NSW</code> 值域里的绿块划掉——<strong>此时你看图底下的色块表：<code>NT</code> 只剩唯一颜色 `{blue}`，而 `SA` 也只剩唯一颜色 `{blue}`！</strong></li>
+          <li><strong>前向检验发现死局了吗？没有！</strong> 因为每个未赋值变量的值域都还有至少 1 个颜色（非空），前向检验高高兴兴继续往下赋第 3 个变量 <code>V</code>！<strong>可是明眼人一眼就看出已经死定了：<code>NT</code> 和 <code>SA</code> 是接壤邻居，它俩怎么可能同时涂蓝色？！</strong></li>
+          <li><strong>为什么前向检验瞎了？</strong> 因为前向检验<strong>只把约束信息从“已赋值变量”单跳传给“未赋值邻居”</strong>，却从来不检查<strong>两个“未赋值变量”剩余值域之间</strong>是否已经互相锁死！要想在约束与约束之间链式推理（Reason from constraint to constraint），就必须请出<strong>弧一致性（Arc Consistency）</strong>！</li>
+        </ol>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 过滤第 1 级：前向检验（FC） · L04 P29</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec04/p29.jpg" alt="Lecture 4 Page 29 Filtering Forward Checking" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>Forward Checking</strong>：只传播一步（已赋值变量 → 直接相连的未赋值邻居），一旦把 <code>SA</code> 的三个色块全删空就立刻回溯。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 前向检验漏检死局的经典反例 · L04 P31</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec04/p31.jpg" alt="Lecture 4 Page 31 Filtering Constraint Propagation Failure of FC" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>必考简答原因</strong>：赋完 <code>WA=red, Q=green</code> 后，<code>NT={blue}</code> 且 <code>SA={blue}</code>，两者均非空故 FC 不报错，但两相邻州被迫同色已注定无解！</div>
+          </div>
+        </div>
+
+        <h3>4.3 弧一致性（Arc Consistency）与 AC-3 算法全流程手算（P33–P40 &amp; Note 4 P6–P7）</h3>
+        <p>把无向约束图里的每一条边 \(\{X, Y\}\) 拆成<strong>两条方向相反的有向弧（Directed Arcs）</strong>：\(X \to Y\) 和 \(Y \to X\)。对于有向弧 \(X \to Y\)，称箭尾 \(X\) 为 <strong>Tail（尾变量）</strong>，箭头 \(Y\) 为 <strong>Head（头变量）</strong>：</p>
+        <div class="formula">
+          \[\text{Arc } X \to Y \text{ is consistent} \quad\Longleftrightarrow\quad \forall x \in D(X)\;\text{(Tail)}, \;\; \exists y \in D(Y)\;\text{(Head)} \;\;\text{s.t. } (X=x,\, Y=y) \text{ 满足约束}\]
+        </div>
+
+        <div class="callout-exam">
+          <div class="callout-title">🚨 AC-3 手算两条保命铁律（课件连标 6 页 "Remember: Delete from the tail!"）</div>
+          <ol>
+            <li><strong>铁律 1 —— 永远只从箭尾（Tail \(X\)）删值，绝不碰箭头（Head \(Y\)）！</strong> 检查弧 \(X \to Y\) 时，拿尾变量 \(X\) 值域里的每个候选值 \(x\) 去头变量 \(Y\) 的值域里找搭档；如果某个 \(x\) 在 \(D(Y)\) 里找不到任何一个合法搭档 \(y\)，<strong>把 \(x\) 从尾变量 \(D(X)\) 中删掉</strong>，从而强行令弧 \(X \to Y\) 恢复一致！</li>
+            <li><strong>铁律 2 —— 一旦尾变量 \(X\) 丢掉了哪怕 1 个值，所有指向 \(X\) 的邻居入弧 \(Z \to X\)（\(Z \neq Y\)）必须重新拉回队列复查！</strong> 为什么？因为以前某条弧 \(Z \to X\) 检查通过，可能全靠 \(X\) 刚才被删掉的那个值当搭档；现在 \(X\) 的值域缩水了，指向 \(X\) 的所有邻居 \(Z\) 都可能失去了唯一的合法搭档！</li>
+          </ol>
+        </div>
+
+        <p>看 AC-3 如何在刚才 `WA = red, Q = green`（此时 `NT={B}, SA={B}, NSW={R,B}, V={R,G,B}`）的残局上瞬间揪出死胡同（<code>P34–P39</code>）：</p>
+        <ol>
+          <li>检查 <code>V → NSW</code>：`V` 取 R/G/B 都能在 `NSW={R,B}` 里找到不同色的 B 或 R \(\implies\) 一致，不删；</li>
+          <li>检查 <code>SA → NSW</code>：`SA` 唯一的 `B` 能在 `NSW={R,B}` 里找到搭档 `R` \(\implies\) 一致，不删；</li>
+          <li>检查反向弧 <strong><code>NSW → SA</code></strong>（Tail=`NSW={R,B}`, Head=`SA={B}`）：当 `NSW=R` 时 `SA` 可取 `B`；<strong>但当 `NSW=B` 时，`SA={B}` 里没有任何不同色的值可配！</strong> 按铁律 1 从箭尾删掉 `NSW` 的 `B`，使 `D(NSW) = {R}`；按铁律 2 把指向 `NSW` 的入弧 <strong>`V → NSW` 重新加回队列</strong>！（复查 `V → NSW` 时又会把 `V` 的 `R` 删掉，剩 `D(V)={G,B}`）；</li>
+          <li>检查 <strong><code>SA → NT</code></strong>（Tail=`SA={B}`, Head=`NT={B}`）：`SA` 唯一的 `B` 在 `NT={B}` 里找不到合法搭档！从箭尾删掉 `SA` 的 `B` 后，<strong>`D(SA) = {}`（空集！）\(\implies\) 当场侦测到无解失败（Failure detected），立刻回溯！</strong></li>
+        </ol>
+
+        <pre><code>function AC-3(csp) returns false if inconsistency is found and true otherwise:
+    queue ← a queue of all directed arcs (Xi → Xj) in csp
+    while not queue.IS-EMPTY() do:
+        (Xi → Xj) ← queue.POP()
+        if REVISE(csp, Xi, Xj) then:             # 若尾变量 Xi 的值域 D(Xi) 被删掉了至少一个值
+            if D(Xi) is empty then return false  # 某个变量值域被清空，提前宣判无解！
+            for each Xk in Xi.NEIGHBORS - {Xj} do:
+                queue.ADD( (Xk → Xi) )           # 把所有指向 Xi 的邻居入弧重新入队复查（已在队中则不重复加）
+    return true</code></pre>
+
+        <ul>
+          <li><strong>AC-3 最坏时间复杂度严格推导（必考公式：\(O(e d^3)\) 或稠密图 \(O(n^2 d^3)\)）</strong>：
+            <ul>
+              <li>设变量总数为 \(n\)，最大初始值域大小为 \(d\)，有向弧总数为 \(e\)（完全图中 \(e \le n(n-1) = O(n^2)\)）；</li>
+              <li>每条有向弧 \((X_k \to X_i)\) 只有在头变量 \(X_i\) 的值域被删掉至少 1 个值时才会被重新塞回队列；因为 \(\lvert D(X_i) \rvert \le d\)，\(X_i\) 最多只能被删 \(d\) 次值，所以<strong>每一条有向弧在整个算法运行期间最多入队 \(O(d)\) 次</strong>，总出队检查次数至多为 \(O(e \cdot d)\)；</li>
+              <li>每次执行 `REVISE(Xi, Xj)` 检查一条弧时，需要对 \(D(X_i)\) 中至多 \(d\) 个值逐一遍历 \(D(X_j)\) 中至多 \(d\) 个值找搭档，单次弧检查耗时 \(O(d^2)\)；</li>
+              <li>相乘得总时间复杂度为 <strong>\(O(e d \cdot d^2) = O(e d^3) = O(n^2 d^3)\)</strong>（注：利用记忆支撑计数的 AC-4 算法可进一步降为 \(O(e d^2) / O(n^2 d^2)\)，但实现更复杂）。</li>
+            </ul>
+          </li>
+          <li><strong>前向检验 vs 弧一致性的工程权衡</strong>：前向检验其实就等价于“每次赋新值 \(X_i=v\) 后，<strong>只对直接指向 \(X_i\) 的那一圈入弧 \(X_k \to X_i\) 做一次弧一致性检查，不再继续级联入队传播</strong>”。AC-3 剪枝更彻底、回溯次数更少，但每步传播耗时更高。</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 单条有向弧的一致性定义 · L04 P33</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec04/p33.jpg" alt="Lecture 4 Page 33 Consistency of a Single Arc" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>分清 Tail 与 Head</strong>：检查 <code>NT → WA</code> 时，Tail 是 <code>NT</code>，Head 是 <code>WA</code>，找不到搭档时永远删 Tail（<code>NT</code>）的值！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 AC-3 级联传播清空 SA 值域检测死局 · L04 P39</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec04/p39.jpg" alt="Lecture 4 Page 39 Arc Consistency Step 6 Empty Domain" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>提前扼杀死胡同</strong>：在给第 3 个变量赋值之前，AC-3 就通过把 <code>SA</code> 的值域清空提前宣告 `WA=red, Q=green` 无解。</div>
+          </div>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 AC-3 伪代码与 \(O(n^2 d^3)\) 复杂度 · L04 P40</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec04/p40.jpg" alt="Lecture 4 Page 40 AC-3 Algorithm and Runtime" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>灵魂一问</strong>：为什么不可能写出一个多项式时间的过滤算法把“所有未来无解死局”100% 提前检测出来？<strong>因为判定一般 CSP 是否有解（如 3-SAT / 三色图涂色）是 NP-Complete 问题！</strong> 若能多项式时间完美过滤所有无解分支，就等于证明了 \(\text{P} = \text{NP}\)！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 弧一致性的局限性反例 · L04 P41</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec04/p41.jpg" alt="Lecture 4 Page 41 Limitations of Arc Consistency" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>右上角三角形反例必看</strong>：三个两两相连的节点值域都只有 `{Red, Green}` 两种颜色——每条边单独看都满足弧一致性（你选红我就能选绿），但拿 2 种颜色涂三角形根本<strong>无解</strong>！所以 AC-3 不能替代回溯，只能嵌在回溯搜索内部当加速器。</div>
+          </div>
+        </div>
+
+        <h2>5. \(k\)-一致性与强 \(k\)-一致性（\(k\)-Consistency &amp; Strong \(k\)-Consistency）</h2>
+        <p>既然只看 2 个变量的弧一致性漏掉了“2 色涂三角形（3 个变量闭环冲突）”，很自然可以把一致性的阶数往上升（<code>P45–P46</code> &amp; <code>Note 4 P7</code>）：</p>
+        <ul>
+          <li><strong>\(1\)-一致性（Node Consistency，节点一致性）</strong>：每个单变量的值域中所有值都满足该变量自身的一元约束。</li>
+          <li><strong>\(2\)-一致性（Arc Consistency，弧一致性）</strong>：对任意 2 个变量，给其中任意 1 个变量赋合法值，都能在另 1 个变量的值域中找到与之兼容的值。</li>
+          <li><strong>\(3\)-一致性（Path Consistency，路径一致性）</strong>：对任意 3 个变量，给其中任意 2 个变量赋一组互不冲突的值，都能在第 3 个变量的值域中找到与前两者同时兼容的值（这就能当场戳穿刚才“2 色涂三角形”的死局！）。</li>
+          <li><strong>一般 \(k\)-一致性（\(k\)-Consistency）</strong>：对任意 \(k\) 个变量，给其中任意 \(k-1\) 个变量的相容赋值，总能合法扩展到第 \(k\) 个变量。</li>
+          <li><strong>强 \(k\)-一致性（Strong \(k\)-Consistency）与免回溯定理（<code>P46</code> 必背结论！）</strong>：
+            <ul>
+              <li><em>定义</em>：若一个 CSP <strong>同时满足 \(k\)-一致、\((k-1)\)-一致、\(\dots\)、\(2\)-一致和 \(1\)-一致</strong>，则称其满足<strong>强 \(k\)-一致性</strong>！（注意：单独满足 3-一致并不自动保证 2-一致，必须加上“Strong”才包含低阶一致）。</li>
+              <li><strong>免回溯定理（Backtrack-Free Theorem）</strong>：对于一个共有 \(n\) 个变量的 CSP，如果它满足<strong>强 \(n\)-一致性（Strong \(n\)-Consistency）</strong>，那么我们<strong>完全不需要任何回溯（Solve without backtracking）</strong>就能一遍直通找到解！<em>证明极简</em>：随便给 \(X_1\) 挑一个满足 1-一致的值；由 2-一致性，\(X_2\) 必有值与 \(X_1\) 相容；由 3-一致性，\(X_3\) 必有值与 \((X_1, X_2)\) 相容……依此类推，由 \(n\)-一致性，最后一个变量 \(X_n\) 必有值与前 \(n-1\) 个变量相容！（当然，强行把一般图刷成强 \(n\)-一致本身需要指数时间，工程上最划算的甜点位依然是 \(k=2\) 的弧一致性 AC-3）。</li>
+            </ul>
+          </li>
+        </ul>
+
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 强 k-一致性与免回溯定理推导 · L04 P46</span>
+            <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/aigames/lec04/p46.jpg" alt="Lecture 4 Page 46 Strong K-Consistency" loading="lazy"/>
+          </div>
+          <div class="slide-note"><strong>概念精准区分</strong>：考试问“什么条件能保证完全不回溯求解 \(n\) 变量 CSP？”，标准答案必须是 <strong>Strong \(n\)-consistency</strong>（不能漏掉 Strong！）。</div>
+        </div>
+
+        <h2>6. 实战满分通关：HW2 Question 3（16 分全真大题）四王国领土控制 CSP</h2>
+        <p>下面完整拆解 Dr Pengfei Fan 在 <strong>2026/27 Homework 2 Question 3（共 16 分）</strong> 中设计的策略游戏 CSP 综合题，手把手掌握标准答题排版！</p>
+
+        <p><strong>题目背景</strong>：在战略游戏的版图扩张系统中，四个王国 <code>A, B, C, D</code> 环绕着一片中央湖泊（见下方图 4.1 左侧原题地图）：<code>A</code> 与 <code>B, C</code> 接壤；<code>B</code> 与 <code>A, D</code> 接壤；<code>C</code> 与 <code>A, D</code> 接壤；<code>D</code> 与 <code>B, C</code> 接壤（注意 <code>A</code> 与 <code>D</code> 被湖隔开不接壤，<code>B</code> 与 <code>C</code> 也被湖隔开不接壤！）。每个王国必须分配给三个派系之一（颜色：<code>Red, Green, Blue</code>），相邻王国不得属于同一派系。</p>
+
+        <div class="diagram-box">
+          <svg viewBox="0 0 760 245" width="760" height="245" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="HW2 Q3 四王国环湖地图与二元约束图">
+            <rect x="6" y="6" width="748" height="233" rx="13" fill="var(--svg-card)" stroke="var(--svg-stroke)" stroke-width="1.5"/>
+
+            <!-- Left: Figure 2 Map -->
+            <text x="190" y="30" text-anchor="middle" font-size="13.5" font-weight="800" fill="var(--svg-text)">原题 Figure 2：环绕中央湖泊的四大王国</text>
+            <circle cx="190" cy="132" r="84" fill="#f3f8f5" stroke="#13261f" stroke-width="2"/>
+            <!-- 4 diagonal borders from outer circle to lake -->
+            <line x1="130" y1="73" x2="162" y2="104" stroke="#13261f" stroke-width="2"/>
+            <line x1="250" y1="73" x2="218" y2="104" stroke="#13261f" stroke-width="2"/>
+            <line x1="130" y1="191" x2="162" y2="160" stroke="#13261f" stroke-width="2"/>
+            <line x1="250" y1="191" x2="218" y2="160" stroke="#13261f" stroke-width="2"/>
+            <!-- Central Lake -->
+            <circle cx="190" cy="132" r="39" fill="#d8f3fa" stroke="#0f766e" stroke-width="2"/>
+            <text x="190" y="130" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">~~~</text>
+            <text x="190" y="143" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f766e">Lake</text>
+            <!-- Kingdom Labels -->
+            <text x="190" y="75" text-anchor="middle" font-size="16" font-weight="900" fill="#13261f">A</text>
+            <text x="128" y="138" text-anchor="middle" font-size="16" font-weight="900" fill="#13261f">B</text>
+            <text x="252" y="138" text-anchor="middle" font-size="16" font-weight="900" fill="#13261f">C</text>
+            <text x="190" y="198" text-anchor="middle" font-size="16" font-weight="900" fill="#13261f">D</text>
+
+            <!-- Arrow -->
+            <text x="360" y="137" text-anchor="middle" font-size="22" font-weight="900" fill="#117a56">⟹</text>
+
+            <!-- Right: Solution Constraint Graph -->
+            <text x="560" y="30" text-anchor="middle" font-size="13.5" font-weight="800" fill="var(--svg-text)">第 (b) 问满分答案：菱形二元约束图 [4 Marks]</text>
+            <!-- Edges -->
+            <line x1="560" y1="68" x2="475" y2="132" stroke="#117a56" stroke-width="2.5"/>
+            <line x1="560" y1="68" x2="645" y2="132" stroke="#117a56" stroke-width="2.5"/>
+            <line x1="475" y1="132" x2="560" y2="196" stroke="#117a56" stroke-width="2.5"/>
+            <line x1="645" y1="132" x2="560" y2="196" stroke="#117a56" stroke-width="2.5"/>
+            <!-- Nodes -->
+            <circle cx="560" cy="68" r="22" fill="#fee2e2" stroke="#b91c1c" stroke-width="2.2"/>
+            <text x="560" y="74" text-anchor="middle" font-size="15" font-weight="800" fill="#991b1b">A</text>
+
+            <circle cx="475" cy="132" r="22" fill="#dcfce7" stroke="#15803d" stroke-width="2.2"/>
+            <text x="475" y="138" text-anchor="middle" font-size="15" font-weight="800" fill="#166534">B</text>
+
+            <circle cx="645" cy="132" r="22" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2.2"/>
+            <text x="645" y="138" text-anchor="middle" font-size="15" font-weight="800" fill="#1e40af">C</text>
+
+            <circle cx="560" cy="196" r="22" fill="#fee2e2" stroke="#b91c1c" stroke-width="2.2"/>
+            <text x="560" y="202" text-anchor="middle" font-size="15" font-weight="800" fill="#991b1b">D</text>
+
+            <text x="560" y="231" text-anchor="middle" font-size="11.5" fill="var(--svg-muted)">⚠️ 严禁多画对角线 A—D 或 B—C（多画一条多余边直接扣 2 分！）</text>
+          </svg>
+          <div class="diagram-caption">图 4.1：<code>HW2 Question 3</code> 环湖四王国版图与标准二元约束图（颜色对应第 (c) 问前向检验求出的合法解 <code>A=Red, B=Green, C=Blue, D=Red</code>）</div>
+        </div>
+
+        <ul>
+          <li><strong>(a) CSP Formulation [6 marks] —— 定义变量、值域并写出所有二元约束</strong>
+            <ul>
+              <li><strong>Variables [2m]</strong>：\(X = \{A,\; B,\; C,\; D\}\)</li>
+              <li><strong>Domains [2m]</strong>：\(D(A) = D(B) = D(C) = D(D) = \{\text{Red},\; \text{Green},\; \text{Blue}\}\)</li>
+              <li><strong>Binary Constraints [2m]</strong>：
+                \[A \neq B, \qquad A \neq C, \qquad B \neq D, \qquad C \neq D\]
+                <em>（评分细则：写齐这 4 条无重复接壤不等式即满分；对称项如 \(B \neq A\) 可写可不写。）</em>
+              </li>
+            </ul>
+          </li>
+          <li><strong>(b) Constraint Graph [4 marks] —— 画出约束图</strong>
+            <ul>
+              <li>如上方图 4.1 右侧所示：4 个顶点 `A, B, C, D`（2 分），4 条无向边 `A—B`、`A—C`、`B—D`、`C—D`（2 分，特别核对 `A` 与 `D`、`B` 与 `C` 之间绝无连线！）。</li>
+            </ul>
+          </li>
+          <li><strong>(c) Search with Forward Checking [6 marks] —— 从 `A = Red` 出发逐步模拟回溯 + 前向检验（写出每步所有未赋值变量的剩余值域）</strong>
+            <table>
+              <thead>
+                <tr>
+                  <th>搜索步数与当前赋值</th>
+                  <th>前向检验（Forward Checking）值域剪枝细节</th>
+                  <th>各未赋值变量当前剩余值域</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>初始状态（Step 0）</strong></td>
+                  <td>尚未赋值</td>
+                  <td><code>A, B, C, D: {Red, Green, Blue}</code></td>
+                </tr>
+                <tr>
+                  <td><strong>Step 1：赋 <code>A = Red</code></strong><br/>[1 mark]</td>
+                  <td>由 \(A \neq B\) 和 \(A \neq C\)，从邻居 <code>B</code> 和 <code>C</code> 的值域中划掉 <code>Red</code>；<code>D</code> 与 <code>A</code> 不相邻，暂不受影响。</td>
+                  <td>• <code>B: {Green, Blue}</code><br/>• <code>C: {Green, Blue}</code><br/>• <code>D: {Red, Green, Blue}</code></td>
+                </tr>
+                <tr>
+                  <td><strong>Step 2：赋 <code>B = Green</code></strong><br/>[1 mark]</td>
+                  <td><code>C</code> 与 <code>B</code> 不相邻不受影响；由 \(B \neq D\)，从邻居 <code>D</code> 的值域中划掉 <code>Green</code>。</td>
+                  <td>• <code>C: {Green, Blue}</code><br/>• <code>D: {Red, Blue}</code></td>
+                </tr>
+                <tr>
+                  <td><strong>Step 3：赋 <code>C = Blue</code></strong><br/>[1 mark]</td>
+                  <td>由 \(C \neq D\)，从邻居 <code>D</code> 的值域中再划掉 <code>Blue</code>（若此步选了 <code>C = Green</code>，则 <code>D</code> 仍剩 `{Red, Blue}` 同样合法！）。</td>
+                  <td>• <code>D: {Red}</code>（仅剩唯一合法色，无空集，无需回溯！）</td>
+                </tr>
+                <tr>
+                  <td><strong>Step 4：赋 <code>D = Red</code></strong><br/>[1m + 最终解 2m]</td>
+                  <td>所有变量均已赋值且无任何约束冲突，搜索成功终止（全程 0 次回溯）！</td>
+                  <td><strong>Final Valid Assignment</strong>:<br/><code>A = Red, B = Green, C = Blue, D = Red</code> ✅</td>
+                </tr>
+              </tbody>
+            </table>
+          </li>
+        </ul>
+
+        <h2>7. 本讲交互式自测（Interactive Quiz）</h2>
+        <div class="quiz-wrap">
+          <details class="quiz-item">
+            <summary>自测 1：在上面的 HW2 四王国问题中，如果我们把派系颜色从 3 种砍成只有 2 种（`{Red, Green}`），当 Step 1 赋完 `A = Red` 后：① 前向检验（Forward Checking）会立刻报错回溯吗？② AC-3 弧一致性会立刻报错吗？最终该问题有解吗？</summary>
+            <div class="quiz-ans">
+              <p>这是一道极棒的检验你是否真懂 FC 与 AC-3 的试金石！</p>
+              <ul>
+                <li><strong>① 前向检验不会报错！</strong> 赋 `A = Red` 后，FC 把邻居 `B` 和 `C` 的 `Red` 删掉，剩余 `D(B) = {Green}`、`D(C) = {Green}`、`D(D) = {Red, Green}`——全都不为空！</li>
+                <li><strong>② AC-3 也不会报错，而且会把唯一解直接锁死推出来！</strong> 看 AC-3 接下来传播 `D → B`（Tail=`D={Red,Green}`, Head=`B={Green}`）：当 `D=Green` 时 `B` 无值可配，故 AC-3 从箭尾 `D` 删掉 `Green`，直接推出 `D(D) = {Red}`！检查其余所有弧均完全一致，<strong>因为四元偶环（二分图）本来就是可以二色涂色的：<code>A=Red, B=Green, C=Green, D=Red</code> 就是合法解！</strong>（只有当 `B` 和 `C` 之间多加一条跨湖大桥边 `B—C` 构成三角形奇环时，2 色才无解，且此时 AC-3 会在 `B → C` 上把 `B` 清空当场报错！）</li>
+              </ul>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>自测 2：在运行 AC-3 算法时，当前从队列弹出有向弧 `X → Y`，已知 `D(X) = {1, 2, 3}`，`D(Y) = {2}`，约束为严格大于 `X > Y`。执行完这一条弧的检查后，`D(X)` 和 `D(Y)` 分别变成什么？哪些弧需要重新入队？</summary>
+            <div class="quiz-ans">
+              <p>紧扣<strong>“查 Tail 找 Head 搭档，只删 Tail”</strong>铁律（Tail = `X`, Head = `Y`）：</p>
+              <ul>
+                <li>测试 `X = 1`：在 `D(Y)={2}` 中找满足 `1 > y` 的 `y` —— 找不到！<strong>从 Tail 删掉 `1`</strong>；</li>
+                <li>测试 `X = 2`：找满足 `2 > y` 的 `y` —— 找不到（`2 > 2` 不成立）！<strong>从 Tail 删掉 `2`</strong>；</li>
+                <li>测试 `X = 3`：`y = 2` 满足 `3 > 2` —— 有合法搭档，保留 `3`！</li>
+              </ul>
+              <p><strong>结果</strong>：<code>D(X)</code> 缩减为 <code>{3}</code>，Head <code>D(Y)</code> 丝毫不动仍为 <code>{2}</code>。因为 <code>X</code> 丢失了值，必须将除 <code>Y</code> 以外所有与 <code>X</code> 相邻的变量 \(Z\) 指向 <code>X</code> 的入弧 <strong><code>Z → X</code></strong> 重新加入队列复查！</p>
+            </div>
+          </details>
+        </div>
+
+        <div class="source-list">
+          <div class="source-list-title">SLIDE MAP / 本讲已收录原页（18 页）与配套资料</div>
+          <div class="source-item">• <code>EBU6232-2627-lec04.pdf</code>：P02, P04, P06, P08, P10, P11, P12, P15, P18, P22, P27, P29, P31, P33, P39, P40, P41, P46（共 18 页核心原图）</div>
+          <div class="source-item">• 配套官方讲义与真题：<code>EBU6232-2526-note04.pdf</code>（P1–P7 全文融合）、<code>HW2_Solutions_2627_EBU6232_AI_in_Games.pdf</code>（Question 3 共 16 分满分解析）</div>
+        </div>
+      </article>
+      <div class="chapter-actions">
+        <button class="mark-read">✓ 标记本讲已读</button>
+        <div>
+          <button class="prev-btn">← 上一讲</button>
+          <button class="next-btn">下一讲 →</button>
+        </div>
+      </div>
+    </section>
+
     <!-- LECTURES_CONTENT_END -->
   </main>
 
@@ -1920,7 +3100,9 @@
 <script>
 const chapters = [
   { id: "lec01", heading: "Lecture 1｜游戏人工智能导论、理性智能体、PEAS 与任务环境分类", short: "L01 导论与理性智能体" },
-  { id: "lec02", heading: "Lecture 2｜搜索问题建模、状态空间计数与四大无信息搜索算法", short: "L02 搜索建模与盲目搜索" }
+  { id: "lec02", heading: "Lecture 2｜搜索问题建模、状态空间计数与四大无信息搜索算法", short: "L02 搜索建模与盲目搜索" },
+  { id: "lec03", heading: "Lecture 3｜有信息启发式搜索：Greedy、A*、图搜索与可采纳/一致性证明", short: "L03 启发式搜索 A*" },
+  { id: "lec04", heading: "Lecture 4｜约束满足问题（CSP I）：建模、回溯搜索、前向检验与 AC-3", short: "L04 约束满足 CSP I" }
   // LECTURES_DATA_END
 ];
 
