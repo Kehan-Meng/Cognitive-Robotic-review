@@ -514,10 +514,20 @@
         <span class="nav-label">认知架构、人机交互与双手递物</span>
         <span class="nav-check" aria-hidden="true">✓</span>
       </button>
+      <button class="chapter-link" data-chapter="lec18" title="Lecture 18｜鲁棒、自适应与安全可信机器人学习：Sim-to-Real、域随机化、RMA、Simplex 安全监控与部署审计">
+        <span class="nav-num">L18</span>
+        <span class="nav-label">Sim2Real、自适应与安全可信部署</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
+      <button class="chapter-link" data-chapter="lec19" title="Lecture 19｜具身智能前沿：视觉-语言-动作大模型（VLA）与世界-动作模型（WAM）">
+        <span class="nav-num">L19</span>
+        <span class="nav-label">具身前沿：VLA 与世界-动作模型</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
       <!-- LECTURES_NAV_END -->
     </nav>
     <div class="side-bottom">
-      <div class="badge">动态更新中 · 已收录 17 / 20 讲</div>
+      <div class="badge">动态更新中 · 已收录 19 / 20 讲</div>
       <div>课程考核：Exam 75% · Coursework 25%</div>
       <div style="margin-top:6px">提示：点击任意 <b>PPT 原页</b> 可全屏放大；<code>←</code> / <code>→</code> 切换讲次；<code>Esc</code> 退出放大。</div>
     </div>
@@ -543,8 +553,8 @@
       <h1>从物理具身到认知智能<br/>Cognitive Robotic Systems 精讲</h1>
       <p>将每讲最关键的 <strong>PPT 原页截图</strong> 与 <strong>深度中文拆解、矢量流程图、数学公式和英文考点</strong> 融为一体。在 VS Code 工作区中持续动态更新，一路覆盖 L01 → L20。</p>
       <div class="metrics">
-        <div class="metric"><strong>L01 – L17</strong><span>当前已收录</span></div>
-        <div class="metric"><strong>300 Slides</strong><span>精选 PPT 原页嵌入</span></div>
+        <div class="metric"><strong>L01 – L19</strong><span>当前已收录</span></div>
+        <div class="metric"><strong>332 Slides</strong><span>精选 PPT 原页嵌入</span></div>
         <div class="metric"><strong>75% Exam</strong><span>标出英文与理科考点</span></div>
         <div class="metric"><strong>LaTeX + Code</strong><span>公式推导与手算全覆盖</span></div>
       </div>
@@ -6948,6 +6958,580 @@ while robot.step(TIME_STEP) != -1:
       </div>
     </section>
 
+    <!-- ========================================================= -->
+    <!-- LECTURE 18                                                -->
+    <!-- ========================================================= -->
+    <section class="chapter-panel" data-id="lec18" id="chapter-lec18" aria-label="Lecture 18｜鲁棒、自适应与安全可信机器人学习：Sim-to-Real、域随机化、RMA、Simplex 安全监控与部署审计">
+      <div class="chapter-topline">
+        <span class="chapter-index">LECTURE 18 · MODULE 5</span>
+        <span class="paper-section">Lecture18_Robust_Adaptive and Safe Robot Learning.pdf · 55 Pages · Dr Changjae Oh · 精讲主线 + 16 页原图</span>
+      </div>
+      <article class="paper">
+        <h1>Lecture 18｜鲁棒、自适应与安全可信机器人学习：Sim-to-Real 迁移、域随机化、RMA、Simplex 运行时安全架构与部署审计</h1>
+        <blockquote>
+          <p><strong>全讲核心主线</strong>：在仿真器里拿到 99% 成功率的深度强化学习或视觉策略，一旦直接搬到真实机械臂和工厂现场，往往因为一盏灯的阴影、桌布花纹改变或重了 200 克的负载而当场翻车撞毁。本讲系统回答<strong>“如何让学出来的机器人策略在真实世界中既鲁棒自适应，又安全可信可审计？”</strong>，贯穿五大核心模块：<strong>① 可信 AI（Trustworthy AI）、可解释性捷径排查（Watermark / Waterbirds）与双重 Sim-to-Real 鸿沟（观测鸿沟 vs. 动力学鸿沟） → ② 视觉与动力学域随机化（Domain Randomization）训练法则 → ③ 真实观测在线自适应（系统辨识 SysID、视觉域自适应与四足机器人快速电机自适应 RMA） → ④ 风险敏感目标（Worst-case / CVaR）、安全约束强化学习（CMDP）与 Simplex 运行时安全切换架构（含真实避障余量定量扣减计算！） → ⑤ 负责任部署（AI 偏见、碳/水足迹、联邦学习/机器遗忘、Model Card 与白班/夜班召回率部署决策计算）</strong>。</p>
+        </blockquote>
+
+        <h2>1. 可信 AI、捷径学习诊断与 Sim-to-Real 双重鸿沟（Trustworthy AI &amp; Sim2Real Gap）</h2>
+        <h3>1.1 可信机器人视觉四大安全支柱与可解释性“聪明汉斯”捷径排查（P05–P11）</h3>
+        <p><strong>可信人工智能（Trustworthy AI，P05）</strong>要求学出来的机器人系统同时具备可解释（explainable）、公平（fair）、可解读（interpretable）、鲁棒（robust）、透明（transparent）、安全（safe）与防攻击（secure）七大品质。针对机器人视觉系统，课程梳理了<strong>四大失效维度及其配对工程防护措施（P06–P07 必背匹配表）</strong>：</p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>可信维度（Principle）</th>
+              <th>机器人视觉典型失效场景</th>
+              <th>针对性防护手段（Safeguard）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>隐私性（Privacy）</strong></td>
+              <td>家庭/医院相机录制的私密视频被未授权用户读取。</td>
+              <td><strong>数据加密（Encryption）</strong>（保护存储与传输中的相机流）+ 联邦学习/机器遗忘。</td>
+            </tr>
+            <tr>
+              <td><strong>完整性（Integrity）</strong></td>
+              <td>图像遭到恶意篡改或干扰，导致估计出的抓取点偏移撞机；或输入质量退化。</td>
+              <td><strong>对抗训练（Adversarial training）</strong>抵御脆弱预测 + <strong>输入完整性校验（Input checks）</strong>拦截退化/可疑帧。</td>
+            </tr>
+            <tr>
+              <td><strong>可用性（Availability）</strong></td>
+              <td>视觉检测服务卡死停摆，运动期间停止上报障碍物位置。</td>
+              <td><strong>冗余推理服务器/本地备份节点（Redundant servers）</strong>防止服务中断。</td>
+            </tr>
+            <tr>
+              <td><strong>公平性（Fairness）</strong></td>
+              <td>针对特定肤色人群、轮椅使用者或弱光工位的漏检率显著偏高。</td>
+              <td><strong>均衡跨群体数据集采集与分层评估（Balanced datasets）</strong>消除不均等错误率。</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p><strong>可解释 AI（XAI）揭露“捷径学习（Shortcut Learning）”（P08–P11）</strong>：通过计算类别得分对输入像素的梯度显著图（Saliency map \(\left|\partial S_c(I)/\partial I_{u,v}\right|\)，Simonyan et al. 2014）或<strong>类激活热力图（CAM / Grad-CAM，Selvaraju et al. 2017）</strong>，研究者震惊地发现：某高分“马”分类器根本没看马，而是在识别部分马照片左下角的<strong>版权水印（Watermark，Lapuschkin et al. 2019 P10）</strong>；水鸟/陆鸟分类器认的不是鸟而是<strong>背景里的水和树林（Waterbirds，Sagawa et al. 2020 P11）</strong>！<br/>
+        <em>机器人桌面实验启示</em>：如果机械臂总在印有某个实验室 Logo 的桌垫上训练抓物块，检测器极可能把桌垫纹理当成捷径特征——<strong>测试时务必固定目标物体与位姿，专门更换不同桌面背景材质来排查背景捷径！</strong></p>
+
+        <h3>1.2 为什么必须用仿真器？Sim-to-Real 的两大本质鸿沟（P12–P16）</h3>
+        <p>在真实硬件上每做一次实验都需要真机按 \(1\times\) 实时磨损运行，且失败后常需人工把掉在地上的物块捡回原位；而在物理仿真器中，不仅能<strong>成千上万路并行运行、无磨损反复重练高难开局</strong>，而且<strong>像素级真值分割深度标签与精确任务奖励完全免费（Labels and rewards are free! P14）</strong>。然而把仿真策略搬上真机时，控制闭环中有<strong>两个截然不同的环节会发生失配（P15 必考二分法）</strong>：</p>
+        <ol>
+          <li><strong>观测鸿沟（Observation / Visual Gap）</strong>：<em>同一个物理场景产生了不同的传感器图像</em>——例如真机车间换了一盏更亮的顶灯投下浓重阴影、桌面换了花纹，或自动驾驶从晴天开进暴风雪（ACDC 分布偏移 P16）。</li>
+          <li><strong>动力学鸿沟（Dynamics / Physical Gap）</strong>：<em>同一个电机控制指令产生了不同的物理运动响应</em>——例如真实桌面更滑（摩擦系数 \(\mu\) 更小）导致同样一推物块滑过头，或者抓取更重负载导致机械臂加减速过冲（overshoot）。</li>
+        </ol>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L18 P06 &amp; P07</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec18/p06.jpg" alt="L18 Trustworthy AI vision failures" loading="lazy"/></div>
+            <div class="slide-note">机器人视觉系统的四大可信失效模式：Privacy · Integrity · Availability · Fairness。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L18 P07</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec18/p07.jpg" alt="L18 Trustworthy AI safeguards" loading="lazy"/></div>
+            <div class="slide-note">五大工程防护手段与对应消除的安全风险一一映射表。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L18 P10</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec18/p10.jpg" alt="L18 Explainable AI horse watermark shortcut" loading="lazy"/></div>
+            <div class="slide-note">XAI 热力图揪出“水印捷径”：警示机器人感知必须解耦目标几何与工作台背景纹理。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L18 P15</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec18/p15.jpg" alt="L18 Sim-to-real problem observation vs dynamics" loading="lazy"/></div>
+            <div class="slide-note">必考二分法！Sim-to-Real 拆解为 Observation Gap（同场景不同图像）与 Dynamics Gap（同指令不同运动）。</div>
+          </div>
+        </div>
+
+        <h2>2. 域随机化（Domain Randomization）：跨越视觉与动力学鸿沟（Part 2）</h2>
+        <p>既然我们无法把仿真器调得跟真实世界一模一样，<strong>域随机化（Domain Randomization, DR，P18–P25 + Block 3 Tutorial P43–P45）</strong>干脆反其道而行之：不在单一仿真环境里死磕，而是定义一个由参数 \(\xi \sim p(\Xi)\) 控制的<strong>仿真世界家族</strong>，把真实世界当作这个随机分布里的“又一个普通样本”！</p>
+        <div class="formula">\[
+        \theta^\star = \arg\max_\theta \;\mathbb{E}_{\xi \sim p(\Xi)}\!\Bigl[\,\mathbb{E}_{\tau \sim p_{\theta, \xi}(\tau)}\bigl[G(\tau)\bigr]\,\Bigr]
+        \]</div>
+        <ul>
+          <li><strong>针对观测鸿沟 · 视觉域随机化（Tobin et al. IROS 2017，P19–P20 &amp; Tutorial Case A）</strong>：固定目标物体的真实几何与位姿标签不变，在每个训练样本中大幅随机化<strong>光源亮度与照射方向（lamp brightness/direction）、桌面背景纹理颜色（tabletop texture）及干扰杂物</strong>。因为阴影和桌面花纹每局都在乱变，不再是预测物块位置的可靠线索，网络被迫学会依赖跨环境恒定不变的<strong>物体自身三维轮廓形状特征</strong>！</li>
+          <li><strong>针对动力学鸿沟 · 动力学域随机化（Peng et al. ICRA 2018，P21–P22 &amp; Tutorial Case B）</strong>：在每个训练回合（episode）开始时随机采样<strong>负载质量（payload mass）、关节阻尼（joint damping）或物块-桌面摩擦系数（surface friction）</strong>。<br/>
+          <strong>两条必考实施铁律（P18, P22–P23）</strong>：① <strong>回合内一致性</strong>：同一个物体在<strong>同一局回合内部的质量/摩擦必须保持恒定不变</strong>（不能每毫秒乱跳！），并且要给策略输入<strong>近期历史动作与运动观测序列</strong>（如使用 RNN/历史窗口），策略才能从“刚才那一推滑了多远”在线感知出本局偏重或偏滑并修正后续指令；② <strong>随机化范围权衡（P23）</strong>：训练分布（如 \(0.20\text{–}0.80\,\text{kg}\)）必须覆盖真实工况（\(0.35\text{–}0.65\,\text{kg}\)），遇到超出上界的 \(1.00\,\text{kg}\) 仍可能失效；但<strong>随机范围也绝不是越宽越好</strong>——过度极端的不切实际范围会迫使策略变得极度保守，牺牲常见负载下的控制精度！</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L18 P18 &amp; P22</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec18/p18.jpg" alt="L18 Domain randomization loop" loading="lazy"/></div>
+            <div class="slide-note">域随机化三步循环：采样世界参数 → 跑完整回合（保持回合级物理属性恒定！）→ 跨多世界训练并在保留真机场景测试。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L18 P22 &amp; P23</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec18/p23.jpg" alt="L18 Why domain randomization works payload range" loading="lazy"/></div>
+            <div class="slide-note">随机范围覆盖度权衡：训练区间 \([0.20,0.80]\,\text{kg}\) 覆盖常见负载，但过宽区间会降低常规工况精度。</div>
+          </div>
+        </div>
+
+        <h2>3. 从真实观测中自适应：系统辨识（SysID）与快速电机自适应（RMA）（Part 3）</h2>
+        <p>除了纯靠仿真硬抗的域随机化，一旦我们能拿到少量真实机器人数据，课程在 P27–P31 给出了<strong>四大迁移与在线自适应策略选型匹配表（P31 必背！）</strong>：</p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>手头掌握的证据信息（Available Evidence）</th>
+              <th>应选迁移方法（Method）</th>
+              <th>它改变/更新了什么（What changes?）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>仅知道某物理参数（如质量/摩擦）的<strong>合理上下界范围</strong></td>
+              <td><strong>域随机化（Domain randomisation）</strong></td>
+              <td>拓宽<strong>仿真训练环境分布</strong>（无需真机数据）。</td>
+            </tr>
+            <tr>
+              <td>真机上成对的<strong>已知控制输入与实测运动轨迹响应</strong></td>
+              <td><strong>系统辨识（System identification，P27）</strong></td>
+              <td>校准<strong>仿真器物理参数</strong>（必须用<strong>另一组独立推力动作</strong>交叉验证拟合出的仿真器！）。</td>
+            </tr>
+            <tr>
+              <td>少量带有正确真值标签的<strong>真实相机图像</strong>（如真街景 Cityscapes vs 合成 GTA P28）</td>
+              <td><strong>有监督视觉域自适应（Supervised adaptation）</strong></td>
+              <td>微调更新<strong>视觉感知网络权重</strong>（严禁把测试集混入微调！）。</td>
+            </tr>
+            <tr>
+              <td>运行途中的<strong>一小段近期动作与机身运动响应历史</strong> \((x_{t-k:t}, a_{t-k:t-1})\)</td>
+              <td><strong>在线上下文估计 / 快速电机自适应（Online context estimation / RMA，P29–P30）</strong></td>
+              <td>在运行途中实时更新喂给策略网络的<strong>环境隐变量输入 \(\hat{z}_t\)</strong>（瞬间调整步态/力矩！）。</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p><strong>经典架构深挖：RMA（Rapid Motor Adaptation，Kumar et al. RSS 2021，P30）</strong>——为什么四足机器狗踩上沙地、冰面或背上重物能在零点几秒内秒切步态？RMA 采用精妙的两阶段解耦：① <strong>仿真阶段</strong>：把真实摩擦、地形刚度、负载质量编码成一个紧凑环境隐向量 \(z_t\)（特权信息），训练基础控制策略 \(\pi(a_t \mid x_t, z_t)\)；② <strong>适应模块训练与真机部署</strong>：训练一个轻量<strong>自适应模块（Adaptation Module）</strong>，仅凭过去几十毫秒的关节实际响应与历史指令 \(\bigl(x_{t-k:t},\, a_{t-k:t-1}\bigr)\) 在线回归预测出 \(\hat{z}_t\)——真机运行时完全无需直接测摩擦系数，靠“脚踩下去滑了多少”立刻反推出 \(\hat{z}_t\) 喂给基础策略！</p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L18 P27 &amp; P30</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec18/p30.jpg" alt="L18 Rapid Motor Adaptation RMA" loading="lazy"/></div>
+            <div class="slide-note">RMA（RSS 2021）双模块架构：仿真里基础策略读取紧凑环境描述；真机上自适应模块从近期状态-动作历史实时反推该描述。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L18 P31</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec18/p31.jpg" alt="L18 Match transfer strategy to the gap" loading="lazy"/></div>
+            <div class="slide-note">必考选型表：根据手头已有数据证据，在 DR、SysID、Supervised Adaptation 与 Online Context Estimation 间精准选型。</div>
+          </div>
+        </div>
+
+        <h2>4. 风险厌恶目标、安全约束强化学习与 Simplex 运行时保障架构（Part 4 + Block 3 Tutorial）</h2>
+        <h3>4.1 期望回报 vs. 最坏情况/下尾风险（CVaR）与安全预算约束（CMDP，P33–P38）</h3>
+        <ul>
+          <li><strong>风险聚合指标（P33–P34）</strong>：普通 RL 只优化所有工况的平均期望回报 \(\mathbb{E}[G]\)，可能为了 99 次快 0.5 秒而容忍 1 次追尾撞车！安全攸关控制转而优化<strong>有界扰动集内的最坏情况回报（Worst-case return \(\min_{w\in\mathcal{W}} G(w)\)）</strong>或<strong>下尾条件风险价值（Lower-tail average / \(\operatorname{CVaR}_\alpha(G) = \mathbb{E}[G \mid G \le q_\alpha]\)，即最差 \(\alpha\%\) 回合的平均表现）</strong>——实验表明风险厌恶跟车策略会主动保持更大的安全跟车距离（Greenberg et al. NeurIPS 2022 P34）。</li>
+          <li><strong>带安全代价预算的约束强化学习（Constrained MDP，P35）</strong>：不要把“到达目标得 \(+10\)”和“撞人扣 \(-5\)”稀里糊涂揉成一个标量奖励（权重稍微设错就会为了抢时间去撞墙），而应把任务奖励与安全碰撞代价（每次碰撞计 \(c_t = 1\)）显式分离，在指定时间跨度内硬性约束期望碰撞次数不超过预算 \(d\)：
+            <div class="formula">\[
+            \max_{\pi} \;\mathbb{E}_\pi\!\left[\sum_{t=0}^{T} \gamma^t r_t\right] \qquad \text{subject to}\quad \mathbb{E}_\pi\!\left[\sum_{t=0}^{T} c_t\right] \;\le\; d
+            \]</div>
+          </li>
+          <li><strong>对抗样本防护与真机自主重置挑战（P36–P38）</strong>：人眼毫无察觉的微小像素扰动 \(I + \delta\) 就能让深度分类器把“花盆”认成“垃圾桶”（P36），或篡改路面自由空间分割（P37）——<strong>运动前必须用独立传感器（如激光/超声波测距）交叉核验视觉估计出的自由空间！</strong>此外，在真实桌面上自主学习时，上一局推歪掉到桌边的物块不会像仿真器那样自动瞬移回中心（P38），评测真机自主学习必须如实统计<strong>人工干预重置次数与恢复耗时</strong>。</li>
+        </ul>
+
+        <h3>4.2 【必考框图与定量手算】Simplex 运行时安全保障架构（Simplex Runtime Assurance，P52 &amp; Block 3 Tutorial P46–P48）</h3>
+        <p>当一个黑盒深度神经网络控制器（Learned controller）上线控制真机时，我们如何给它套上“物理防撞保险栓”？<strong>Simplex 架构（UC Berkeley EECS 219C，Tutorial P46–P48）</strong>由五个核心模块组成：</p>
+        <ol>
+          <li><strong>信号连接拓扑（必会连线补全！）</strong>：<code>Learned controller</code>（高性能但不可完全信任）与经过验证的保守 <code>Fallback controller</code>（安全兜底控制器，如减速急停或安全回撤）<strong>同时向 <code>Decision switch</code>（决策开关）提议动作指令</strong>；<code>Robot</code> 将下一拍的<strong>实测状态（measured state）反馈给 <code>Safety monitor</code>（安全监控器）</strong>；<code>Safety monitor</code> 结合实测状态评估学习动作的预测最小避障间隙（predicted minimum clearance），向 <code>Decision switch</code> 发送<strong>控制器选择信号（controller selection）</strong>，最终开关只把安全的那一路指令放行给 <code>Robot</code>！</li>
+          <li><strong>为什么“按标称预测间隙切到兜底控制器”本身仍不足以证明真机绝对不碰撞？（Tutorial P47–P48 必考定量计算！）</strong><br/>
+          设规则要求预测最小避障间隙至少达到 \(c_{\text{req}} = 0.12\,\text{m}\) 才放行学习动作。某时刻学习动作预测间隙仅 \(0.08\,\text{m} \lt 0.12\,\text{m}\)，兜底动作预测间隙为 \(0.18\,\text{m} \ge 0.12\,\text{m}\)，于是开关正确切向了<strong>兜底控制器（Fallback controller）</strong>。然而在真实物理硬件上，我们实际能指望的保底物理间隙必须扣除<strong>状态测量/动力学模型误差 \(\delta_{\text{model}}\)</strong> 以及<strong>通信与执行器延迟期间机器人继续冲出去的位移 \(\delta_{\text{delay}} = v\cdot \Delta t_{\text{delay}}\)</strong>：
+            <div class="formula">\[
+            c_{\text{real, lower}} \;=\; c_{\text{pred, fallback}} \;-\; \delta_{\text{model}} \;-\; \delta_{\text{delay}} \;=\; 0.18\,\text{m} - 0.03\,\text{m} - 0.06\,\text{m} \;=\; \mathbf{0.09\,\text{m}} \;\lt\; 0.12\,\text{m}!
+            \]</div>
+            <strong>满分作答三要素</strong>：仅凭标称预测阈值切换还不能证明真机绝对防撞，因为 ① <strong>状态估计与前向预测模型存在误差</strong>；② <strong>感知-计算-制动存在时间延迟（机器人在切换生效前仍在移动）</strong>；③ 必须<strong>提前足够早切换（switch early while the fallback can still recover within actuator braking limits）</strong>，保证兜底控制器在最坏延迟与有界模型误差下仍处于可安全刹停的恢复集内！
+          </li>
+        </ol>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L18 P33 &amp; P35</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec18/p35.jpg" alt="L18 Task reward and safety cost budget" loading="lazy"/></div>
+            <div class="slide-note">安全强化学习约束建模：在明确给定的期望碰撞代价预算内最大化期望任务回报。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L18 P36 &amp; P52</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec18/p52.jpg" alt="L18 Tabletop push from training to deployment Simplex switch" loading="lazy"/></div>
+            <div class="slide-note">从训练到上线全流程保障：多因素交叉测试 + 均值/下尾/碰撞全指标汇报 + 运行时提前切换安全兜底控制器。</div>
+          </div>
+        </div>
+
+        <h2>5. 部署中的可信治理：环境足迹、隐私遗忘、抽样审计与 Model Card 定量决策（Part 5）</h2>
+        <ul>
+          <li><strong>生成式合成数据偏见、碳足迹与水足迹（P40–P44）</strong>：用文生图生成合成训练集前必须审计生成器自带的刻板偏见，且修改生成器概念后必须在<strong>独立采集的真实图像</strong>上测下游检测器（P41–P42）；对比机器人训练方法时应记录算力耗时与当地电网能源结构（<strong>碳足迹</strong>，含超参/架构搜索重复运行总能耗 Strubell et al. 2019 P43）以及数据中心现场冷却与发电耗水（<strong>水足迹</strong>，随季节与地理位置变化 Li et al. P44）。</li>
+          <li><strong>三维地图隐私泄露、联邦学习与机器遗忘（P45–P47）</strong>：即使机器人不存 RGB 照片只存稀疏三维特征点云地图，攻击者仍能反推出房间布局隐私（Speciale et al. 2019 P45）！多台机器人协同学习时可用<strong>联邦学习（Federated Learning，P46）</strong>让原始图像留在本地只上传加密/差分隐私梯度更新；当被拍到的用户行使“被遗忘权”要求删除数据时，<strong>机器遗忘（Machine Unlearning，P47）</strong>必须全程追踪原始录像、派生标注以及所有用到该数据训练出的下游模型版本谱系（data lineage）。</li>
+          <li><strong>审计抽样盲区（P48）与白班/夜班工厂质检上线定量计算（Model Card，P49–P51 必会算术题！）</strong>：<br/>
+          <strong>① 为什么质检审计绝不能只复核“报警拦截件（Flagged alarms）”？（P48）</strong> 如果人工只去复查模型报警的零件，你只能算出<strong>精确率（Precision \(= \frac{TP}{TP+FP}\)）</strong>（即报警里有多少真残次品和误报），却<strong>永远发现不了被模型放行通过（Passed）里面的漏检残次品（False Negatives, FN）</strong>！必须对放行件做<strong>随机抽样检查并记录抽样比例</strong>，才能无偏估计全批漏检率！<br/>
+          <strong>② 白班 vs. 夜班固定阈值上线核算（P49–P51）</strong>：某划痕检测器在<strong>模型卡（Model Card，Mitchell et al. 2019）</strong>上写明预期用途为“白班 + 相机 A，阈值 \(0.60\)”。现独立抽检白班、夜班各 \(1{,}000\) 件（每班均含 \(10\) 件真实残次品），工厂上线硬指标要求：<strong>缺陷召回率 \(\text{Recall} = \dfrac{TP}{TP+FN} \ge 80\%\)</strong> 且<strong>送人工复核总件数 \(TP + FP \le 25\) 件</strong>：
+            <div class="formula">\[
+            \begin{aligned}
+            \text{白班（Day shift）：}\quad &amp;TP = 8,\; FP = 12 \implies \text{Recall} = \frac{8}{10} = \mathbf{80\% \ge 80\%},\quad \text{复核量} = 8 + 12 = \mathbf{20 \le 25} \quad\text{（达标 ✓，精确率 } \frac{8}{20}=40\%\text{）} \\
+            \text{夜班（Night shift）：}\quad &amp;TP = 5,\; FP = 17 \implies \text{Recall} = \frac{5}{10} = \mathbf{50\% \lt 80\%},\quad \text{复核量} = 5 + 17 = \mathbf{22 \le 25} \quad\text{（召回率不达标 ✗！）}
+            \end{aligned}
+            \]</div>
+            <em>严谨部署决策</em>：白班满足双指标，而<strong>夜班存在严重光照分布偏移，漏掉了一半残次品，绝不可上线自动放行</strong>——夜班必须保留独立人工全检，排查漏检样本并补充采集更大规模标注批次（注意每班仅 10 个正样本，多漏 1 个召回率就剧烈波动 10 个百分点，样本统计不确定性很大！）。
+          </li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L18 P46 &amp; P51</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec18/p46.jpg" alt="L18 Federated learning privacy preserving CV" loading="lazy"/></div>
+            <div class="slide-note">多机器人隐私保护联邦学习：原始相机帧不出本机，但上传的模型梯度更新仍需叠加隐私保护机制。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L18 P51</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec18/p51.jpg" alt="L18 Day vs night shift deployment decision table" loading="lazy"/></div>
+            <div class="slide-note">必会上线核算题：同时考核缺陷召回率（Recall）、人工复核工作量上限以及小样本统计波动解读。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L18 P22 &amp; P27</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec18/p22.jpg" alt="L18 Domain randomization for dynamics" loading="lazy"/></div>
+            <div class="slide-note">动力学随机化（负载质量/阻尼/摩擦）+ 喂入运动观测使策略学会闭环修正。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L18 P27 &amp; P33 &amp; P36</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec18/p27.jpg" alt="L18 System identification three step flow" loading="lazy"/></div>
+            <div class="slide-note">系统辨识闭环：施加已知推力 → 测真机响应 → 拟合仿真物理参数 → 用另一组不同推力做交叉验证！</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L18 P33</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec18/p33.jpg" alt="L18 Expected return vs worst-case return" loading="lazy"/></div>
+            <div class="slide-note">跨工况回报聚合：平均期望回报（Expected return）与有界扰动集最坏回报（Worst-case return）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L18 P36</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec18/p36.jpg" alt="L18 Adversarial perturbation flowerpot to trash can" loading="lazy"/></div>
+            <div class="slide-note">对抗微扰攻击警示：视觉相似图像可被翻转为错误类别，动作前需独立传感器校验并具备安全暂停机制。</div>
+          </div>
+        </div>
+
+        <h2>6. 本讲必考真题与 Block 3 Tutorial 实战自测（点击展开分步答案）</h2>
+        <div class="quiz-wrap">
+          <details class="quiz-item">
+            <summary>Q1 [Block 3 Tutorial P45 · 域随机化诊断真题] 一台基于视觉的机械臂在仿真中能准确放置物块，搬上真机后遇到两种故障：Case A（换了更亮的顶灯和带花纹的桌面后，机械臂开始抓偏漏抓物块）；Case B（在原始灯光和桌面上，机械臂抓取更重负载时发生过冲 overshoot）。针对每种情况分别指出训练时应随机化的一个仿真参数，并解释它为何能改善真机表现！</summary>
+            <div class="quiz-ans">
+              <p>• <strong>Case A（观测鸿沟）</strong>：在仿真训练中随机化<strong>光源亮度/方向（lighting intensity/direction）与桌面背景纹理（tabletop texture）</strong>（保持物块位置标签固定）。因为桌面花纹和阴影在每张训练图中不断变化，策略无法再偷懒依赖背景/亮度捷径，从而学会提取跨环境稳定的物块几何轮廓线索。<br/>
+              • <strong>Case B（动力学鸿沟）</strong>：在仿真训练中跨回合随机化<strong>负载质量（payload mass）</strong>（或关节阻尼，并在单个回合内保持所选质量恒定，同时向策略提供运动状态观测历史）。由于相同电机指令在不同负载下产生不同加减速响应，策略学会从观测到的实际运动偏差在线推断负载轻重并及时加大制动修正，从而抑制真机重载过冲。</p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Q2 [Block 3 Tutorial P48 · Simplex 安全架构真题] 安全监控器规定预测最小避障间隙 \(\ge 0.10\,\text{m}\) 才允许执行学习控制器动作。当前学习动作预测间隙为 \(0.06\,\text{m}\)，兜底动作（Fallback）预测间隙为 \(0.14\,\text{m}\)。(1) 说明监控器、两个控制器、决策开关与机器人的信号流向；(2) 此刻应由哪个控制器控制机器人？(3) 为什么仅凭这一切换决策仍不能在数学上证明真机绝对不会碰撞？</summary>
+            <div class="quiz-ans">
+              <p><strong>(1) 信号流向</strong>：<code>Learned controller</code> 与 <code>Fallback controller</code> 分别输出候选指令到 <code>Decision switch</code>；<code>Robot</code> 将实测状态反馈给 <code>Safety monitor</code>（监控器同时读取候选指令）；<code>Safety monitor</code> 向 <code>Decision switch</code> 发送选择控制信号，开关将选中的指令送入 <code>Robot</code> 执行。<br/>
+              <strong>(2) 控制器选择</strong>：学习动作预测间隙 \(0.06\,\text{m} \lt 0.10\,\text{m}\) 违反安全阈值，而兜底动作 \(0.14\,\text{m} \ge 0.10\,\text{m}\)，故开关必须选择 <strong>Fallback controller（兜底控制器）</strong>。<br/>
+              <strong>(3) 为何仍未证明真机绝对零碰撞</strong>：因为 \(0.14\,\text{m}\) 只是基于不完美模型的标称预测值——真实硬件存在<strong>状态测量噪声与动力学预测模型误差</strong>、<strong>传感器与执行器通信制动延迟期间的继续滑行距离</strong>，以及执行器最大制动力矩物理饱和限制；若这些误差与延迟位移之和超过 \(0.14\,\text{m}\)（或切换时机太晚已超出兜底控制器的可恢复集），真机仍可能发生碰撞。</p>
+            </div>
+          </details>
+        </div>
+
+        <div class="source-list">
+          <div class="source-list-title">SLIDE MAP / 本讲已收录原页（16 页）</div>
+          <div class="source-item">P06–07, P10, P15 (Trustworthy AI Principles/Safeguards, XAI Watermark Shortcut &amp; Observation vs Dynamics Sim2Real Gap) · P18, P22–23 (Visual &amp; Dynamics Domain Randomization Loop and Payload Range Trade-off) · P27, P30–31 (System Identification, RMA Online Adaptation &amp; 4-Method Transfer Selection Table) · P33, P35–36, P52 (Worst-Case/CVaR Risk, Safe CMDP Cost Budget, Adversarial Perturbations &amp; Simplex Runtime Fallback) · P46, P51 (Federated Learning &amp; Day/Night Shift Model Card Recall Audit)</div>
+        </div>
+      </article>
+      <div class="chapter-actions">
+        <button class="mark-read">✓ 标记本讲已读</button>
+        <div>
+          <button class="prev-btn">← 上一讲</button>
+          <button class="next-btn">下一讲 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- LECTURE 19                                                -->
+    <!-- ========================================================= -->
+    <section class="chapter-panel" data-id="lec19" id="chapter-lec19" aria-label="Lecture 19｜具身智能前沿：视觉-语言-动作大模型（VLA）与世界-动作模型（WAM）">
+      <div class="chapter-topline">
+        <span class="chapter-index">LECTURE 19 · MODULE 5 FRONTIER</span>
+        <span class="paper-section">Lecture19-VLA-and-World-Action-Models.pdf · 50 Pages · Dr Changjae Oh · 精讲主线 + 16 页原图</span>
+      </div>
+      <article class="paper">
+        <h1>Lecture 19｜具身智能最新前沿：视觉-语言-动作大模型（VLA）与世界-动作模型（World–Action Models）</h1>
+        <blockquote>
+          <p><strong>全讲核心主线</strong>：在 L16 中，VLM 还只是在高层“看图说话、选关键点或写价值函数代码”，真正的电机控制仍依赖外部传统规划器。本讲来到 2024–2026 年具身智能（Embodied AI）最激动人心的风暴中心：<strong>把多模态基础模型直接端到端打通到底层物理电机指令！</strong>全讲沿两条主干演进路线展开：<strong>① 视觉-语言-动作模型（VLA）：从离散 256-bin 动作分词（RT-2 / OpenVLA），到连续流匹配动作块专家（\(\pi_0 \to \pi_{0.5} \to \pi_{0.7}\)），再到跨本体双系统人形基座（NVIDIA GR00T N1）与四大对齐准则 → ② 世界-动作模型（WAM）：让机器人具备“动手前先在脑海里想象未来物理画面”的能力，深入对比级联式（Cascaded：UniPi / mimic-video）与联合生成式（Joint：DreamZero / VideoVLA / Cosmos Policy / LingBot-VA 异步重叠推理），并以 2026 真机基准（GPT-6 Astra vs. Gemini 4 Argon）与“视频高分 \(\neq\) 物理抓取成功”评测铁律收官</strong>。</p>
+        </blockquote>
+
+        <h2>1. 从自然语言目标到物理电机指令：动作分词（Action Tokenization）与控制接口</h2>
+        <h3>1.1 语言切入机器人控制的四个层级与 VLA 闭环（P04–P08 + Block 3 Tutorial P50–P52）</h3>
+        <p>自然语言可以在四个不同深度切入机器人控制栈（P08）：<strong>① Planner（顶层技能编排）</strong>、<strong>② Representation（观测目标语义接地）</strong>、<strong>③ Policy（直接条件化连续电机动作）</strong>与<strong>④ Critic（评估预测结果好坏）</strong>——切入接口越深，端到端迁移的物理灵活性越强，但误差复合与实时频率对齐要求也越苛刻。</p>
+        <p><strong>视觉-语言-动作模型（Vision–Language–Action, VLA，P06–P07 &amp; Tutorial P50–P52）</strong>直接将当前相机图像 \(o_t\)、自然语言任务指令 \(\ell\)（以及可选的机器人本体关节状态 \(q_t\)）映射为底层控制器可执行的动作指令，并在<strong>执行动作后立刻重新观测新相机画面 \(o_{t+1}\) 形成闭环</strong>（例如指令 <code>"Pick up the cup"</code>，向右为 \(+x\)：看到杯子偏右 \(2\,\text{cm}\) 就输出腕部 <code>+0.02 m along x, Gripper open</code>；偏左 \(2\,\text{cm}\) 就输出 <code>-0.02 m along x</code>）。</p>
+
+        <h3>1.2 必考机制：VLM 如何把连续机械臂动作表示成“语言 Token”？（256-Bin 离散动作分词，P07）</h3>
+        <p>自回归大语言模型原本只会吐离散词表 ID，怎么让它直接控制 6 自由度机械臂？RT-2（Brohan et al. 2023）与 OpenVLA 采用了极巧妙的<strong>256 桶均匀离散化分词（256-Bin Discretization，P07）</strong>：</p>
+        <ul>
+          <li>将单步机械臂动作表示为 8 维（或 OpenVLA 的 7 维）向量：<code>[回合终止标志 Terminate, ΔPos X, ΔPos Y, ΔPos Z, ΔRot X, ΔRot Y, ΔRot Z, Gripper 开合度]</code>；</li>
+          <li>把每个连续维度在归一化动作区间 \([a_{\min}, a_{\max}]\) 内均匀量化为 <strong>\(256\) 个整数桶（整数 \(0\text{–}255\)）</strong>：
+            <div class="formula">\[
+            b_d = \operatorname{round}\!\left(255 \cdot \frac{a_d - a_{d,\min}}{a_{d,\max} - a_{d,\min}}\right) \;\in\; \{0, 1, \dots, 255\}
+            \]</div>
+            于是整步动作就变成了一串普通数字/词表 Token（如 <code>"1 127 115 218 101 56 90 255"</code>，通常直接复用/覆盖 LLM 词表里使用频率最低的 256 个罕见 Token ID）！推理解码时再把桶编号线性反量化回米和弧度发给底层阻抗/位置控制器。
+          </li>
+          <li><strong>三种替代动作表示的缺陷对比（P07 简答考点）</strong>：① 直接拼成浮点数字符串（如 <code>"0.0214 -0.0083..."</code>）需要消耗多得多的 Token，推理太慢；② 输出人类方位词（<code>"move slightly left"</code>）<strong>无法被底层电机控制器直接定量执行</strong>；③（进阶最优解）在 VLM 旁外挂一个<strong>连续流匹配/扩散动作专家头（如 \(\pi_0\) / GR00T N1）</strong>以输出高频平滑连续动作块！</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L19 P06</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec19/p06.jpg" alt="L19 Closed-loop VLA from camera image to robot command" loading="lazy"/></div>
+            <div class="slide-note">VLA 闭环控制循环：Observe（图像+指令）→ Predict（腕部位移+夹爪）→ Execute → Re-measure 新画面与本体状态。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L19 P07</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec19/p07.jpg" alt="L19 Representing actions in VLMs 256 bins" loading="lazy"/></div>
+            <div class="slide-note">必考图！将末端三维平移增量、三维旋转增量与夹爪开合离散化为 256 个桶，使机器人轨迹与文本共享同一自回归训练目标。</div>
+          </div>
+        </div>
+
+        <h2>2. 主流 VLA 架构演进：OpenVLA、\(\pi_0 / \pi_{0.5} / \pi_{0.7}\) 与 NVIDIA GR00T N1（Part 2）</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>代表 VLA 模型</th>
+              <th>核心骨干与动作生成机制</th>
+              <th>跨本体与泛化突破亮点</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>OpenVLA（7B）</strong><br/>（Kim et al. 2024，P10–P11）</td>
+              <td>双视觉编码器 <strong>DINOv2（精细空间几何）+ SigLIP（图文语义）</strong>拼接投影进 <strong>Llama 2 (7B)</strong>，直接自回归输出 <strong>7 个离散动作 Token</strong>（3 平移 + 3 旋转 + 1 夹爪）。</td>
+              <td>在 97 万条真机跨本体轨迹上训练；在 29 项多机器人评测中<strong>比参数量大 8 倍的闭源 RT-2-X (55B) 任务成功率高出 \(+16.5\) 个百分点</strong>，且支持新相机视角高效微调。</td>
+            </tr>
+            <tr>
+              <td><strong>\(\pi_0\)（Pi-Zero）</strong><br/>（Physical Intelligence 2024，P12–P13）</td>
+              <td>彻底告别粗糙的 256 桶离散化！VLM 主干编码多视角图像、语言与关节状态作为条件，驱动<strong>流匹配动作专家（Flow-Matching Action Expert）</strong>从高斯噪声出发沿学习到的速度场积分，一次性生成 <strong>50 步高频连续动作块（50-step action chunk，50 Hz）</strong>：
+              \(\frac{d\mathbf{A}^\tau}{d\tau} = \mathbf{v}_\theta(\mathbf{A}^\tau, \tau \mid \mathbf{o}_t, \ell)\)。</td>
+              <td>解决了自回归离散 Token 高频灵巧控制卡顿与多峰抖动问题，胜任叠衣服、装袋等高灵巧连续接触任务。</td>
+            </tr>
+            <tr>
+              <td><strong>\(\pi_{0.5}\) &amp; \(\pi_{0.7}\)</strong><br/>（Physical Intelligence 2025–2026，P14–P18）</td>
+              <td>• <strong>\(\pi_{0.5}\)</strong>：预训练用离散动作 Token 吸纳海量异构图文知识，后训练采用<strong>“高层 VLM 预测短语言子任务（language subtask）+ 底层流匹配专家生成连续动作”</strong>分层协同；<br/>• <strong>\(\pi_{0.7}\)</strong>：部署时可同时用<strong>文本子任务 + 图像生成模型画出的中间视觉子目标图（subgoal image）</strong>双重引导！</td>
+              <td>\(\pi_{0.5}\) 在完全排除在训练集之外的 <strong>3 间陌生真实厨房与 3 间陌生卧室</strong>中成功完成收碗入水槽、收脏衣入篓等长程家务！</td>
+            </tr>
+            <tr>
+              <td><strong>NVIDIA GR00T N1</strong><br/>（NVIDIA 2025，P19–P20）</td>
+              <td>仿认知心理学的快慢双系统：<strong>System 2（慢思考 VLM）</strong>编码图像与指令语义上下文；<strong>System 1（快反应 Diffusion Transformer）</strong>融合该上下文与高频本体状态生成平滑连续动作块。</td>
+              <td><strong>跨本体“多头多尾共享躯干”架构（P20 必考！）</strong>：不同机器人的关节维数不同，故在输入端设<strong>本体专属编码器（Embodiment-specific encoder）</strong>对齐到统一特征宽度，中间共享大模型主干，输出端再用<strong>本体专属动作解码器</strong>映射回各自电机空间！</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="callout-exam">
+          <div class="callout-title">🔥 VLA 成败的“四大对齐准则”（Four Alignments，P21 简答金句）</div>
+          <p>一味把语言主干参数量堆大，绝不能弥补机器人控制接口的断裂（<em>"Scaling the backbone cannot compensate for a broken interface to the robot"</em>）。VLA 必须同时满足四重对齐：<br/>
+          1. <strong>Semantic（语义对齐）</strong>：语言指令准确对应真实物理任务目标；<br/>
+          2. <strong>Spatial（空间对齐）</strong>：2D 视觉特征忠实保留精确的 3D 空间几何位置；<br/>
+          3. <strong>Action（动作对齐）</strong>：模型输出表征能无损映射为底层机器人可执行控制指令；<br/>
+          4. <strong>Temporal（时间对齐）</strong>：预测的动作块时域跨度（action horizon）与推理延迟严格匹配底层实时控制频率（control rate）！</p>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L19 P10 &amp; P13</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec19/p10.jpg" alt="L19 OpenVLA architecture" loading="lazy"/></div>
+            <div class="slide-note">OpenVLA (7B)：DINOv2 + SigLIP 双视觉特征投影至 Llama 2，直接输出 7 个手腕与夹爪动作 Token。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L19 P13</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec19/p13.jpg" alt="L19 Pi-Zero flow matching action chunk" loading="lazy"/></div>
+            <div class="slide-note">\(\pi_0\) 流匹配动作专家：从高斯噪声沿速度场生成 50 步连续平滑高频动作序列（Action Chunk）。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L19 P14 &amp; P19</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec19/p14.jpg" alt="L19 Pi-0.5 hierarchical subtask and action expert" loading="lazy"/></div>
+            <div class="slide-note">\(\pi_{0.5}\) 陌生家庭泛化：高层推理短语言子任务（如先拿盘子），底层流匹配专家执行精细连续控制。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L19 P19</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec19/p19.jpg" alt="L19 NVIDIA GR00T N1 System 2 and System 1" loading="lazy"/></div>
+            <div class="slide-note">NVIDIA GR00T N1：System 2（VLM 语义上下文）+ System 1（Diffusion Transformer 动作块生成）。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L19 P20</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec19/p20.jpg" alt="L19 Cross-embodiment encoder and decoder" loading="lazy"/></div>
+            <div class="slide-note">一套模型如何控制不同形态的机器人：输入/输出两端配本体专属编解码器，共享中间 Transformer 权重。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L19 P21</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec19/p21.jpg" alt="L19 Four alignments for VLA performance" loading="lazy"/></div>
+            <div class="slide-note">VLA 四大核心对齐维度：Semantic · Spatial · Action · Temporal。</div>
+          </div>
+        </div>
+
+        <h2>3. 从世界模型（World Models）到世界-动作模型（WAMs）：级联式 vs. 联合式架构（Parts 3 &amp; 4）</h2>
+        <h3>3.1 世界模型定义、状态表征权衡与两大 WAM 架构范式（P23–P28 + Block 3 Tutorial P53–P55 必考画图题！）</h3>
+        <p>标准 VLA 是“看当前画面 \(\to\) 直接反射式吐出动作”，并没有显式预测“如果我这么推一下，杯子接下来会怎么动”。而<strong>世界模型（World Model，P24–P26）</strong>显式学习物理世界的状态转移分布 \(\mathbf{s}_{t+1} \sim p(\mathbf{s}_{t+1} \mid \mathbf{s}_t, \mathbf{a}_t)\)，支持滚动时域规划（每次只执行序列首步或短前缀 \(\to\) 采集真实新状态 \(\to\) GPU 并行重优化以抑制模型累积误差 P25）。世界状态 \(\mathbf{s}_t\) 有四种粒度选择（P26）：<strong>Pixels（像素：外观最全但算力极重）</strong>、<strong>Keypoints（关键点：几何紧凑）</strong>、<strong>Objects/Particles（物体/粒子：显式交互结构）</strong>与<strong>Latents（压缩隐空间：兼顾预测记忆与规划速度）</strong>。</p>
+        <p>把大规模视频生成预训练模型（拥有丰富的互联网物理直觉！）与机器人控制结合，就诞生了<strong>世界-动作模型（World–Action Models, WAMs）</strong>。课程将其归纳为<strong>两大主导集成架构（P28 &amp; Block 3 Tutorial P53–P55 必考对比框图题！）</strong>：</p>
+
+        <ol>
+          <li><strong>级联式架构（Pattern A · Cascaded WAM：先预测未来画面，再反推连接动作，如 <code>UniPi</code> 2023 / <code>mimic-video</code> 2025，P27, P33 &amp; Tutorial P53）</strong>：
+            <div class="formula">\[
+            (\mathbf{o}_t,\; \text{instruction}) \;\xrightarrow{\;\text{Future Predictor}\;}\; \hat{\mathbf{o}}_{t+1:t+H} \;\xrightarrow{\;\text{Action Decoder (IDM)}\;\bigl(\mathbf{o}_t,\, \hat{\mathbf{o}}_{t+1:t+H}\bigr)}\; \hat{\mathbf{a}}_t \;\xrightarrow{\;\text{Physical Robot}\;}\; \mathbf{o}_{t+1}^{\text{meas}}
+            \]</div>
+            <em>工作原理</em>：第一级视频/潜变量预测器根据当前观测 \(\mathbf{o}_t\) 和语言指令想象出“接下来应该发生什么画面” \(\hat{\mathbf{o}}_{t+1}\)；第二级<strong>逆动力学动作解码器（Inverse-Dynamics Model, IDM）</strong>同时读取当前观测 \(\mathbf{o}_t\) 和预测未来 \(\hat{\mathbf{o}}_{t+1}\)，反推出能把机器人从当前状态推向该未来画面的电机指令！（<em>进阶发现</em>：<code>mimic-video</code> P33–P34 证明，不必傻等视频扩散模型 100% 去噪出高清像素——<strong>提取去噪中途的中间流特征（intermediate partly-denoised latents）</strong>喂给动作解码器，既省时间又往往取得最高控制成功率！）
+          </li>
+          <li><strong>联合生成式架构（Pattern B · Joint WAM：单次模型调用同步生成未来视频与匹配动作块，如 <code>DreamZero</code> 2026 / <code>VideoVLA</code> 2025，P30–P36 &amp; Tutorial P54）</strong>：
+            <div class="formula">\[
+            (\mathbf{o}_t,\; \text{instruction},\; \mathbf{q}_t) \;\xrightarrow{\;\text{Single Joint Video–Action Diffusion Model}\;}\; \bigl(\hat{\mathbf{o}}_{t+1:t+H},\;\; \hat{\mathbf{a}}_{t:t+H-1}\bigr)
+            \]</div>
+            <em>工作原理</em>：以 14B 参数的自回归视频扩散 Transformer <strong>DreamZero（Ye et al. 2026，P30–P32）</strong>为例，在同一次去噪推理中<strong>联合去噪未来视觉潜变量与连续动作块</strong>，使运动指令与显式想象的物理未来天然强耦合对齐！闭环执行时，<strong>只把动作块的第一步或短前缀发给物理机器人执行</strong>，立即采集真实相机新画面 \(\mathbf{o}_{t+1}^{\text{meas}}\) 刷新历史缓存再算下一块。在 AgiBot 真机测试中，DreamZero 在已见任务上取得 <strong>62.2% 平均任务进度</strong>（最强纯 VLA 基线仅 27.4%），在未见新任务上仍达 <strong>39.5%</strong>！
+          </li>
+        </ol>
+
+        <h3>3.2 五大前沿世界-动作模型机制总表与异步重叠推理（P37–P41）</h3>
+        <p>除了 DreamZero、mimic-video 和 VideoVLA，2026 年最新两项代表工作进一步解决了规划兼用性与大模型推理延迟痛点：</p>
+        <ul>
+          <li><strong>Cosmos Policy（Kim et al. ICLR 2026，P37）</strong>：将<strong>动作（Action）、未来观测（Future state）和价值评估（Value）分别编码为视频生成模型 Cosmos-Predict2 潜序列中的专属槽位（latent frame slots）</strong>——既能直接采样输出动作当反应式策略用，又能采样多条候选未来并用预测价值打分做模型规划（Model-based planning）！</li>
+          <li><strong>LingBot-VA（Li et al. 2026，P39–P40）</strong>：14B 视频大模型算一次要几百毫秒，如果机械臂每做完一块动作就停在原地等下一次推理，动作就会一卡一顿且期间物体移位了也不知道。LingBot-VA 采用<strong>异步重叠推理（Asynchronous Overlapping Inference，P40）</strong>：<strong>趁机械臂正在物理执行当前动作块的同时，后台 GPU 同步并行计算下一块因果视觉转移预测；并用刚拍到的最新真实相机帧实时刷新陈旧的视觉预测缓存（Refresh stale predictions）</strong>，实现丝滑零停顿闭环控制！</li>
+        </ul>
+
+        <table>
+          <thead>
+            <tr>
+              <th>WAM 模型（P41 官方总表）</th>
+              <th>未来表征形式（Future Representation）</th>
+              <th>未来预测如何连接到控制指令（Connection to Command）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>DreamZero</strong> (2026)</td>
+              <td>未来视频潜变量（Future video latents）</td>
+              <td>视频潜变量与连续动作块在单一模型内<strong>联合去噪（Joint denoising）</strong>。</td>
+            </tr>
+            <tr>
+              <td><strong>mimic-video</strong> (2025)</td>
+              <td>部分去噪的中间视觉计划（Partly denoised visual plan）</td>
+              <td>轻量流匹配<strong>逆动力学动作解码器（Inverse-dynamics action decoder）</strong>读取中间特征。</td>
+            </tr>
+            <tr>
+              <td><strong>VideoVLA</strong> (2025)</td>
+              <td>未来帧潜变量（Future frame latents）</td>
+              <td><strong>联合视觉与动作预测</strong>（实际动作执行时甚至可省去像素级视频解码器提速！）。</td>
+            </tr>
+            <tr>
+              <td><strong>Cosmos Policy</strong> (2026)</td>
+              <td>未来状态槽位与价值槽位（Future state &amp; value slots）</td>
+              <td>既支持<strong>直接动作采样</strong>，也支持对多条想象未来做<strong>价值排序规划（Candidate ranking）</strong>。</td>
+            </tr>
+            <tr>
+              <td><strong>LingBot-VA</strong> (2026)</td>
+              <td>下一步因果视觉转移（Next visual transition）</td>
+              <td>动作流解码该视觉转移，配合<strong>边动边算的异步重叠推理与实测帧刷新</strong>。</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L19 P24 &amp; P27</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec19/p27.jpg" alt="L19 UniPi cascaded video plan and inverse dynamics" loading="lazy"/></div>
+            <div class="slide-note">级联式 WAM 鼻祖 UniPi：先生成语言条件化未来视频计划，再用逆动力学模型（IDM）解码相邻帧间的机器人动作。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L19 P28</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec19/p28.jpg" alt="L19 Two integration patterns Cascaded vs Joint" loading="lazy"/></div>
+            <div class="slide-note">必考架构二分图：Cascaded（先预测未来再推动作）vs. Joint（同一模型同步生成未来与动作）。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L19 P31 &amp; P33</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec19/p31.jpg" alt="L19 DreamZero joint denoising closed loop" loading="lazy"/></div>
+            <div class="slide-note">DreamZero 联合视频-动作扩散闭环：同步去噪视觉未来与连续动作，并用实测相机新帧持续刷新历史缓存。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L19 P37 &amp; P40</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec19/p37.jpg" alt="L19 Cosmos Policy latent frame slots" loading="lazy"/></div>
+            <div class="slide-note">Cosmos Policy：在视频模型潜序列中开辟专属动作槽、未来状态槽与价值槽，统一直接控制与候选规划评分。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L19 P40</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec19/p40.jpg" alt="L19 LingBot-VA asynchronous overlapping inference" loading="lazy"/></div>
+            <div class="slide-note">LingBot-VA 消除大模型停顿：当前动作块执行与下一块预测异步重叠（Overlap），并用最新实测帧刷新（Refresh）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L19 P41</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec19/p41.jpg" alt="L19 Five ways to connect prediction to control summary table" loading="lazy"/></div>
+            <div class="slide-note">五大 WAM 模型横向对照总表（DreamZero / mimic-video / VideoVLA / Cosmos Policy / LingBot-VA）。</div>
+          </div>
+        </div>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L19 P24</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec19/p24.jpg" alt="L19 World model formal definition" loading="lazy"/></div>
+            <div class="slide-note">世界模型核心概率定义：\(\mathbf{s}' \sim p(\mathbf{s}' \mid \mathbf{s}, \mathbf{a})\)。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 PPT 原页辅助 · L19 P33</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec19/p33.jpg" alt="L19 mimic-video partly denoised latent visual plan" loading="lazy"/></div>
+            <div class="slide-note">mimic-video：提取视频扩散去噪中途的潜特征喂给流匹配逆动力学动作解码器。</div>
+          </div>
+        </div>
+
+        <h2>4. 2026 具身智能真机前沿观察与“视频高分 \(\neq\) 物理成功”评测铁律（Part 5 &amp; Tutorial P56–P58）</h2>
+        <ul>
+          <li><strong>逼近机器人的“LLM 时刻”与现实速度瓶颈（P43–P45）</strong>：
+            <ul>
+              <li><strong>GPT-6 Astra（Lu et al. 2026，P43）</strong>：双臂协作还原真实魔方（一手稳住魔方，另一手旋转单层并视觉校验结果），凭借代码与技能复用将单步耗时从第 1 次试验的 17 分钟缩短至第 3 次的 3 分钟；</li>
+              <li><strong>Gemini 4 Argon（Google 2026，P44）</strong>：零样本执行两步精细指令“把倒下的马克杯扶正，再把餐巾纸塞进杯子里”，通过在每帧新腕部相机图上叠加 <strong>\(2\,\text{cm}\) 视觉坐标网格</strong>大幅提升夹爪瞄准精度；</li>
+              <li><strong>AA-Robotics v0.1 独立真机物理基准（2026，P45）</strong>：在相同机械臂、4 相机视角与 8 项零样本桌面任务上，<code>GPT-6 Astra</code> 平均得分 \(69.4 / 100\)（但平均每项任务耗时 <strong>30 分钟</strong>！），<code>Gemini 4 Argon</code> 平均得分 \(55.3 / 100\)（每项耗时 <strong>52 分钟</strong>！）——深刻揭示当前具身智能核心矛盾：<strong>通用泛化能力已初现曙光，但可靠完成率与实用执行速度（reliability at a useful speed）仍是亟待攻克的工程难关！</strong></li>
+            </ul>
+          </li>
+          <li><strong>【必考评测思辨与计算题】为什么视频预测画质分更高，真机任务成功率反而可能更低？（Block 3 Tutorial P56–P58）</strong><br/>
+          在控制全部变量（相同 100 次匹配初始状态与指令、相同数据集、骨干网与训练/推理算力预算）的真机对比实验中：<br/>
+          • 变体 A（动作解码器<strong>不使用</strong>预测未来特征）：视频预测分数 \(0.95\)，真机任务成功 \(62 / 100\)；<br/>
+          • 变体 B（动作解码器<strong>使用</strong>预测未来特征）：视频预测分数 \(0.91\)，真机任务成功 \(79 / 100\)。<br/>
+          <strong>满分判读逻辑</strong>：① 以物理任务完成为目标应<strong>暂选模型 B</strong>，它在相同 100 组匹配试验中多完成了 \(17\) 次任务，任务成功率高出 <strong>\(+17\) 个百分点（\(79\%\) vs. \(62\%\)）</strong>；② <strong>为什么单看视频预测分数会选错？</strong>因为视觉相似度指标衡量的是生成帧在像素外观上像不像参考帧（一次差几毫米抓空或轻微打滑在生成视频里照样显得画面清晰自然！），而模型 B 将表征容量分给了与控制因果相关的接触几何特征，牺牲了一点纯视觉渲染锐度却大幅提升了真实物理抓取成功率；③ <strong>若要进一步宣称“可安全部署”，还必须补测什么物理量？</strong>必须在所测负载与接近速度下，实测记录<strong>接触力超过规定安全上限的频率（rate of contact force exceeding a specified safety limit）</strong>、碰撞/险些碰撞次数（collisions / near-misses）或急停触发率！</li>
+        </ul>
+
+        <h2>5. 本讲必考真题与 Block 3 Tutorial 实战自测（点击展开分步答案）</h2>
+        <div class="quiz-wrap">
+          <details class="quiz-item">
+            <summary>Q1 [Block 3 Tutorial P52 · VLA 定义与输入输出连接真题] 机器人看着工作台并收到指令 <code>"put the block on the tray"</code>。(1) 给出视觉-语言-动作模型（VLA）的准确定义；(2) 列出它的主要输入与输出，并解释它们如何将观测到的场景和语言指令连接到机器人闭环控制！</summary>
+            <div class="quiz-ans">
+              <p><strong>(1) VLA 定义</strong>：视觉-语言-动作模型（Vision–Language–Action model）是一种直接学习将多模态视觉场景观测与自然语言任务指令（及可选本体状态）端到端映射为可执行机器人动作指令的控制策略模型。<br/>
+              <strong>(2) 输入、输出与控制闭环连接</strong>：<br/>
+              • <strong>输入</strong>：当前相机图像（显示物块、托盘与夹爪相对几何）、自然语言指令（指定任务目标 <code>"put the block on the tray"</code>）以及可选的机器人本体关节/夹爪状态；<br/>
+              • <strong>输出</strong>：编码手腕三维平移/旋转运动与夹爪开合的<strong>离散动作 Token 序列</strong>（或由流匹配/扩散专家生成的<strong>连续动作块 action chunk</strong>）；<br/>
+              • <strong>控制连接</strong>：动作解码器将模型输出解码为底层控制器可执行的电机运动指令驱动机械臂移动，执行后立即采集新的相机图像与机器人状态作为下一周期输入，持续闭环修正直至物块落入托盘。</p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Q2 [Block 3 Tutorial P55 · Cascaded vs. Joint WAM 闭环架构对比真题] 针对语言指令“把杯子移到托盘上”，清晰描述并对比 A · Cascaded（级联式）与 B · Joint（联合式）两种世界-动作模型（WAM）的数据流模块，并说明如何加入物理机器人与传感器测量使其构成闭环执行！</summary>
+            <div class="quiz-ans">
+              <p>• <strong>A · Cascaded（级联式，如 UniPi / mimic-video）</strong>：当前观测 \(o_t\)（及本体状态）+ 语言指令 \(\longrightarrow\) <strong>未来预测器（Future Predictor）</strong>生成预测未来视觉观测/潜特征 \(\hat{o}_{t+1:t+H}\) \(\longrightarrow\) <strong>动作解码器 / 逆动力学模型（Action Decoder）</strong>同时读取当前观测 \(o_t\) 与预测未来 \(\hat{o}_{t+1:t+H}\)，推断出过渡动作指令 \(\hat{a}_t\)。<br/>
+              • <strong>B · Joint（联合式，如 DreamZero / VideoVLA）</strong>：当前观测 \(o_t\) + 本体状态 + 语言指令 \(\longrightarrow\) 送入<strong>单一联合视频-动作生成模型（Joint Video–Action Model）</strong>，在一次推理调用中同步输出预测未来视觉特征 \(\hat{o}_{t+1:t+H}\) 与匹配的动作块（Action chunk \(\hat{a}_{t:t+H-1}\)）。<br/>
+              • <strong>构成物理闭环的关键反馈环</strong>：将预测出的首个动作指令（或动作块的短前缀）发送给<strong>物理机器人（Physical Robot / World）</strong>执行，动作改变世界后，用相机与关节编码器<strong>重新测量获得新观测 \(o_{t+1}\) 与新本体状态</strong>，将其反馈回下一轮模型推理的输入端刷新历史，从而形成闭环控制。</p>
+            </div>
+          </details>
+        </div>
+
+        <div class="source-list">
+          <div class="source-list-title">SLIDE MAP / 本讲已收录原页（16 页）</div>
+          <div class="source-item">P06–07 (Closed-Loop VLA Cycle &amp; 256-Bin Discrete Action Tokenization) · P10, P13–14, P19–21 (OpenVLA 7B, \(\pi_0\) Flow-Matching Action Chunking, \(\pi_{0.5}\) Hierarchical Generalization, NVIDIA GR00T N1 System 1/2, Cross-Embodiment Encoders &amp; 4 VLA Alignments) · P24, P27–28 (World Model \(p(s'\mid s,a)\), UniPi Inverse Dynamics &amp; Cascaded vs Joint WAMs) · P31, P33, P37, P40–41 (DreamZero Joint Denoising, mimic-video Intermediate Flow, Cosmos Policy Value/Action Slots, LingBot-VA Async Overlap &amp; 5-WAM Master Table)</div>
+        </div>
+      </article>
+      <div class="chapter-actions">
+        <button class="mark-read">✓ 标记本讲已读</button>
+        <div>
+          <button class="prev-btn">← 上一讲</button>
+          <button class="next-btn">下一讲 →</button>
+        </div>
+      </div>
+    </section>
+
     <!-- LECTURES_CONTENT_END -->
   </main>
 
@@ -6991,7 +7575,9 @@ const chapters = [
   { id: "lec14", heading: "Lecture 14｜机器人模仿学习（Imitation Learning）：行为克隆、复合误差、DAgger 与逆强化学习", short: "L14 模仿学习 BC/DAgger/IRL" },
   { id: "lec15", heading: "Lecture 15｜机器人强化学习（Reinforcement Learning）：MDP、价值函数、Actor-Critic 与样本效率", short: "L15 强化学习 MDP/Actor-Critic" },
   { id: "lec16", heading: "Lecture 16｜视觉-语言模型（VLMs）：CLIP、LLaVA、开放感知、空间推理与机器人灵巧操作", short: "L16 VLM 机器人感知与操作" },
-  { id: "lec17", heading: "Lecture 17｜认知机器人架构与以人为中心的人机交互（HRI）：Subsumption、CRAM、可辨识运动与 StereoHO 递物", short: "L17 认知架构·HRI·StereoHO" }
+  { id: "lec17", heading: "Lecture 17｜认知机器人架构与以人为中心的人机交互（HRI）：Subsumption、CRAM、可辨识运动与 StereoHO 递物", short: "L17 认知架构·HRI·StereoHO" },
+  { id: "lec18", heading: "Lecture 18｜鲁棒、自适应与安全可信机器人学习：Sim-to-Real、域随机化、RMA、Simplex 安全监控与部署审计", short: "L18 Sim2Real·自适应·安全部署" },
+  { id: "lec19", heading: "Lecture 19｜具身智能前沿：视觉-语言-动作大模型（VLA）与世界-动作模型（WAM）", short: "L19 VLA 与世界-动作模型" }
   // LECTURES_DATA_END
 ];
 
