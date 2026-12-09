@@ -1,0 +1,2126 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <title>EBU6232 · 智能游戏 AI in Games 课程精讲导航</title>
+  <meta name="description" content="EBU6232 AI in Games（智能游戏）中文精讲复习网页，融合 PPT 原页、官方 Note、Dr Pengfei Fan 作业评分细则手算推演、LaTeX 公式与考点自测。"/>
+  <style>
+    :root{
+      --bg:#f2f7f5;
+      --paper:#ffffff;
+      --text:#13261f;
+      --muted:#4f665d;
+      --line:#d4e3dc;
+      --soft:#f3f8f5;
+      --accent:#117a56;
+      --accent2:#0f766e;
+      --sidebar:#0f211a;
+      --sidebartext:#cde0d7;
+      --formula:#eefaf4;
+      --code:#0f241c;
+      --quote:#e9f7f0;
+      --warn-bg:#fff8eb;
+      --warn-border:#e69b28;
+      --shadow:0 18px 55px rgba(14,42,31,.07);
+      --base:17px;
+      --svg-bg:#f4faf7;
+      --svg-card:#ffffff;
+      --svg-stroke:#c5dbd0;
+      --svg-text:#13261f;
+      --svg-muted:#4f665d;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;
+      background:var(--bg);
+      color:var(--text);
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+      -webkit-font-smoothing:antialiased;
+    }
+    button{font:inherit;cursor:pointer}
+    a{color:var(--accent);text-decoration:none}
+    a:hover{text-decoration:underline}
+    ::selection{background:#c5f0de}
+
+    .layout{display:grid;grid-template-columns:275px minmax(0,1fr) 220px;min-height:100vh;}
+    .sidebar{
+      background:var(--sidebar);
+      color:var(--sidebartext);
+      height:100vh;
+      overflow:auto;
+      position:sticky;
+      top:0;
+      padding:24px 15px 26px;
+      display:flex;
+      flex-direction:column;
+      gap:16px;
+      scrollbar-width:thin;
+      scrollbar-color:#2f5948 transparent;
+    }
+    .course-switch{
+      display:grid;grid-template-columns:1fr 1fr;gap:5px;
+      background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
+      padding:4px;border-radius:11px;margin:0 8px 2px;
+    }
+    .course-pill{
+      display:inline-flex;align-items:center;justify-content:center;gap:4px;
+      padding:7px 6px;border-radius:8px;font-size:11.8px;font-weight:800;
+      color:#b7cec3;text-decoration:none!important;transition:.18s;white-space:nowrap;
+      border:1px solid transparent;
+    }
+    .course-pill.active-green{
+      background:linear-gradient(120deg,#148860,#0e6949);color:#fff;
+      border-color:#34c392;box-shadow:0 4px 12px rgba(19,133,94,.38);
+    }
+    .course-pill.to-purple:hover{
+      background:rgba(110,95,225,.24);color:#d3ccff;border-color:rgba(143,133,255,.5);
+    }
+    .brand{margin:4px 12px 2px}
+    .brand-kicker{display:block;color:#7fa897;font-size:10px;letter-spacing:2px;font-weight:800}
+    .brand-title{font-weight:850;color:#fff;letter-spacing:.5px;font-size:24px;margin-top:8px;line-height:1.2}
+    .brand-sub{color:#9fc0b2;font-size:12px;line-height:1.65;margin-top:8px}
+    .sbar-line{height:1px;background:#213d32;margin:0 10px}
+    .side-label{color:#78a391;letter-spacing:1.4px;font-size:10px;font-weight:800;padding:0 12px;margin-top:4px}
+    .module-tag{
+      color:#679683;
+      font-size:10px;
+      font-weight:750;
+      letter-spacing:.8px;
+      padding:10px 12px 4px;
+      text-transform:uppercase;
+    }
+    .chapter-link{
+      display:flex;gap:10px;align-items:center;text-align:left;
+      border:1px solid transparent;background:none;color:#b8d0c5;
+      width:100%;border-radius:10px;padding:10px 10px;line-height:1.35;
+      margin:3px 0;transition:.2s;font-size:12.5px;min-height:48px;
+    }
+    .chapter-link:hover{background:#1a362b;color:#fff}
+    .chapter-link.active{background:#184735;border-color:#2ea87e;color:#fff}
+    .nav-num{font-weight:900;color:#7ee2be;font-family:ui-monospace,monospace;min-width:26px;font-size:12px}
+    .nav-label{font-weight:600;flex:1}
+    .nav-check{color:#6ee7b7;display:none;font-size:14px}
+    .chapter-link.is-read .nav-check{display:inline}
+    .chapter-link.is-read .nav-num{color:#6ee7b7}
+    .side-bottom{
+      margin-top:auto;padding:14px 12px;font-size:11px;line-height:1.8;
+      color:#96b5a8;border-top:1px solid #1e382d;
+    }
+    .side-bottom .badge{
+      display:inline-block;background:#193b2e;color:#7ef2c5;
+      padding:2px 8px;border-radius:999px;font-weight:700;font-size:10px;margin-bottom:6px;
+    }
+
+    .main{min-width:0;padding:25px 38px 80px}
+    .toolbar{
+      display:flex;align-items:center;justify-content:space-between;gap:10px;
+      max-width:1040px;margin:0 auto 20px;
+    }
+    .toolbar .left{display:flex;align-items:center;gap:10px}
+    .eyebrow{color:var(--muted);letter-spacing:1.4px;font-weight:800;font-size:10px}
+    .tool-actions{display:flex;align-items:center;gap:8px}
+    .tool-btn{
+      background:var(--paper);border:1px solid var(--line);border-radius:9px;
+      color:var(--muted);padding:8px 11px;box-shadow:0 1px 2px rgba(0,0,0,.02);
+      font-size:12px;white-space:nowrap;
+    }
+    .tool-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+    .hero{
+      max-width:1040px;margin:0 auto 17px;
+      background:linear-gradient(110deg,#0f3325,#15593f 55%,#185c57);
+      border-radius:19px;padding:29px 34px;color:#fff;
+      box-shadow:0 18px 38px rgba(15,55,40,.18);position:relative;overflow:hidden;
+    }
+    .hero:after{
+      content:'';width:260px;height:260px;position:absolute;right:-70px;top:-100px;
+      border:1px solid #ffffff38;border-radius:100%;
+      box-shadow:0 0 0 48px #ffffff09,0 0 0 96px #ffffff08;
+    }
+    .hero .mini{color:#86efac;font-weight:800;letter-spacing:2px;font-size:11px}
+    .hero h1{font-size:clamp(24px,2.9vw,35px);margin:9px 0 9px;letter-spacing:-.6px;line-height:1.25}
+    .hero p{font-size:13.5px;color:#d5efe3;max-width:760px;line-height:1.85;margin:0}
+    .metrics{display:flex;gap:20px;flex-wrap:wrap;margin-top:20px}
+    .metric{padding-right:20px;border-right:1px solid #ffffff35}
+    .metric:last-child{border:none}
+    .metric strong{display:block;font-size:18px;letter-spacing:-.2px}
+    .metric span{display:block;color:#b7decb;font-size:10.5px;margin-top:3px}
+
+    .read-progress{
+      max-width:1040px;margin:0 auto 16px;display:flex;align-items:center;
+      gap:13px;color:var(--muted);font-size:12px;
+    }
+    .progress-bar{background:#d9e8e1;height:5px;border-radius:10px;flex:1;overflow:hidden}
+    .progress-inner{
+      background:linear-gradient(90deg,#117a56,#10b981);height:100%;
+      border-radius:10px;transition:width .25s;width:0;
+    }
+
+    .chapter-panel{
+      display:none;max-width:1040px;margin:0 auto;background:var(--paper);
+      border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow);overflow:hidden;
+    }
+    .chapter-panel.active{display:block}
+    .chapter-topline{
+      display:flex;align-items:center;justify-content:space-between;
+      gap:8px;padding:20px 43px 0;flex-wrap:wrap;
+    }
+    .chapter-index{font-size:11px;color:var(--accent);font-weight:850;letter-spacing:2px}
+    .paper-section{color:#7f998e;font-size:10.5px;letter-spacing:1px}
+
+    .paper{font-size:var(--base);line-height:1.9;padding:10px 43px 28px;overflow-wrap:break-word}
+    .paper h1{font-size:clamp(23px,2.5vw,31px);line-height:1.35;color:var(--text);letter-spacing:-.5px;margin:16px 0 20px}
+    .paper h2{
+      font-size:20.5px;line-height:1.45;color:var(--text);
+      margin:38px 0 14px;scroll-margin-top:24px;padding-bottom:9px;border-bottom:1px solid var(--line);
+    }
+    .paper h2::before{content:'◆';color:var(--accent);font-size:10px;vertical-align:3px;margin-right:10px}
+    .paper h3{font-size:16.5px;margin-top:26px;margin-bottom:8px;line-height:1.5;color:var(--text);scroll-margin-top:24px}
+    .paper p{margin:12px 0}
+    .paper strong{color:var(--text);font-weight:760}
+    .paper blockquote{
+      border-left:4px solid var(--accent);background:var(--quote);
+      margin:16px 0;padding:10px 18px;border-radius:0 9px 9px 0;color:var(--text);
+    }
+    .paper blockquote p{margin:5px 0}
+    .callout-exam{
+      border-left:4px solid var(--warn-border);background:var(--warn-bg);
+      margin:18px 0;padding:12px 18px;border-radius:0 10px 10px 0;font-size:.94em;
+    }
+    .callout-exam .callout-title{
+      font-weight:800;color:#b86b00;font-size:.86em;letter-spacing:.6px;margin-bottom:5px;
+    }
+    .paper ul,.paper ol{padding-left:25px}
+    .paper li{margin:7px 0}
+    .paper li::marker{color:var(--accent)}
+
+    .paper table{
+      width:100%;border-collapse:collapse;margin:18px 0 22px;line-height:1.58;
+      font-size:.88em;display:block;overflow-x:auto;white-space:normal;
+    }
+    .paper thead th{
+      background:#e6f6ef;color:#0e4f38;font-size:.9em;
+      border-bottom:2px solid #bce3d1;font-weight:800;
+    }
+    .paper th,.paper td{
+      padding:11px 13px;border-bottom:1px solid var(--line);
+      text-align:left;vertical-align:top;min-width:90px;
+    }
+    .paper tbody tr:nth-child(even){background:var(--soft)}
+    .paper td:first-child{font-weight:650}
+    .paper code{
+      font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;
+      background:#eaf5f0;color:#0e6949;border-radius:5px;padding:2px 6px;font-size:.86em;
+    }
+    .paper pre{
+      background:var(--code);color:#dcf7ea;border-radius:12px;
+      padding:16px 20px;overflow:auto;line-height:1.55;font-size:12.8px;margin:16px 0;
+    }
+    .paper pre code{background:none;color:inherit;padding:0;white-space:pre;font-size:inherit}
+    .formula{
+      background:var(--formula);border:1px solid #c6e9d8;padding:14px 12px;
+      margin:16px 0;border-radius:10px;overflow-x:auto;text-align:center;line-height:1.45;
+    }
+
+    /* Cards Grid */
+    .card-grid{
+      display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+      gap:13px;margin:16px 0 20px;
+    }
+    .mini-card{
+      background:var(--soft);border:1px solid var(--line);border-radius:12px;
+      padding:14px 16px;
+    }
+    .mini-card .tag{
+      display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:1px;
+      color:var(--accent);background:#dff4ea;padding:2px 8px;border-radius:999px;margin-bottom:7px;
+    }
+    .mini-card .tag.teal{color:#0c665e;background:#daf2ef}
+    .mini-card h4{margin:0 0 6px;font-size:15px;color:var(--text)}
+    .mini-card p{margin:0;font-size:13.5px;line-height:1.65;color:var(--muted)}
+
+    /* PPT Original Slide Embed Cards */
+    .slide-grid{
+      display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));
+      gap:16px;margin:18px 0 22px;
+    }
+    .slide-card{
+      border:1px solid var(--line);border-radius:13px;overflow:hidden;
+      background:var(--soft);margin:18px 0 22px;
+      box-shadow:0 6px 20px rgba(15,40,30,.05);
+      transition:transform .18s ease, box-shadow .18s ease;
+    }
+    .slide-grid .slide-card{margin:0}
+    .slide-card:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(15,40,30,.10)}
+    .slide-bar{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      padding:8px 14px;background:var(--paper);border-bottom:1px solid var(--line);
+      font-size:12px;color:var(--muted);
+    }
+    .slide-badge{
+      display:inline-flex;align-items:center;gap:6px;font-weight:800;
+      color:var(--accent);font-size:11px;letter-spacing:.6px;
+    }
+    .slide-zoom-hint{font-size:11px;color:var(--muted);opacity:.85}
+    .slide-img-wrap{
+      background:#fff;cursor:zoom-in;position:relative;overflow:hidden;
+    }
+    .slide-img-wrap img{
+      display:block;width:100%;height:auto;vertical-align:middle;
+    }
+    .slide-note{
+      padding:10px 14px;font-size:13.5px;line-height:1.65;color:var(--text);
+      border-top:1px solid var(--line);background:var(--soft);
+    }
+    .slide-note strong{color:var(--accent)}
+
+    /* Lightbox Modal */
+    .lightbox{
+      position:fixed;inset:0;z-index:9999;background:rgba(7,18,14,.90);
+      backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;
+      padding:24px;cursor:zoom-out;
+    }
+    .lightbox.open{display:flex}
+    .lightbox-inner{
+      max-width:min(1320px,96vw);max-height:92vh;display:flex;flex-direction:column;
+      align-items:center;gap:12px;cursor:default;
+    }
+    .lightbox-inner img{
+      max-width:100%;max-height:82vh;border-radius:10px;
+      box-shadow:0 24px 60px rgba(0,0,0,.5);background:#fff;
+    }
+    .lightbox-cap{
+      color:#dff2e9;font-size:13.5px;text-align:center;max-width:900px;line-height:1.6;
+    }
+    .lightbox-close{
+      position:fixed;top:18px;right:22px;background:rgba(255,255,255,.14);
+      border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px;
+      padding:7px 14px;font-size:13px;font-weight:700;
+    }
+    .lightbox-close:hover{background:rgba(255,255,255,.25)}
+
+    /* SVG Figure Box */
+    .diagram-box{
+      background:var(--svg-bg);border:1px solid var(--line);border-radius:14px;
+      padding:18px 16px 14px;margin:20px 0 22px;overflow-x:auto;
+    }
+    .diagram-box svg{display:block;margin:0 auto;max-width:100%;height:auto}
+    .diagram-caption{
+      text-align:center;font-size:12.5px;color:var(--muted);margin-top:10px;line-height:1.5;
+    }
+
+    /* Interactive Quiz Accordion */
+    .quiz-wrap{margin-top:26px}
+    details.quiz-item{
+      border:1px solid var(--line);border-radius:11px;background:var(--soft);
+      margin:10px 0;padding:12px 16px;
+    }
+    details.quiz-item summary{
+      cursor:pointer;font-weight:700;font-size:15px;color:var(--text);
+      list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;
+    }
+    details.quiz-item summary::-webkit-details-marker{display:none}
+    details.quiz-item summary::after{
+      content:'展开参考答案 ▾';font-size:11.5px;font-weight:700;color:var(--accent);
+      white-space:nowrap;
+    }
+    details.quiz-item[open] summary::after{content:'收起答案 ▴'}
+    details.quiz-item .quiz-ans{
+      margin-top:11px;padding-top:10px;border-top:1px dashed var(--line);
+      font-size:14.5px;line-height:1.75;color:var(--text);
+    }
+
+    .source-list{border-top:1px dashed var(--line);margin-top:36px;padding-top:15px}
+    .source-list-title{font-size:10px;font-weight:800;letter-spacing:1.5px;color:var(--muted)}
+    .source-item{font-size:12.5px;margin:6px 0;color:var(--muted)}
+
+    /* Interactive Mind Map & Named Study Modules (S01-S03) */
+    .mm-board{
+      background:var(--svg-bg);border:1px solid var(--line);border-radius:15px;
+      padding:20px 22px;margin:18px 0 24px;overflow-x:auto;
+    }
+    .mm-root-node{
+      display:inline-flex;align-items:center;gap:10px;
+      background:linear-gradient(110deg,#11422f,#155e59);color:#fff;
+      padding:10px 18px;border-radius:12px;font-weight:800;font-size:15.5px;
+      box-shadow:0 8px 20px rgba(16,65,45,.18);margin-bottom:16px;
+    }
+    .mm-branches{display:grid;grid-template-columns:repeat(auto-fit,minmax(285px,1fr));gap:14px}
+    .mm-branch{
+      background:var(--paper);border:1px solid var(--line);border-top:3.5px solid var(--accent);
+      border-radius:12px;padding:14px 16px;box-shadow:0 4px 14px rgba(15,35,28,.04);
+    }
+    .mm-branch.teal{border-top-color:var(--accent2)}
+    .mm-branch.amber{border-top-color:#d98a1c}
+    .mm-branch-head{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      font-weight:800;font-size:14.5px;color:var(--text);margin-bottom:9px;
+      padding-bottom:7px;border-bottom:1px dashed var(--line);
+    }
+    .mm-jump{
+      border:1px solid #b5e4ce;background:#e8f8f0;color:var(--accent);
+      border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800;
+      cursor:pointer;white-space:nowrap;transition:.16s;
+    }
+    .mm-jump:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+    body.dark .mm-jump{background:#193b2e;border-color:#2e6f56;color:#98f2ca}
+    .mm-nodes{list-style:none;padding:0;margin:0;font-size:13.3px;line-height:1.68}
+    .mm-nodes li{
+      position:relative;padding:5px 0 5px 15px;border-left:2px solid var(--line);margin:4px 0 4px 4px;
+    }
+    .mm-nodes li::before{
+      content:'';position:absolute;left:-5px;top:13px;width:8px;height:8px;
+      border-radius:50%;background:var(--accent);
+    }
+    .mm-nodes .mm-key{font-weight:760;color:var(--text)}
+    .mm-nodes .mm-sub{color:var(--muted);font-size:12.5px;display:block;margin-top:1px}
+
+    /* Named Modular Study Tracker (S02) */
+    .mod-tracker-bar{
+      position:sticky;top:12px;z-index:20;
+      display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+      background:var(--paper);border:1.5px solid var(--accent);border-radius:13px;
+      padding:11px 18px;margin:14px 0 24px;box-shadow:0 10px 26px rgba(16,65,45,.10);
+      font-size:13px;
+    }
+    .mod-tracker-meter{flex:1;min-width:160px;height:7px;background:var(--soft);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+    .mod-tracker-fill{height:100%;width:0%;background:linear-gradient(90deg,#117a56,#10b981);transition:width .25s}
+    .lec-header-row{
+      display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    }
+    .mod-grid{display:grid;grid-template-columns:1fr;gap:13px;margin:14px 0 26px}
+    .mod-card{
+      background:var(--soft);border:1px solid var(--line);border-left:4px solid var(--accent);
+      border-radius:12px;padding:14px 18px;transition:.18s;
+    }
+    .mod-card.is-done{border-left-color:#10b981;background:rgba(16,185,129,.07)}
+    .mod-top{
+      display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+      margin-bottom:8px;
+    }
+    .mod-badge-wrap{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .mod-code{
+      font-family:ui-monospace,"SFMono-Regular",monospace;font-size:11.5px;font-weight:850;
+      background:#dcf4e8;color:#0e6144;padding:2px 8px;border-radius:6px;
+    }
+    body.dark .mod-code{background:#1b3e30;color:#9ef2cb}
+    .mod-name{font-size:15.5px;font-weight:800;color:var(--text)}
+    .mod-tag-exam{
+      font-size:10.5px;font-weight:800;background:#fff1d6;color:#a85d00;
+      border:1px solid #f2cf92;padding:1px 7px;border-radius:999px;
+    }
+    body.dark .mod-tag-exam{background:#3b2d14;color:#ffd089;border-color:#785923}
+    .mod-done-btn{
+      border:1px solid var(--line);background:var(--paper);color:var(--muted);
+      border-radius:8px;padding:4px 11px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;
+    }
+    .mod-done-btn:hover{border-color:var(--accent);color:var(--accent)}
+    .mod-card.is-done .mod-done-btn{background:#117a56;color:#fff;border-color:#117a56}
+    .mod-body{font-size:14.3px;line-height:1.78;color:var(--text)}
+    .mod-body p{margin:6px 0}
+    .mod-body ul{margin:6px 0;padding-left:20px}
+    .mod-body li{margin:4px 0}
+
+    .chapter-actions{
+      border-top:1px solid var(--line);padding:20px 43px 25px;
+      display:flex;gap:14px;justify-content:space-between;align-items:center;
+    }
+    .chapter-actions div{display:flex;gap:9px}
+    .chapter-actions button{
+      border:1px solid var(--line);border-radius:9px;padding:10px 14px;
+      font-size:12.5px;color:var(--text);background:var(--soft);font-weight:650;
+    }
+    .chapter-actions button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+    .chapter-actions button:disabled{opacity:.42;cursor:not-allowed}
+    .chapter-actions .mark-read{background:#e7f6ef;color:#0f7351;border-color:#b5e0ce}
+    .chapter-actions .mark-read.done{background:#117a56;color:#fff;border-color:#117a56}
+
+    .rail{
+      position:sticky;top:0;height:100vh;overflow:auto;
+      padding:30px 15px 30px 0;color:var(--muted);scrollbar-width:thin;
+    }
+    .rail-title{font-size:10px;font-weight:850;letter-spacing:1.7px;margin:9px 0 14px}
+    .toc-item{
+      display:block;text-decoration:none;font-size:11.5px;padding:7px 8px 7px 12px;
+      line-height:1.55;color:var(--muted);border-left:2px solid var(--line);cursor:pointer;
+    }
+    .toc-item:hover{color:var(--accent);border-left-color:var(--accent);text-decoration:none}
+    .toc-item.sub{padding-left:21px;font-size:10.8px}
+    .rail-note{
+      margin-top:26px;padding:13px;border:1px solid var(--line);border-radius:10px;
+      background:var(--paper);font-size:11.5px;line-height:1.75;
+    }
+
+    body.dark{
+      --bg:#0d1714;--paper:#14241e;--text:#e6f4ee;--muted:#9cb8ac;
+      --line:#263f35;--soft:#192e26;--accent:#4ade9e;--accent2:#5eead4;
+      --formula:#162d24;--code:#091410;--quote:#163329;
+      --warn-bg:#2d2518;--warn-border:#e0a038;
+      --shadow:0 18px 48px rgba(0,0,0,.26);
+      --svg-bg:#111f1a;--svg-card:#182b24;--svg-stroke:#2f4e42;
+      --svg-text:#e6f4ee;--svg-muted:#9cb8ac;
+    }
+    body.dark .formula{border-color:#285443}
+    body.dark .paper thead th{background:#18382c;color:#a7f3d0;border-color:#2c6650}
+    body.dark .paper code{background:#1b382d;color:#9ef2cb}
+    body.dark .mini-card .tag{background:#1a3d30;color:#98f2ca}
+    body.dark .mini-card .tag.teal{background:#163b38;color:#7ee6d0}
+    body.dark .callout-exam .callout-title{color:#f5c062}
+    body.dark .chapter-actions .mark-read{background:#163a2d;border-color:#2d6b54;color:#86efac}
+    body.dark .chapter-actions .mark-read.done{background:#117a56;color:#fff}
+    body.dark .progress-bar{background:#21382f}
+
+    @media(max-width:1240px){
+      .layout{grid-template-columns:245px minmax(0,1fr)}
+      .rail{display:none}
+      .main{padding:24px 24px 70px}
+    }
+    @media(max-width:780px){
+      .layout{display:block}
+      .sidebar{position:relative;height:auto;max-height:290px;overflow:auto;padding:13px 12px 8px}
+      .course-switch{margin:0 6px 6px}
+      .brand{margin:0 8px}.brand-title{font-size:19px;margin-top:0}
+      .brand-sub,.side-label,.sbar-line,.side-bottom,.module-tag{display:none}
+      .chapter-links{display:flex;gap:4px;overflow-x:auto;padding-bottom:6px}
+      .chapter-link{flex:0 0 185px;font-size:11px;min-height:44px;margin:0;padding:8px}
+      .main{padding:14px 12px 55px}.hero{padding:21px;border-radius:12px}
+      .chapter-topline{padding:15px 20px 0}.paper{padding:9px 20px 22px;font-size:calc(var(--base) - 1px)}
+      .chapter-actions{padding:14px 18px;flex-wrap:wrap}
+      .slide-grid{grid-template-columns:1fr}
+    }
+    @media print{
+      .sidebar,.toolbar,.rail,.chapter-actions,.read-progress,.lightbox{display:none!important}
+      .layout{display:block}.main{padding:0}.hero{display:none}
+      .chapter-panel{display:block!important;box-shadow:none;border:none;break-after:page}
+      .paper{padding:8px 18px;color:#000}
+    }
+  </style>
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['\\(','\\)']],
+        displayMath: [['\\[','\\]']],
+        packages: {'[+]': ['ams']},
+        processEscapes: true
+      },
+      svg: { fontCache: 'global' },
+      options: { skipHtmlTags: ['script','noscript','style','textarea','pre','code'] },
+      startup: {
+        typeset: false,
+        ready: () => {
+          MathJax.startup.defaultReady();
+          if (typeof window.renderCurrentMath === 'function') window.renderCurrentMath();
+        }
+      }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+</head>
+<body>
+<div class="layout">
+  <!-- ================= LEFT SIDEBAR ================= -->
+  <aside class="sidebar">
+    <div class="course-switch" role="navigation" aria-label="课程快速切换">
+      <a class="course-pill active-green" href="ai_in_games_notes.html" aria-current="page">🎮 智能游戏</a>
+      <a class="course-pill to-purple" href="cognitive_robotics_notes.html" title="一键切换回 EBU6350 认知机器人精讲（紫色主题）">🤖 认知机器人 ⇄</a>
+    </div>
+    <div class="brand">
+      <span class="brand-kicker">EBU6232 · BUPT &amp; QMUL</span>
+      <div class="brand-title">智能游戏<span style="color:#4ade9e">.</span></div>
+      <div class="brand-sub">AI in Games · Dr Pengfei Fan<br/>PPT 原页 + 官方 Note + HW 手算</div>
+    </div>
+    <div class="sbar-line"></div>
+    <div class="side-label">课程章节 / LECTURES</div>
+    <nav class="chapter-links" id="chapter-links">
+      <div class="module-tag">Module 1 · Agents &amp; Search (Q1 · 25m)</div>
+      <button class="chapter-link" data-chapter="lec01" title="Lecture 1｜游戏人工智能导论、理性智能体、PEAS 与环境分类（含 HW1 Q1 全解）">
+        <span class="nav-num">L01</span>
+        <span class="nav-label">智能游戏导论 &amp; 理性智能体</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
+      <button class="chapter-link" data-chapter="lec02" title="Lecture 2｜搜索问题建模、状态空间计数与盲目搜索 DFS / BFS / IDS / UCS">
+        <span class="nav-num">L02</span>
+        <span class="nav-label">搜索建模 &amp; 盲目搜索算法</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
+      <!-- LECTURES_NAV_END -->
+    </nav>
+    <div class="side-bottom">
+      <div class="badge">持续连载中 · L01–L02 已上线</div>
+      <div>期末卷面：4 × 25 分 = 100 分（Agents &amp; Search / Game Trees / MDPs / RL）</div>
+      <div style="margin-top:6px">提示：左上角可一键切换至 <b>认知机器人</b>；点击任意 <b>PPT 原页</b> 可全屏放大。</div>
+    </div>
+  </aside>
+
+  <!-- ================= MAIN CONTENT ================= -->
+  <main class="main">
+    <div class="toolbar">
+      <div class="left">
+        <span class="eyebrow">EBU6232 AI IN GAMES NOTEBOOK</span>
+        <span class="eyebrow" style="opacity:.5">/</span>
+        <span id="current-part" class="eyebrow">LECTURE 01 / 02</span>
+      </div>
+      <div class="tool-actions">
+        <button class="tool-btn" id="font-btn" title="调整字号">字号 17</button>
+        <button class="tool-btn" id="theme-btn" title="切换深色与浅色">◐ 主题</button>
+        <button class="tool-btn" id="top-btn" title="回到顶部">↑ 顶部</button>
+      </div>
+    </div>
+
+    <header class="hero">
+      <div class="mini">EBU6232 · INTERACTIVE STUDY &amp; EXAM WORKSPACE</div>
+      <h1>从理性决策、搜索博弈到强化学习<br/>AI in Games 深度精讲与手算通关</h1>
+      <p>完全对标 <strong>Dr Pengfei Fan</strong> 的授课课件（<code>lec01–lec12</code>）、UC Berkeley CS188 官方配套讲义（<code>note01–note11</code>）以及 <strong>HW1–HW5 标准答案与评分细则（Rubric）</strong>，助你精准拿下期末 4 × 25 分大题。</p>
+      <div class="metrics">
+        <div class="metric"><strong>L01–L02 已更</strong><span>全课 12 讲 + 3 专题连载</span></div>
+        <div class="metric"><strong>36 Slides</strong><span>高清 PPT 原页嵌入</span></div>
+        <div class="metric"><strong>4 × 25 Marks</strong><span>直击期末四大必考题型</span></div>
+        <div class="metric"><strong>HW1–HW5 融合</strong><span>官方 Rubric 级手算推演</span></div>
+      </div>
+    </header>
+
+    <div class="read-progress">
+      <span id="progress-label">0/2 讲已读</span>
+      <div class="progress-bar"><div class="progress-inner"></div></div>
+      <span>← / → 切换讲次</span>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- LECTURE 01                                                -->
+    <!-- ========================================================= -->
+    <section class="chapter-panel" data-id="lec01" id="chapter-lec01" aria-label="Lecture 1｜游戏人工智能导论、理性智能体、PEAS 与环境分类">
+      <div class="chapter-topline">
+        <span class="chapter-index">LECTURE 01 · MODULE 1 (EXAM Q1 · 25 MARKS)</span>
+        <span class="paper-section">EBU6232-2627-lec01.pdf (63p) + note01.pdf (2p) + HW1 Q1 · 16 页原图辅助</span>
+      </div>
+      <article class="paper">
+        <h1>Lecture 1｜游戏人工智能导论、理性智能体、PEAS 与任务环境分类</h1>
+        <blockquote>
+          <p><strong>全讲核心主线</strong>：游戏不仅是人类最丰富的交互娱乐媒介，更是人工智能诞生 70 多年来最理想的“受控实验室”。在本课程（EBU6232）中，我们不把 AI 定义为“模仿人类犯错或模仿人类思维”，而是严格采用<strong>理性智能体（Rational Agent）</strong>范式——即一个通过传感器接收观测（Percepts）、通过执行器施加动作（Actions），并在不确定世界中<strong>最大化期望效用（Maximize Expected Utility）</strong>的决策实体。环境本身的五大数学属性（可观测性、随机性、多智能体性、动态性、物理规律已知性）直接决定了我们后续每一讲该选用搜索、博弈树、MDP 还是强化学习算法。</p>
+        </blockquote>
+
+        <h2>0. 站在终点看起点：全课路线图与期末 100 分试卷结构</h2>
+        <p>在正式学第一讲之前，我们先用主讲与命题老师 <strong>Dr Pengfei Fan</strong> 在第 12 讲总复习（<code>lec12.pdf</code>）中公开的<strong>期末试卷官方分值结构</strong>来校准整门课的复习重心：</p>
+        <ul>
+          <li><strong>期末笔试总分 100 分，由 4 道 25 分大题组成</strong>（与平时 5 次作业 <code>HW1–HW5</code> 的题型和给分点高度同构）：
+            <ol>
+              <li><strong>Q1. Agents and Search（25 分）</strong>：对应 <strong>L01–L03 + HW1</strong>（可能穿插 L04–L05 / HW2 的 CSP 约束满足小问）。包含智能体/PEAS/环境维度情景辨析，以及多目标有向图上的五大搜索算法手算追踪与启发式性质证明。</li>
+              <li><strong>Q2. Game Trees（25 分）</strong>：对应 <strong>L06–L07 + HW3</strong>。考查零和博弈 Minimax、从左到右 \(\alpha\)-\(\beta\) 剪枝手算、概率机会节点 Expectimax 与风险偏好对比、MCTS / UCB1。</li>
+              <li><strong>Q3. Markov Decision Problems（25 分）</strong>：对应 <strong>L08–L09 + HW4</strong>。考查随机状态转移表 \(T(s,a,s')\) 与奖励表 \(R(s,a,s')\) 建模、Bellman 方程、价值迭代（Value Iteration）与策略提取/策略迭代手算。</li>
+              <li><strong>Q4. Reinforcement Learning（25 分）</strong>：对应 <strong>L10–L11 + HW5</strong>。考查给定观测轨迹样本下的被动 TD Learning、主动离策略 Q-Learning 多步自举更新、\(\varepsilon\)-greedy / 探索函数与线性特征近似 Q-Learning。</li>
+            </ol>
+          </li>
+          <li><strong>两大权威参考教材</strong>：
+            <ul>
+              <li>理论与算法主干：Stuart Russell &amp; Peter Norvig, <em>Artificial Intelligence: A Modern Approach (AIMA)</em>, 4th Edition, 2021（配套 UC Berkeley CS188 吃豆人 Pac-Man 体系与 <code>note01–note11</code>）。</li>
+              <li>游戏领域全景：Georgios N. Yannakakis &amp; Julian Togelius, <em>Artificial Intelligence and Games</em>, 2nd Edition, 2025（<code>gameaibook.org</code>）。</li>
+            </ul>
+          </li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 期末命题蓝图 · L12 P04</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec01/lec12_p04.jpg" alt="Final Exam Grading Structure 4x25 Marks" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>期末卷面 4×25 分铁律</strong>：整张期末卷子就是四大模块各占 25 分，本讲（Agents）与第 2、3 讲（Search）共同构成第一道 25 分大题 Q1！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 全课章节阅读映射 · L01 P09</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec01/p09.jpg" alt="Lecture 1 Page 9 AIMA 4th Ed Readings" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>全学期 11 讲知识地图</strong>：从确定性单人搜索（L2–L5）→ 多人对抗/随机博弈树（L6–L7）→ 随机环境序贯规划 MDP（L8–L9）→ 未知环境强化学习 RL（L10–L11）。</div>
+          </div>
+        </div>
+
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 官方课程学习目标 · L01 P16</span>
+            <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/aigames/lec01/p16.jpg" alt="Lecture 1 Page 16 Learning Outcomes LO1-LO5" loading="lazy"/>
+          </div>
+          <div class="slide-note"><strong>LO1–LO5 五大学习目标</strong>：不仅要会解释算法原理（LO1）和手算执行（LO2/LO3），更要在期末简答题中<strong>批判性对比不同算法在特定游戏场景下的优劣与局限性（LO4）</strong>。</div>
+        </div>
+
+        <h2>1. 为什么专门开一门《智能游戏》？AI 与游戏的双向赋能</h2>
+        <h3>1.1 游戏作为 AI 的理想试验场（Games for AI）</h3>
+        <p>为什么从图灵、香农时代一直到今天的 DeepMind 与 OpenAI，人工智能最轰动的突破几乎全都诞生在游戏里？课件第 15 页总结了四大底层原因：</p>
+        <ol>
+          <li><strong>规则清晰、结果可量化的受控环境（Controlled Testbeds）</strong>：相比充满硬件故障和昂贵试错成本的真实物理世界，游戏拥有精确的状态边界、胜负分数和毫秒级仿真速度，一天就能跑上亿局实验。</li>
+          <li><strong>AI 发展史与游戏里程碑同步演进</strong>：
+            <ul>
+              <li><strong>1952 — Arthur Samuel's Checkers（西洋跳棋）</strong>：世界上最早具备自我对弈机器学习能力的程序之一；</li>
+              <li><strong>1997 — IBM Deep Blue（深蓝）</strong>：凭借高速 \(\alpha\)-\(\beta\) 博弈树剪枝搜索与手工评估函数击败国际象棋世界冠军卡斯帕罗夫；</li>
+              <li><strong>2016 — DeepMind AlphaGo</strong>：融合蒙特卡洛树搜索（MCTS）与深度策略/价值神经网络击败李世石，攻克状态空间高达 \(10^{170}\) 的围棋；</li>
+              <li><strong>2018 — OpenAI Five（Dota 2） / AlphaStar（星际争霸 II）</strong>：将大规模分布式强化学习推向<strong>部分可观测、连续实时、长视界、多智能体团队协作</strong>的复杂电子游戏。</li>
+            </ul>
+          </li>
+          <li><strong>单一游戏即可横跨多种 AI 范式</strong>：寻路与战术规划（Search &amp; Planning）、对手博弈建模（Adversarial Search）、自我试错进化（Reinforcement Learning）、程序化内容生成（PCG）以及玩家心理建模（Artificial Psychology）。</li>
+          <li><strong>高度反哺现实世界（Real-World Relevance）</strong>：在游戏里锤炼成熟的 A* 寻路、MCTS 搜索和强化学习，如今直接驱动着机器人导航、运筹调度与自动驾驶决策。</li>
+        </ol>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L01 P15</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec01/p15.jpg" alt="Lecture 1 Page 15 Why a course on AI in Games" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>四大历史坐标</strong>：1952 Checkers → 1997 Deep Blue → 2016 AlphaGo → 2018 OpenAI Five，标志着游戏复杂度从“完全信息棋盘”迈向“不完全信息实时多智能体”。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 PPT 原页辅助 · L01 P26</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec01/p26.jpg" alt="Lecture 1 Page 26 Games and AI Areas" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>游戏涵盖的 AI 子领域</strong>：感知、信号处理、机器学习、人工心理学、规划与搜索、知识表示与推理、自然语言处理与导航。</div>
+          </div>
+        </div>
+
+        <h3>1.2 AI 为游戏做哪三件大事？（Play · Study · Generate Content）</h3>
+        <p>课件从“人类围绕游戏做什么（Play them / Study them / Build content for them）”出发，提炼出《Artificial Intelligence and Games》（Yannakakis &amp; Togelius）中最著名的<strong>游戏 AI 三大核心应用支柱</strong>：</p>
+        <div class="card-grid">
+          <div class="mini-card">
+            <span class="tag">1 · PLAY GAMES</span>
+            <h4>打游戏（智能体决策与控制）</h4>
+            <p>不仅包括追求极致胜率的竞技 Bot（Winning），还包括扮演逼真有趣对手或队友的 NPC（Playing for experience），以及自动通关找 Bug、测平衡性的自动化测试智能体（Automated Playtesting）。</p>
+          </div>
+          <div class="mini-card">
+            <span class="tag teal">2 ·GENERATE CONTENT</span>
+            <h4>生成内容（PCG 与多维计算创造力）</h4>
+            <p>即<strong>程序化内容生成（Procedural Content Generation, PCG）</strong>：如《暗黑破坏神 3（Diablo 3）》的随机地下城与怪物事件、《Daylight》的程序化恐怖迷宫。涵盖<strong>视觉、音频、叙事、关卡、玩法、规则</strong>六大创造维度（Liapis et al., 2014）。</p>
+          </div>
+          <div class="mini-card">
+            <span class="tag">3 · MODEL PLAYERS</span>
+            <h4>研究与建模玩家（Player Experience）</h4>
+            <p>通过游戏遥测数据挖掘（Game Data Mining）分析玩家的挫败感、参与度与留存率，进而动态调整游戏难度（Dynamic Difficulty Adjustment, DDA），让游戏“更好玩”。</p>
+          </div>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 人类与游戏的交互维度 · L01 P20</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec01/p20.jpg" alt="Lecture 1 Page 20 What do Humans Do with Games" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>从人类活动映射到游戏 AI</strong>：Play them（博弈控制）、Study them（玩家体验建模）、Build content for them（关卡/地图/角色/任务生成）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 多维计算游戏创造力 · L01 P28</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec01/p28.jpg" alt="Lecture 1 Page 28 Multifaceted Computational Game Creativity" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>六大创意生成面（Liapis, Yannakakis, Togelius 2014）</strong>：Visuals（视觉）、Audio（音效）、Narrative（叙事）、Levels（关卡）、Gameplay（玩法）、Rules（规则）。</div>
+          </div>
+        </div>
+
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 程序化内容生成（PCG）实例 · L01 P32</span>
+            <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/aigames/lec01/p32.jpg" alt="Lecture 1 Page 32 Procedural Content Generation Diablo 3 and Daylight" loading="lazy"/>
+          </div>
+          <div class="slide-note"><strong>More Content, Better Content!</strong> 现代游戏内容极其密集（Content-Intensive），PCG 能显著降低美术与关卡人力成本并赋予游戏无限重玩价值。</div>
+        </div>
+
+        <h2>2. 学术界 vs 工业界：游戏 AI 的演进史与“鸿沟”</h2>
+        <h3>2.1 学术界演进与“游戏图灵测试”（Game Turing Test）</h3>
+        <p>在学术界，1950–1990 年代的研究主要集中在<strong>棋盘游戏（Board Games）</strong>（跳棋、国际象棋、黑白棋）。自 2000 年代中期（IEEE CIG 与 AIIDE 竞赛兴起）起，研究重心大规模转向实时电子游戏，并分化出两条清晰主线（<code>P42</code>）：</p>
+        <ul>
+          <li><strong>Games as AI Arenas（把游戏当竞技场）</strong>：追求极致 NPC 竞技表现与胜率（如 StarCraft、Mario、Car Racing 竞赛）；</li>
+          <li><strong>AI for Better Games（用 AI 造更好的游戏）</strong>：追求<strong>玩家体验、可信度（Believability）、辅助设计与内容创作</strong>。其中一个标志性历史事件是：<strong>2012 年，在第一人称射击游戏《虚幻竞技场 2004（Unreal Tournament 2004）》的 BotPrize 竞赛中，两个采用神经进化（Neuroevolution）等技术的 AI Bot 首次通过了“游戏图灵测试（Game Turing Test）”</strong>——即人类评委在实战交火中认为它们比真人玩家更像人类！</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 游戏图灵测试里程碑 · L01 P38</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec01/p38.jpg" alt="Lecture 1 Page 38 Game Turing Test UT2004 2012" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>2012 UT2004 游戏图灵测试</strong>：注意区分“像人一样行动（Act like people / Believability）”与本课后续主讲的“理性行动（Act rationally）”。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 2005 年后学术界双主线 · L01 P42</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec01/p42.jpg" alt="Lecture 1 Page 42 Computer Game AI in Academia" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>学术双翼</strong>：左翼是 <em>AI for better games</em>（玩家体验/设计辅助），右翼是 <em>Games as AI Arenas</em>（NPC 性能极限测试）。</div>
+          </div>
+        </div>
+
+        <h3>2.2 工业界演进与“学界-业界二维鸿沟”（The Gap Between Academia and Industry）</h3>
+        <p>在商业游戏工业界，游戏 AI 经历了四大转型（<code>P45</code>）：<strong>从手写规则到机器学习（From Rules to Learning）</strong>、<strong>从死板敌人到可信同伴（From Opponents to Companions）</strong>、<strong>从局内控制到辅助游戏研发（From Gameplay to Game Design，如 Unity Muse、NVIDIA ACE）</strong>、<strong>从实验室走向商业引擎（From Labs to Industry）</strong>。</p>
+        <p>但为什么很多顶级论文里的深度强化学习模型，商业游戏工作室却不敢直接放进 3A 大作的敌人身上？课件第 46 页用一张经典的 <strong>Methods（方法复杂度） vs Domain（游戏领域复杂度）二维对比图</strong> 揭示了学界与业界的“鸿沟”：</p>
+        <ul>
+          <li><strong>学术界（Game AI Academia）—— 方法极新，但测试环境相对简化（High Methods, Simplified Domain）</strong>：学者追求通用、前沿的算法（如端到端深度 RL、进化算法），不在乎训练几千小时，也不怕智能体偶尔做出诡异的失控动作，因此常在 Atari、Pac-Man 或简化版关卡上做实验。</li>
+          <li><strong>工业界（Game AI Industry）—— 游戏环境极其庞大复杂，但偏好可控、轻量的方法（Complex Domain, Simple/Controllable Methods）</strong>：商业游戏每帧只有 <code>16.6 ms</code>（60 FPS），渲染和物理引擎已经占去 90% 算力，留给 AI 的 CPU 时间可能不足 <code>1–2 ms</code>；更重要的是，<strong>游戏设计师需要 100% 可预测、可调参、有趣且不会卡死的 NPC（常使用有限状态机 FSM、行为树 Behavior Trees + A* 寻路）</strong>，绝不希望 Boss 突然学会穿墙卡 Bug 把玩家秒杀（那叫“不讲武德”，不叫好玩！）。</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 工业界四大演进趋势 · L01 P45</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec01/p45.jpg" alt="Lecture 1 Page 45 AI and Games in Industry History" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>工业界脉络</strong>：Rules → Learning、Opponents → Companions、Gameplay → Game Design（Unity Muse / NVIDIA ACE）、Labs → Industry。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 学界 vs 业界二维鸿沟 · L01 P46</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec01/p46.jpg" alt="Lecture 1 Page 46 The Gap Between Academia and Industry" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>纵轴 Methods vs 横轴 Domain</strong>：学术界在前沿方法上冲得很高，工业界在超大规模真实游戏工程域上走得很远，本课程的目标正是架起两者的桥梁。</div>
+          </div>
+        </div>
+
+        <h2>3. 什么是本课程定义的 AI？理性智能体（Rational Agents）</h2>
+        <h3>3.1 AI 的四种历史定义与本课的唯一选择：Act Rationally!</h3>
+        <p>Russell &amp; Norvig 在《AIMA》开篇按“<strong>思维（Thinking） vs 行动（Acting）</strong>”与“<strong>像人类（Human-like） vs 合乎理性（Rationally）</strong>”两个正交维度，将人工智能划分为四大流派（<code>P50</code>）：</p>
+        <table>
+          <thead>
+            <tr>
+              <th>维度</th>
+              <th>像人类标准（Human-like）</th>
+              <th>理想理性标准（Rationally）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>内部思维过程（Thinking）</strong></td>
+              <td><strong>Think like people</strong>（认知科学 / 脑成像建模人类思考方式）</td>
+              <td><strong>Think rationally</strong>（亚里士多德三段论 / 形式逻辑推理“思维法则”）</td>
+            </tr>
+            <tr>
+              <td><strong>外部外显行为（Acting）</strong></td>
+              <td><strong>Act like people</strong>（图灵测试 / BotPrize 模仿人类的反应与失误）</td>
+              <td><strong>✅ Act rationally!（本课程核心基石：理性智能体范式）</strong></td>
+            </tr>
+          </tbody>
+        </table>
+        <p>为什么计算机科学和本课程坚定选择<strong>“理性行动（Act Rationally）”</strong>？因为飞机不需要像鸽子一样扇动翅膀才能飞得更快，下棋 AI 也不需要模仿人类的思维盲区；用数学上的<strong>效用最大化</strong>来定义目标，既具有普适的工程可检验性，又能直接导出搜索、动态规划与强化学习的严格最优解。</p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 AI 的四种定义 · L01 P50</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec01/p50.jpg" alt="Lecture 1 Page 50 What is AI Act Rationally" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>必记结论</strong>：EBU6232 将 AI 定义为造出能够 <strong>Act rationally!</strong>（理性行动）的机器。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 理性的严格技术定义 · L01 P51</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec01/p51.jpg" alt="Lecture 1 Page 51 Rational Decisions Expected Utility" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>理性 = 最大化期望效用</strong>：目标由结果的效用（Utility）刻画；因为真实/游戏世界存在不确定性，理性就是选择使<strong>期望效用（Expected Utility）</strong>最大的动作。</div>
+          </div>
+        </div>
+
+        <h3>3.2 理性智能体（Rational Agent）的数学刻画与三大高频考题陷阱</h3>
+        <p>结合课件第 51–54 页与官方讲义 <code>Note 1</code>：</p>
+        <ul>
+          <li><strong>智能体（Agent）</strong>：任何通过<strong>传感器（Sensors）</strong>从环境接收感知序列（Percepts \(o_{1:t}\)），并通过<strong>执行器（Actuators）</strong>向环境输出动作（Actions \(a_t\)）的实体。智能体与它所处的环境（Environment）共同构成一个世界（World）。</li>
+          <li><strong>理性智能体（Rational Agent）</strong>：对于每一个可能的感知历史 \(o_{1:t}\)，理性智能体在<strong>给定它目前已获得的观测证据与先验领域知识</strong>的前提下，选择一个能使<strong>期望性能度量 / 期望效用（Expected Utility）</strong>最大化的动作 \(a^*\)：</li>
+        </ul>
+        <div class="formula">
+          \[a_t^* = \arg\max_{a \in \mathcal{A}} \; \mathbb{E}\!\left[\, U(\text{Outcome}) \;\middle|\; o_{1:t},\, a,\, \mathcal{K}_{\text{prior}} \,\right] = \arg\max_{a \in \mathcal{A}} \sum_{s'} P(s' \mid o_{1:t}, a)\, U(s')\]
+        </div>
+
+        <div class="callout-exam">
+          <div class="callout-title">⚠️ 期末与 HW1 必考辨析：理性（Rationality）绝不等于“全知全能”或“永远赢”！</div>
+          <p>在 <code>HW1 Question 1(a)</code> 中，Dr Pengfei Fan 专门设计了三个极具迷惑性的错误选项来考你对 <strong>Rationality</strong> 的精确理解：</p>
+          <ol>
+            <li><strong>理性 \(\neq\) 全知 / 预知未来（Rational \(\neq\) Omniscient / Clairvoyant）</strong>：全知是指“提前知道动作的真实随机结果”（比如买彩票前就知道中奖号码）；而<strong>理性只要求在当前有限观测与概率知识下使“期望收益”最大</strong>。哪怕你打星际争霸做出了完美的侦察和兵种配比，却因为战争迷雾外的极端小概率暴击输掉了比赛，你的决策依然是 100% <strong>理性的（Rational）</strong>！因此<strong>“总是赢下比赛（Always wins）”或“绝不犯错/绝不遭遇坏结果（Never makes mistakes）”都是错的！</strong></li>
+            <li><strong>理性 \(\neq\) 模仿人类平均水平（Rational \(\neq\) Mimicking average human behavior）</strong>：人类玩家会手抖、贪刀、算错血量；模仿人类属于 <em>Act like people</em>（图灵测试方向），而不是最大化期望效用的 <em>Act rationally</em>。</li>
+            <li><strong>标准满分表述</strong>：<em>"An agent that selects actions to maximize expected performance (expected utility) given its observations and knowledge."</em></li>
+          </ol>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 智能体与环境交互闭环 · L01 P53</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec01/p53.jpg" alt="Lecture 1 Page 53 Designing Rational Agents Loop" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>Agent ⇄ Environment 架构图</strong>：环境发出 Percepts 进入 Sensors → 内部决策函数 <code>?</code> 计算最优动作 → Actuators 向环境执行 Actions。以吃豆人 Pac-Man 为例，迷宫和幽灵是环境，上下左右移动指令是动作，得分是效用。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 理性智能体的四大核心组件 · L01 P62</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec01/p62.jpg" alt="Lecture 1 Page 62 Course Topics Intelligence from Computation vs Data" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>全课宏观定位</strong>：前半学期（Search &amp; Planning / Game Trees / MDPs）属于 <strong>Intelligence from Computation（靠模型与算力推演获得智能）</strong>；后半学期（Reinforcement Learning）迈向 <strong>Intelligence from Data/Experience（靠试错数据与经验获得智能）</strong>。</div>
+          </div>
+        </div>
+
+        <h2>4. 反射 vs 规划、PEAS 框架与五大环境维度（官方 <code>Note 1</code> 重中之重！）</h2>
+        <p>很多同学只看 PPT 会漏掉大坑：<code>lec01.pdf</code> 讲到第 63 页就结束了，但配套的官方必读讲义 <strong><code>EBU6232-2526-note01.pdf</code></strong> 专门补充了<strong>智能体内部架构对比、PEAS 任务环境描述法与五大环境分类维度</strong>——而 <strong><code>HW1 Question 1</code> 的 5 道题里有 4 道直接出自这 2 页 Note！</strong>下面我们把它们彻底吃透。</p>
+
+        <h3>4.1 反射型智能体（Reflex Agent） vs 规划型智能体（Planning Agent）</h3>
+        <ul>
+          <li><strong>反射型智能体（Reflex Agent）</strong>：<strong>不考虑动作的未来后果（does not think about future consequences）</strong>，仅根据当前世界的感知或当前状态（<code>if-then</code> 条件反射规则）直接挑动作——只关注 <em>how the world IS</em>。优点是反应极快、无需环境演化模型；缺点是鼠目寸光，极易走进死胡同或在两个格子间死循环鬼畜。</li>
+          <li><strong>规划型智能体（Planning Agent）</strong>：在内部维护一个<strong>世界演化模型（Model of how the world evolves）</strong>，在真正迈出脚步前先在脑海里问 <strong>“What if?”（如果我走这一步，接下来会发生什么？）</strong>，通过模拟各种动作序列的假想后果（hypothesized consequences）来挑选能通往目标的最优方案——关注 <em>how the world WOULD BE</em>。通常在复杂游戏中全面碾压纯反射智能体。</li>
+        </ul>
+
+        <h3>4.2 PEAS 任务环境建模框架（必考！）</h3>
+        <p>在设计任何游戏 AI 之前，必须先用 <strong>PEAS</strong> 四元组精确界定它所面对的<strong>任务环境（Task Environment）</strong>：</p>
+        <div class="card-grid">
+          <div class="mini-card">
+            <span class="tag">P · PERFORMANCE MEASURE</span>
+            <h4>性能度量（效用标准）</h4>
+            <p>定义智能体试图最大化的目标/效用函数 \(U\)：如胜率、总得分、通关时间最短、剩余血量最高、潜行不被发现的时长。</p>
+          </div>
+          <div class="mini-card">
+            <span class="tag teal">E · ENVIRONMENT</span>
+            <h4>外部环境（舞台与对象）</h4>
+            <p>智能体所处的游戏世界及影响它的一切外部要素：如地图地形、障碍物、道具、天气物理法则、敌方守卫与队友。</p>
+          </div>
+          <div class="mini-card">
+            <span class="tag">A · ACTUATORS</span>
+            <h4>执行器（输出动作手段）</h4>
+            <p>智能体改变或作用于环境的一切可执行操作接口：如移动（Move）、转向、开火、<strong>躲藏进掩体（Hide）</strong>、建造兵营。</p>
+          </div>
+          <div class="mini-card">
+            <span class="tag teal">S · SENSORS</span>
+            <h4>传感器（输入感知渠道）</h4>
+            <p>智能体从环境获取观测信息的渠道：如视野射线检测（Line-of-sight）、小地图雷达、脚步声听觉传感器、自身血量/坐标读取器。</p>
+          </div>
+        </div>
+
+        <p>下面用四种典型游戏把 PEAS 对照表列清楚，考试遇到任何游戏场景都能秒套：</p>
+        <table>
+          <thead>
+            <tr>
+              <th>游戏场景</th>
+              <th>P (Performance Measure)</th>
+              <th>E (Environment)</th>
+              <th>A (Actuators / Actions)</th>
+              <th>S (Sensors / Percepts)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>潜行游戏 AI<br/>(Stealth Game, HW1 原题)</strong></td>
+              <td>不被发现抵达终点、刺杀目标得分、耗时与受伤惩罚最小</td>
+              <td>城堡走廊、阴影掩体、巡逻守卫、监控摄像头、门锁</td>
+              <td>步行/潜行移动、<strong>躲藏（Hide）</strong>、开门、投掷石块引开守卫</td>
+              <td>守卫视线扇区检测、脚步声听觉感知、自身暴露等级读数</td>
+            </tr>
+            <tr>
+              <td><strong>即时战略游戏<br/>(RTS, 如星际争霸)</strong></td>
+              <td>摧毁敌方基地获胜、资源采集效率、战损比（K/D）</td>
+              <td>带战争迷雾的地图、矿区、己方与敌方建筑/部队</td>
+              <td>选中单位下达移动/攻击/采矿/建造建筑/升级科技指令</td>
+              <td>己方视野内地图网格状态、当前晶矿/瓦斯数值、单位血量列表</td>
+            </tr>
+            <tr>
+              <td><strong>吃豆人<br/>(Pac-Man)</strong></td>
+              <td>总得分最大化（吃豆 +10，吃惊吓幽灵 +200，每步时间 -1，死亡 -500）</td>
+              <td>栅格迷宫墙壁、普通豆子、能量大力丸、游荡的彩色幽灵</td>
+              <td>虚拟方向摇杆：<code>North, South, East, West, Stop</code></td>
+              <td>读取全图矩阵坐标、所有豆子布尔状态、幽灵坐标与惊吓倒计时</td>
+            </tr>
+            <tr>
+              <td><strong>赛车游戏 AI<br/>(Racing Game)</strong></td>
+              <td>单圈用时最短、名次最靠前、碰撞损伤最小</td>
+              <td>赛道弯道、沥青/草地摩擦系数、对手赛车、动态雨雪天气</td>
+              <td>油门（Throttle）、刹车（Brake）、方向盘转角（Steering）、氮气加速</td>
+              <td>车速表、赛道边界距离射线（LiDAR/视觉）、轮胎打滑角传感器</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="callout-exam">
+          <div class="callout-title">🎯 PEAS 两大易错考点提示（直击 HW1 Q1b &amp; Q1d）</div>
+          <ul>
+            <li><strong>考点 1：区分 PEAS 的 <code>S</code> 是 <code>Sensors</code>，绝不是 <code>Successor function</code>！</strong> 后继函数（Successor function / Transition model）是第 2 讲搜索问题建模里<strong>智能体大脑内部用来做规划推演的数学模型</strong>，不属于外部接口描述 PEAS！（<code>HW1 Q1b</code> 直接考了哪项不属于 PEAS，答案正是 <code>Successor function</code>）。</li>
+            <li><strong>考点 2：游戏里的虚拟动作（如 <code>"hide"</code> 躲藏、<code>"jump"</code> 跳跃）属于 PEAS 中的哪一项？</strong> 在纯软件游戏里没有实体电机，智能体向游戏引擎发出的可执行动作指令接口（Actions / Virtual effectors）就对应 <strong>Actuator（执行器）</strong>！（<code>HW1 Q1d</code> 原题）。</li>
+          </ul>
+        </div>
+
+        <h3>4.3 任务环境的五大分类维度（5 Environment Dimensions · 决定算法选型的总开关）</h3>
+        <p>为什么有的游戏用 A* 就能完美解决，有的必须用博弈树，有的必须上概率滤波或强化学习？<code>Note 1</code> 给出了刻画游戏环境的 <strong>5 个正交维度</strong>，每一个维度都直接锁定了智能体必须具备的核心机制：</p>
+
+        <div class="diagram-box">
+          <svg viewBox="0 0 880 300" width="880" height="300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="五大环境维度与智能体设计对策图">
+            <rect x="8" y="8" width="864" height="284" rx="14" fill="var(--svg-card)" stroke="var(--svg-stroke)" stroke-width="1.5"/>
+            <text x="440" y="36" text-anchor="middle" font-size="15" font-weight="800" fill="var(--svg-text)">五大任务环境维度（Note 1） → 直接决定游戏 AI 所需的核心算法组件</text>
+
+            <!-- Row 1 -->
+            <rect x="28" y="54" width="250" height="40" rx="8" fill="#e6f6ef" stroke="#2ea87e"/>
+            <text x="153" y="79" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0d5c40">1. Fully vs Partially Observable</text>
+            <text x="296" y="79" font-size="14" font-weight="800" fill="#117a56">⇒</text>
+            <rect x="322" y="54" width="528" height="40" rx="8" fill="var(--svg-bg)" stroke="var(--svg-stroke)"/>
+            <text x="338" y="79" font-size="12.3" fill="var(--svg-text)">部分可观测（战争迷雾/传感器噪声）→ 必须维护 <tspan font-weight="800" fill="#117a56">内部记忆 / 状态信念估计 (Internal Memory)</tspan></text>
+
+            <!-- Row 2 -->
+            <rect x="28" y="102" width="250" height="40" rx="8" fill="#e6f6ef" stroke="#2ea87e"/>
+            <text x="153" y="127" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0d5c40">2. Deterministic vs Stochastic</text>
+            <text x="296" y="127" font-size="14" font-weight="800" fill="#117a56">⇒</text>
+            <rect x="322" y="102" width="528" height="40" rx="8" fill="var(--svg-bg)" stroke="var(--svg-stroke)"/>
+            <text x="338" y="127" font-size="12.3" fill="var(--svg-text)">随机转移（暴击率/骰子/滑移）→ 必须引入 <tspan font-weight="800" fill="#117a56">概率推理与期望效用 (Expectimax / MDP)</tspan></text>
+
+            <!-- Row 3 -->
+            <rect x="28" y="150" width="250" height="40" rx="8" fill="#e6f6ef" stroke="#2ea87e"/>
+            <text x="153" y="175" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0d5c40">3. Single-Agent vs Multi-Agent</text>
+            <text x="296" y="175" font-size="14" font-weight="800" fill="#117a56">⇒</text>
+            <rect x="322" y="150" width="528" height="40" rx="8" fill="var(--svg-bg)" stroke="var(--svg-stroke)"/>
+            <text x="338" y="175" font-size="12.3" fill="var(--svg-text)">多智能体对抗 → 对手建模 (Minimax) 且常需 <tspan font-weight="800" fill="#117a56">随机化动作 (Randomize)</tspan> 防止被对手预判</text>
+
+            <!-- Row 4 -->
+            <rect x="28" y="198" width="250" height="40" rx="8" fill="#e6f6ef" stroke="#2ea87e"/>
+            <text x="153" y="223" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0d5c40">4. Static vs Dynamic</text>
+            <text x="296" y="223" font-size="14" font-weight="800" fill="#117a56">⇒</text>
+            <rect x="322" y="198" width="528" height="40" rx="8" fill="var(--svg-bg)" stroke="var(--svg-stroke)"/>
+            <text x="338" y="223" font-size="12.3" fill="var(--svg-text)">动态环境（思考时世界仍在变）→ 必须限制搜索深度（Depth-Limited / Anytime 实时重规划）</text>
+
+            <!-- Row 5 -->
+            <rect x="28" y="246" width="250" height="40" rx="8" fill="#e6f6ef" stroke="#2ea87e"/>
+            <text x="153" y="271" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0d5c40">5. Known vs Unknown Physics</text>
+            <text x="296" y="271" font-size="14" font-weight="800" fill="#117a56">⇒</text>
+            <rect x="322" y="246" width="528" height="40" rx="8" fill="var(--svg-bg)" stroke="var(--svg-stroke)"/>
+            <text x="338" y="271" font-size="12.3" fill="var(--svg-text)">未知物理/未知转移与奖励规则 → 无法离线规划，必须靠 <tspan font-weight="800" fill="#117a56">强化学习 (RL) 主动探索试错</tspan></text>
+          </svg>
+          <div class="diagram-caption">图 1.1：官方 <code>Note 1</code> 五大环境分类维度及其与全学期算法模块的严格因果映射</div>
+        </div>
+
+        <ol>
+          <li><strong>完全可观测（Fully Observable） vs 部分可观测（Partially Observable）</strong>：
+            <ul>
+              <li><em>定义</em>：传感器在每一时刻能否直接获取环境完整真实的状态 \(s_t\)？国际象棋、围棋是<strong>完全可观测</strong>；而带有战争迷雾（Fog of War）的星际争霸、看不见底牌的德州扑克、视野受墙壁遮挡的潜行游戏都是<strong>部分可观测</strong>。</li>
+              <li><em>工程推论（必考）</em>：在部分可观测且观测不可靠的环境中，仅靠当前一帧感知无法做理性决策，智能体<strong>必须维护内部记忆（Internal Memory / Internal State Estimate / Belief State）</strong>，把历史感知整合起来推断敌人刚才去了哪里！</li>
+            </ul>
+          </li>
+          <li><strong>确定性（Deterministic） vs 随机性（Stochastic）</strong>：
+            <ul>
+              <li><em>定义</em>：在状态 \(s\) 执行动作 \(a\) 后，下一个状态 \(s'\) 是否唯一确定？推箱子、数独、国际象棋是<strong>确定性</strong>的；而带骰子的双陆棋（Backgammon）、带技能命中率/暴击率的 RPG、冰面打滑的网格世界是<strong>随机性</strong>的（转移函数 \(T(s,a,s') = P(s' \mid s,a) \in [0,1]\)）。</li>
+              <li><em>工程推论</em>：一旦环境兼具<strong>部分可观测 + 随机性（Partially observable &amp; Stochastic）</strong>，智能体就最需要引入<strong>概率推理（Probabilistic Reasoning）</strong>与期望效用计算（<code>HW1 Q1c</code> 原题）。</li>
+            </ul>
+          </li>
+          <li><strong>单智能体（Single-Agent） vs 多智能体（Multi-Agent）</strong>：
+            <ul>
+              <li><em>定义</em>：环境中是否还有其他同样在追求自身效用的智能体（合作队友或对抗敌人）？八数码拼图是单智能体；格斗游戏、MOBA 是多智能体。</li>
+              <li><em>Note 1 隐藏金句</em>：在多智能体对抗环境中，确定性的套路极易被对手看穿并针对（Exploited），因此理性智能体<strong>往往需要故意随机化自己的动作（randomize its actions，即博弈论中的混合策略，如石头剪刀布各出 1/3）以避免被对手预测（avoid being predictable）</strong>！</li>
+            </ul>
+          </li>
+          <li><strong>静态（Static） vs 动态（Dynamic）</strong>：
+            <ul>
+              <li><em>定义</em>：当智能体正在苦思冥想计算下一步动作时，外部环境会不会自己发生变化？回合制象棋是<strong>静态</strong>的（棋盘会等你算完）；而实时 FPS 射击、RTS 星际争霸是<strong>动态</strong>的（你发呆思考 2 秒钟，子弹已经打到脸上了）。</li>
+            </ul>
+          </li>
+          <li><strong>物理规律已知（Known Physics） vs 物理规律未知（Unknown Physics）</strong>：
+            <ul>
+              <li><em>细微但极其关键的区分</em>：<strong>“物理已知（Known Physics）”不等于“确定性（Deterministic）”！</strong> 比如掷一枚均匀骰子，虽然结果是<strong>随机（Stochastic）</strong>的，但只要你知道每一面朝上的概率都是 \(1/6\)，它的转移模型 \(T(s,a,s')\) 就是<strong>已知物理（Known Physics，用第 8–9 讲 MDP 离线规划即可）</strong>；反之，如果你刚进入一个陌生的游戏关卡，连按下按钮会发生什么、走哪格会掉血、转移概率是多少都完全不知道，这就叫<strong>未知物理（Unknown Physics）</strong>——智能体必须故意去尝试动作来学习环境动力学，这正是第 10–11 讲<strong>强化学习（Reinforcement Learning）</strong>的舞台！</li>
+            </ul>
+          </li>
+        </ol>
+
+        <h2>5. 实战演练：HW1 Question 1 官方标准答案逐题精讲（10 Marks）</h2>
+        <p>下面直接把本讲对应的 <strong>2026/27 学年 Homework 1 Question 1（共 10 分，每小题 2 分）</strong> 完整复盘一遍，感受 Dr Pengfei Fan 如何把上述概念包装成游戏情景题：</p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>题号与题干核心问题</th>
+              <th>四个备选项</th>
+              <th>官方标答</th>
+              <th>满分得分逻辑与干扰项排雷</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Q1(a)</strong> [2m]<br/>在即时战略（RTS）游戏中，哪一项最准确描述了<strong>理性 AI 智能体（Rational AI agent）</strong>？</td>
+              <td>A) 总是赢下比赛的智能体<br/>B) 模仿人类平均行为的智能体<br/>C) 在给定其观测和知识下选择动作以最大化期望性能的智能体<br/>D) 绝不犯错的智能体</td>
+              <td><strong>C</strong></td>
+              <td>理性是在当前观测（observations）与先验知识（knowledge）约束下<strong>最大化期望性能（expected performance/utility）</strong>。A 和 D 混淆了“理性”与“全知/必胜”，B 混淆了“理性行动”与“类人模仿”。</td>
+            </tr>
+            <tr>
+              <td><strong>Q1(b)</strong> [2m]<br/>下列哪一项<strong>不属于（NOT part of）</strong>游戏 AI 智能体的 PEAS 描述？</td>
+              <td>A) Performance measure<br/>B) Environment<br/>C) Actions (Actuators)<br/>D) Successor function</td>
+              <td><strong>D</strong></td>
+              <td>PEAS = Performance measure, Environment, Actuators (Actions), Sensors。<strong>Successor function（后继状态转移函数）</strong>属于搜索问题（Search Problem）内部状态空间建模要素，不属于 PEAS。</td>
+            </tr>
+            <tr>
+              <td><strong>Q1(c)</strong> [2m]<br/>在哪类游戏环境中，AI 智能体最可能需要<strong>概率推理（Probabilistic reasoning）</strong>？</td>
+              <td>A) 完全可观测且确定性<br/>B) 部分可观测且随机性<br/>C) 单智能体且规则已知<br/>D) 静态且可预测</td>
+              <td><strong>B</strong></td>
+              <td><strong>Partially observable</strong> 带来当前真实状态的不确定性（需概率信念分布），<strong>Stochastic</strong> 带来动作结果的不确定性（需转移概率期望），两者叠加必须依赖概率推理。A/C/D 均可用确定性搜索直接求解。</td>
+            </tr>
+            <tr>
+              <td><strong>Q1(d)</strong> [2m]<br/>在潜行游戏中，AI 能侦测敌人并执行移动、躲藏等操作。<code>"hide"</code>（躲藏）属于 PEAS 的哪一部分？</td>
+              <td>A) Sensor<br/>B) Performance measure<br/>C) Actuator<br/>D) Environment</td>
+              <td><strong>C</strong></td>
+              <td>“侦测敌人（detect enemies）”是获取信息的 <code>Sensor</code>；而“移动（moving）”和“躲藏（hide）”是智能体作用于游戏世界改变自身隐蔽状态的动作输出机制，对应 <strong>Actuator（执行器）</strong>。</td>
+            </tr>
+            <tr>
+              <td><strong>Q1(e)</strong> [2m]<br/>游戏 AI 在什么情况下最需要<strong>内部记忆（Internal memory）</strong>才能理性行事？</td>
+              <td>A) 环境完全可观测时<br/>B) 目标简单且纯反应式时<br/>C) 环境部分可观测且观测不可靠时<br/>D) 所有动作即时且可逆时</td>
+              <td><strong>C</strong></td>
+              <td>完全可观测（A）时当前一帧传感器已包含全部状态信息，无需记忆历史；当环境<strong>部分可观测且观测带噪声/不可靠（Partially observable &amp; unreliable）</strong>时，必须靠内部记忆融合历史观测来估计世界状态。</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2>6. 本讲必背英文术语与交互式自测（Recap &amp; Quiz）</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>英文核心术语</th>
+              <th>中文释义</th>
+              <th>期末答题一句话精准定义</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>Rational Agent</code></td>
+              <td>理性智能体</td>
+              <td>An entity that perceives via sensors and acts via actuators to maximize its expected utility given its percepts and knowledge.</td>
+            </tr>
+            <tr>
+              <td><code>Expected Utility</code></td>
+              <td>期望效用</td>
+              <td>Probability-weighted average utility over all possible action outcomes in an uncertain world.</td>
+            </tr>
+            <tr>
+              <td><code>Reflex vs Planning Agent</code></td>
+              <td>反射型 vs 规划型智能体</td>
+              <td>Reflex agents act solely on current percepts ("how the world IS"), whereas planning agents simulate future consequences using a transition model ("how the world WOULD BE").</td>
+            </tr>
+            <tr>
+              <td><code>PEAS Description</code></td>
+              <td>PEAS 任务环境描述</td>
+              <td>Performance measure, Environment, Actuators, and Sensors defining the task environment.</td>
+            </tr>
+            <tr>
+              <td><code>Partially Observable</code></td>
+              <td>部分可观测环境</td>
+              <td>Sensors do not reveal the full world state, requiring internal memory / state estimation.</td>
+            </tr>
+            <tr>
+              <td><code>Known vs Unknown Physics</code></td>
+              <td>物理规律已知 vs 未知</td>
+              <td>Whether the transition model \(T(s,a,s')\) and rewards are known for planning, or must be learned via deliberate exploration (RL).</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="quiz-wrap">
+          <h3>本讲快速自测（点击展开答案与解析）</h3>
+          <details class="quiz-item">
+            <summary>自测 1：一个掷骰子走格子的桌游（已知骰子 1–6 点概率严格各为 1/6，棋盘全图可见），按 Note 1 的五大维度该如何分类？它属于 Unknown Physics 吗？</summary>
+            <div class="quiz-ans">
+              <p><strong>分类结果</strong>：<strong>Fully Observable（完全可观测）</strong>、<strong>Stochastic（随机性，因为掷骰子结果不确定）</strong>、<strong>Multi-Agent（如果是多人对局）或 Single-Agent（单人闯关）</strong>、<strong>Static（回合制等待落子时棋盘不变）</strong>、<strong>Known Physics（物理规律已知！）</strong>。</p>
+              <p><strong>关键易错点</strong>：它<strong>不属于</strong> Unknown Physics！虽然结果是随机的（Stochastic），但因为智能体完全知道转移概率分布（每面 \(1/6\)）和棋盘规则，可以直接用 Expectimax（多人）或 MDP 价值迭代（单人）做精确期望规划，不需要用强化学习去摸索规则。</p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>自测 2：为什么商业 3A 游戏工业界很少直接把学术界训练的端到端深度强化学习模型当作主线关卡 Boss 的 AI？（结合 L01 P46 学界-业界鸿沟作答）</summary>
+            <div class="quiz-ans">
+              <p>可从三个工程与设计核心矛盾作答（对应 LO4 批判性评估）：</p>
+              <ol>
+                <li><strong>可设计性与玩家体验（Controllability &amp; Player Experience）</strong>：商业 Boss 的核心任务是让玩家觉得“有挑战但公平好玩（Believable &amp; Fun）”，而不是以碾压人类为目标（Winning）。黑盒 RL 极易利用游戏机制漏洞演化出诡异或令玩家极度挫败的打法，关卡策划难以微调手感。</li>
+                <li><strong>严苛的每帧实时算力预算（Frame-Time Budget）</strong>：60 FPS 商业游戏每帧总时长仅 16.6ms，绝大部分分配给渲染与物理，AI 往往只有 1–2ms 预算，轻量级行为树（Behavior Trees）+ A* 寻路远比大型神经网络推理更省算力。</li>
+                <li><strong>游戏研发期的频繁迭代（Rapid Iteration）</strong>：开发过程中地图和技能数值每天都在改，每次改动若都要重新训练几百小时的 RL 智能体，研发管线将完全瘫痪。</li>
+              </ol>
+            </div>
+          </details>
+        </div>
+
+        <div class="source-list">
+          <div class="source-list-title">SLIDE MAP / 本讲已收录原页（16 页）与配套资料</div>
+          <div class="source-item">• <code>EBU6232-2627-lec12.pdf</code>：P04（期末 4×25 分官方评分结构）</div>
+          <div class="source-item">• <code>EBU6232-2627-lec01.pdf</code>：P09, P15, P16, P20, P26, P28, P32, P38, P42, P45, P46, P50, P51, P53, P62（共 15 页核心原图）</div>
+          <div class="source-item">• 配套官方讲义与真题：<code>EBU6232-2526-note01.pdf</code>（P1–P2 全文知识点融合）、<code>HW1_Solutions_2627_EBU6232_AI_in_Games.pdf</code>（Question 1 满分解析）</div>
+        </div>
+      </article>
+      <div class="chapter-actions">
+        <button class="mark-read">✓ 标记本讲已读</button>
+        <div>
+          <button class="prev-btn">← 上一讲</button>
+          <button class="next-btn">下一讲 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- LECTURE 02                                                -->
+    <!-- ========================================================= -->
+    <section class="chapter-panel" data-id="lec02" id="chapter-lec02" aria-label="Lecture 2｜搜索问题建模、状态空间计数与盲目搜索算法">
+      <div class="chapter-topline">
+        <span class="chapter-index">LECTURE 02 · MODULE 1 (EXAM Q1 · 25 MARKS)</span>
+        <span class="paper-section">EBU6232-2627-lec02.pdf (52p) + note02.pdf (8p) · 精讲主线 + 20 页原图辅助</span>
+      </div>
+      <article class="paper">
+        <h1>Lecture 2｜搜索问题建模、状态空间计数与四大无信息（盲目）搜索算法</h1>
+        <blockquote>
+          <p><strong>全讲核心主线</strong>：当游戏环境是<strong>完全可观测、确定性、单智能体、物理规则已知</strong>时，规划型智能体（Planning Agent）如何在脑海中回答 <em>“What if?”</em> 找到通往胜利的最优行动序列？本讲完成两件奠基性大事：第一，把千变万化的游戏目标抽象为标准的<strong>搜索问题六元组（Search Problem）</strong>，并用<strong>基本计数乘法原理</strong>精确算出状态空间规模、分清<strong>状态空间图（每个状态仅出现一次）与搜索树（每个节点代表一条完整历史路径）</strong>；第二，在同一个通用树搜索优先级队列骨架（The One Queue）下，彻底掌握 <strong>DFS、BFS、迭代加深 IDS 与一致代价搜索 UCS</strong> 的展开轨迹、完备性、最优性与时空复杂度推导。</p>
+        </blockquote>
+
+        <h2>1. 从条件反射到前瞻规划：Reflex vs Planning Agents</h2>
+        <p>承接第一讲末尾的伏笔，第二讲开篇通过吃豆人（Pac-Man）的两个经典对比 Demo 直观展示了为什么要学“搜索（Search）”：</p>
+        <ul>
+          <li><strong>反射型智能体（Reflex Agent，<code>P04</code>）</strong>：根据当前感知（甚至可以带一点短期记忆）直接映射动作，<strong>完全不推演动作的未来后果（Do not consider future consequences）</strong>，眼里只有 <em>“how the world IS”</em>。在没有墙壁阻挡的开阔地图里，朝最近的豆子走似乎还能拿到高分；但只要迷宫里有一堵 U 型墙挡在它和豆子之间，纯反射吃豆人就会一头撞在墙上或者在原地左右抽搐（Thrashing），永远绕不过去！</li>
+          <li><strong>规划型智能体（Planning Agent，<code>P07</code>）</strong>：在内部拥有<strong>世界如何随动作演化的转移模型（Transition Model）</strong>与明确的<strong>目标测试（Goal Test）</strong>，不断在脑海中追问 <em>“What if?”</em>，评估假想未来 <em>“how the world WOULD BE”</em>。
+            <ul>
+              <li><strong>完备规划（Complete Planning） vs 最优规划（Optimal Planning）</strong>：完备只要求“只要有解就一定能找到一条可行通关路线”；最优则要求“在所有可行路线中找到<strong>总代价最小（Least-cost）</strong>的那一条”。</li>
+              <li><strong>一次性离线规划（Planning） vs 在线重规划（Replanning）</strong>：如果地图信息一开始不完整或中途出现新障碍，智能体每走几步就要根据新观测重新搜索更新计划。</li>
+            </ul>
+          </li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 反射型智能体局限 · L02 P04</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec02/p04.jpg" alt="Lecture 2 Page 4 Reflex Agents" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>Reflex Agents</strong>：只看世界“现在是什么样（how the world IS）”，遇到迷宫墙壁阻隔时无法主动绕远路去吃墙后的豆子。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 规划型智能体核心要素 · L02 P07</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec02/p07.jpg" alt="Lecture 2 Page 7 Planning Agents" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>Planning Agents</strong>：追问“What if”，推演世界“将会变成什么样（how the world WOULD BE）”，核心前提是拥有<strong>状态演化模型</strong>与<strong>目标测试函数</strong>。</div>
+          </div>
+        </div>
+
+        <h2>2. 搜索问题的严格数学定义（Formal Search Problem）</h2>
+        <p>综合课件第 11 页与官方讲义 <code>Note 2</code> 第 1 页，任何一个经典搜索问题都可以严格形式化为一个<strong>六元组（或将动作、转移与代价值合并称为后继函数的四要素）</strong> \(\mathcal{P} = \langle \mathcal{S}, \mathcal{A}, \mathcal{T}, c, s_0, \text{IsGoal} \rangle\)：</p>
+        <ol>
+          <li><strong>状态空间（State Space, \(\mathcal{S}\)）</strong>：规划所需的世界配置（Configurations）的所有可能集合。</li>
+          <li><strong>可用动作集（Actions, \(\mathcal{A}(s)\)）</strong>：在状态 \(s \in \mathcal{S}\) 下允许采取的合法动作集合（例如吃豆人在不撞墙方向上的 <code>{North, South, East, West}</code>）。</li>
+          <li><strong>转移模型（Transition Model, \(\text{Result}(s, a)\)）</strong>：确定性地输出在状态 \(s\) 执行动作 \(a\) 后到达的下一个状态 \(s' = \text{Result}(s, a)\)。</li>
+          <li><strong>动作步代价（Action / Step Cost, \(c(s, a, s')\)）</strong>：从状态 \(s\) 经动作 \(a\) 转移到 \(s'\) 所付出的标量代价（如路程距离、耗费时间、消耗法力值）。<em>注：在 PPT 中，常把 \(\big(a,\, \text{Result}(s,a),\, c(s,a,s')\big)\) 打包统称为<strong>后继函数（Successor Function）</strong>，输入一个状态 \(s\)，返回所有形如 \((\text{action}, \text{next\_state}, \text{cost})\) 的三元组列表。</em></li>
+          <li><strong>初始状态（Start State, \(s_0 \in \mathcal{S}\)）</strong>：智能体出发时所处的状态。</li>
+          <li><strong>目标测试函数（Goal Test, \(\text{IsGoal}(s) \in \{\text{True}, \text{False}\}\)）</strong>：判断给定状态 \(s\) 是否满足胜利/终点条件布尔函数（注意：<strong>目标状态可以不止一个！</strong> 例如 <code>HW1 Q2a</code> 地图里同时有 <code>G</code> 和 <code>E</code> 两个能量球终点，到达任意一个都令 \(\text{IsGoal}(s) = \text{True}\)）。</li>
+        </ol>
+        <p><strong>什么是搜索问题的解（Solution / Plan）？</strong> 解是一条<strong>动作序列</strong> \(\pi = (a_1, a_2, \dots, a_k)\)，它把初始状态 \(s_0\) 一步步转移到某个满足 \(\text{IsGoal}(s_k) = \text{True}\) 的目标状态 \(s_k\)。整条路径的累计代价记作：</p>
+        <div class="formula">
+          \[g(\pi) = \sum_{i=1}^{k} c(s_{i-1},\, a_i,\, s_i), \qquad \text{其中 } s_i = \text{Result}(s_{i-1}, a_i)\]
+        </div>
+        <p>满足 \(\text{IsGoal}(s_k)=\text{True}\) 且使累计代价 \(g(\pi)\) 最小的动作序列称为<strong>最优解（Optimal Solution）</strong>，其对应的最小总代价记为 \(C^*\)。</p>
+
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 搜索问题四要素与后继函数 · L02 P11</span>
+            <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/aigames/lec02/p11.jpg" alt="Lecture 2 Page 11 Search Problems Formulation" loading="lazy"/>
+          </div>
+          <div class="slide-note"><strong>谨记“搜索问题是现实的抽象模型”</strong>：右图展示吃豆人当前状态的后继函数展开——向北 <code>"N"</code> 代价 <code>1.0</code> 到达上方吃掉一颗豆的新状态；向东 <code>"E"</code> 代价 <code>1.0</code> 到达右方新状态。</div>
+        </div>
+
+        <h2>3. 世界状态 vs 搜索状态，以及状态空间大小手算（高频必考！）</h2>
+        <h3>3.1 世界状态（World State） vs 搜索状态（Search State）</h3>
+        <p>这是简答题与建模题极爱考的一组核心概念辨析（<code>P14</code> &amp; <code>Note 2 P1–P2</code>）：</p>
+        <ul>
+          <li><strong>世界状态（World State）</strong>：包含游戏环境中<strong>每一个最细枝末节的完整信息</strong>（例如：吃豆人的 \((x,y)\) 坐标、嘴朝哪个方向张开、历史累计走过了多少步、背景音乐播到第几秒、所有幽灵的位置、每颗豆子还在不在……）。</li>
+          <li><strong>搜索状态（Search State）</strong>：为了压缩内存和计算量所做的<strong>数学抽象（Abstraction）</strong>，<strong>只保留对“判断合法动作、模拟状态转移、以及执行目标测试（Goal Test）”绝对必要的信息</strong>，把一切与当前规划目标无关的冗余细节全部剔除！</li>
+        </ul>
+
+        <p>看同一个吃豆人迷宫里的两个不同任务，搜索状态的抽象粒度截然不同（<code>P14</code>）：</p>
+        <table>
+          <thead>
+            <tr>
+              <th>搜索要素</th>
+              <th>任务 A：定点寻路（Pathing：从起点走到指定终点格子 <code>END</code>）</th>
+              <th>任务 B：吃光全图所有豆子（Eat-All-Dots）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>搜索状态（States）</strong></td>
+              <td>仅需二维坐标 \((x, y)\)（根本不需要管地上有没有豆子！）</td>
+              <td>必须同时记录 \(\big((x, y),\; [b_1, b_2, \dots, b_{30}]\big)\)（当前坐标 + <strong>每一颗豆子是否还存在的布尔数组</strong>）</td>
+            </tr>
+            <tr>
+              <td><strong>可用动作（Actions）</strong></td>
+              <td><code>North, South, East, West</code></td>
+              <td><code>North, South, East, West</code></td>
+            </tr>
+            <tr>
+              <td><strong>后继转移（Successor）</strong></td>
+              <td>仅更新坐标 \((x', y')\)</td>
+              <td>更新坐标 \((x', y')\)，且若新格子上有未吃的豆子 \(i\)，将布尔位 \(b_i \leftarrow \text{False}\)</td>
+            </tr>
+            <tr>
+              <td><strong>目标测试（Goal Test）</strong></td>
+              <td><code>(x, y) == END</code></td>
+              <td>所有豆子的布尔值全为 <code>False</code>（\(\forall i,\; b_i = \text{False}\)）</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="callout-exam">
+          <div class="callout-title">🔥 经典陷阱：为什么 Eat-All-Dots 的状态不能写成 <code>((x, y), 剩余豆子数量 count)</code>？</div>
+          <p>很多初学者想省空间，提议把 30 个布尔变量换成一个整数 \(k \in \{0, 1, \dots, 30\}\) 表示“还剩几颗豆没吃”。<strong>这是彻底错误的！</strong> 因为如果你只知道“还剩 5 颗豆”，却没在状态里记录<strong>哪 5 颗豆还在、哪 25 颗已经被吃掉了</strong>，当吃豆人走到坐标 \((3, 4)\) 时，后继函数根本无法判断 \((3, 4)\) 这颗豆之前是不是已经被吃过了，会通过反复踩同一个格子把 <code>count</code> 刷到 0！因此<strong>凡是会影响未来后继转移或奖励的历史不可逆变化，都必须显式编码进 Search State</strong>。</p>
+        </div>
+
+        <h3>3.2 基本计数乘法原理（Fundamental Counting Principle）手算状态空间大小</h3>
+        <p><code>Note 2</code> 第 2–3 页专门强调了评估搜索复杂度的标准计算法则：若一个状态由 \(n\) 个相互独立的变量分量组成，第 \(i\) 个变量有 \(x_i\) 种可能取值，则总状态空间大小为：</p>
+        <div class="formula">
+          \[\lvert \mathcal{S} \rvert = x_1 \times x_2 \times \cdots \times x_n = \prod_{i=1}^{n} x_i\]
+        </div>
+        <p>我们直接用课件第 15–16 页的吃豆人官方参数来手算四道经典题：</p>
+        <ul>
+          <li><strong>已知地图参数</strong>：吃豆人合法位置有 <code>120</code> 个；地图上共有 <code>30</code> 颗普通食物豆（Food pellets）；有 <code>2</code> 只幽灵，每只幽灵有 <code>12</code> 个合法活动位置；吃豆人朝向有 <code>4</code> 种（<code>N, S, E, W</code>）。</li>
+          <li><strong>计算 1 —— 完整世界状态数（World States）</strong>：
+            <ul>
+              <li>吃豆人位置：\(120\) 种；</li>
+              <li>30 颗豆子：<strong>每颗豆都有“吃掉 / 未吃掉” 2 种状态</strong>，共 \(\underbrace{2 \times 2 \times \cdots \times 2}_{30\text{ 个}} = 2^{30}\) 种组合（注意绝不是 \(30\)，也不是 \(30^2\)！）；</li>
+              <li>2 只可区分幽灵的位置：\(12 \times 12 = 12^2 = 144\) 种；</li>
+              <li>吃豆人朝向：\(4\) 种。</li>
+              <li>相乘得世界状态总数：
+                \[\lvert \mathcal{S}_{\text{world}} \rvert = 120 \times 2^{30} \times 12^2 \times 4 \approx 7.42 \times 10^{13}\]
+              </li>
+            </ul>
+          </li>
+          <li><strong>计算 2 —— 定点寻路搜索状态数（Pathing States）</strong>：只需记录吃豆人位置 \(\Rightarrow \lvert \mathcal{S}_{\text{pathing}} \rvert = 120\)。瞬间缩小了 \(6 \times 10^{11}\) 倍！</li>
+          <li><strong>计算 3 —— 吃光全豆搜索状态数（Eat-All-Dots States）</strong>：需记录吃豆人位置 + 30 颗豆布尔值 \(\Rightarrow \lvert \mathcal{S}_{\text{dots}} \rvert = 120 \times 2^{30} \approx 1.29 \times 10^{11}\)。</li>
+          <li><strong>计算 4 —— 随堂测验 Safe Passage（安全通道：吃光所有普通豆，同时必须让幽灵全程保持惊吓状态 perma-scared，<code>P16</code>）</strong>：
+            <ul>
+              <li>为了确保惊吓倒计时归零前及时吃下下一颗能量大力丸（Power Pellet），搜索状态必须包含 <strong>4 项要素</strong>：
+                \[\text{State} = \big(\,\text{agent position},\; \text{dot booleans},\; \text{power pellet booleans},\; \text{remaining scared time}\,\big)\]
+              </li>
+              <li>举例：若有 \(2\) 颗能量大力丸（\(2^2\) 种布尔状态），惊吓剩余时间可取 \(0, 1, \dots, 40\)（共 \(41\) 种取值，若要求严禁归零则为 \(1..40\) 共 \(40\) 种），且幽灵全程处于惊吓不伤人（若无需躲避幽灵则不必追踪幽灵坐标；若幽灵位置会影响吃豆路线则再乘 \(12^2\)），按课件 P16 官方标准答案，状态元组即上述四元组，状态数为 \(120 \times 2^{30} \times 2^{P} \times T_{\text{timer}}\)。</li>
+            </ul>
+          </li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 世界状态 vs 搜索状态抽象 · L02 P14</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec02/p14.jpg" alt="Lecture 2 Page 14 Whats in a State Space" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>核心金句</strong>：<em>The world state includes every last detail of the environment; a search state keeps only the details needed for planning (abstraction).</em></div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 状态空间大小乘法计算 · L02 P15</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec02/p15.jpg" alt="Lecture 2 Page 15 State Space Sizes" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>考场必查指数</strong>：\(N\) 颗豆子是 \(2^N\)，\(K\) 只幽灵各在 \(M\) 个格子是 \(M^K\)，千万不要把指数底数写反！</div>
+          </div>
+        </div>
+
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 Safe Passage 状态设计测验 · L02 P16</span>
+            <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/aigames/lec02/p16.jpg" alt="Lecture 2 Page 16 Quiz Safe Passage" loading="lazy"/>
+          </div>
+          <div class="slide-note"><strong>Safe Passage 标准四元组</strong>：吃豆人坐标 + 普通豆布尔数组 + 大力丸布尔数组 + 剩余惊吓时间（remaining scared time）。</div>
+        </div>
+
+        <h2>4. 状态空间图（State Space Graph） vs 搜索树（Search Tree）</h2>
+        <p>把搜索问题转换成图结构时，存在两种长得很像、但数学性质天差地别的结构（<code>P19–P22</code> &amp; <code>Note 2 P3–P4</code>），必须一眼分清：</p>
+        <table>
+          <thead>
+            <tr>
+              <th>对比维度</th>
+              <th>状态空间图（State Space Graph）</th>
+              <th>搜索树（Search Tree）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>节点（Node）代表什么？</strong></td>
+              <td>代表一个抽象后的<strong>世界状态（State）</strong></td>
+              <td>代表从起点 \(s_0\) 出发到达该状态的一条<strong>完整路径 / 行动计划（Entire Path / Plan）</strong>！</td>
+            </tr>
+            <tr>
+              <td><strong>同一个状态会出现几次？</strong></td>
+              <td><strong>严格只出现 1 次（Each state occurs ONLY ONCE）！</strong></td>
+              <td><strong>可以重复出现任意多次（甚至无穷多次）！</strong> 因为从 \(S\) 走到状态 \(e\) 可能有 <code>S→e</code> 和 <code>S→d→e</code> 等多条不同路径，它们在搜索树里是不同的树节点。</td>
+            </tr>
+            <tr>
+              <td><strong>有向边（Arc / Edge）</strong></td>
+              <td>动作引起的后继转移 \(s \xrightarrow{a, c} s'\)（图中可以有环 Cycle！）</td>
+              <td>父计划扩展一步动作得到子计划（树结构天然无环，根节点永远是 \(s_0\)）</td>
+            </tr>
+            <tr>
+              <td><strong>节点总数大小关系</strong></td>
+              <td>有限状态问题中 \(\lvert V_{\text{graph}} \rvert = \lvert \mathcal{S} \rvert < \infty\)</td>
+              <td>永远满足 \(\lvert V_{\text{tree}} \rvert \ge \lvert V_{\text{graph}} \rvert\)；<strong>只要状态空间图中存在从起点可达的环（Cycle），对应的完整搜索树大小就是无穷大（\(\infty\)）！</strong></td>
+            </tr>
+            <tr>
+              <td><strong>内存构建方式</strong></td>
+              <td>状态数常达 \(10^{11}\sim 10^{13}\)，几乎从不完整存入内存</td>
+              <td>按需动态生长（Constructed on demand），内存中只维护当前待考察的边界节点（Fringe / Frontier）</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 状态空间图（每状态唯一） · L02 P19</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec02/p19.jpg" alt="Lecture 2 Page 19 State Space Graphs" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>本讲核心教学母图</strong>：后续 DFS、BFS、UCS 的演示全部基于右侧这张从 <code>S</code> 到 <code>G</code> 的 12 状态有向图，请留意其中每条箭头的指向（无双向环，是一张有向无环图 DAG）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 搜索树（What-if 计划树） · L02 P20</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec02/p20.jpg" alt="Lecture 2 Page 20 Search Trees" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>Search Tree</strong>：树根是现在（Start State），越往下代表未来多步假设动作后的结果。</div>
+          </div>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 状态图路径 ↔ 搜索树节点一一对应 · L02 P21</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec02/p21.jpg" alt="Lecture 2 Page 21 State Space Graphs vs Search Trees" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>必背定理</strong>：<em>Each NODE in the search tree is an entire PATH in the state space graph.</em> 例如树中左分支的 <code>e</code> 对应路径 <code>S→d→e</code>，而右分支的 <code>e</code> 对应路径 <code>S→e</code>。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 4 状态有环图 → 无穷大搜索树 · L02 P22</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec02/p22.jpg" alt="Lecture 2 Page 22 4-state graph infinite search tree" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>随堂测验结论</strong>：左边状态空间图只有 <code>S, a, b, G</code> 仅 4 个节点，但因为 <code>a ↔ b</code> 之间存在双向边（环），不做判重的树搜索会在 <code>S→a→b→a→b…</code> 上无限展开，搜索树大小为<strong>无穷大（Infinite）</strong>！</div>
+          </div>
+        </div>
+
+        <h2>5. 通用树搜索框架与四大算法衡量指标</h2>
+        <h3>5.1 通用树搜索伪代码（General Tree Search）与“出队才测目标”铁律</h3>
+        <p>所有树搜索算法都共享同一套骨架（<code>Note 2 P5</code>）：维护一个存放“待扩展部分计划”的集合，称为 <strong>Fringe（或 Frontier，边界队列）</strong>，不断从中弹出一个节点、检查是否为目标，若不是则调用 <code>EXPAND</code> 把它的所有子节点塞回 Fringe：</p>
+        <pre><code>function TREE-SEARCH(problem, frontier) returns a solution node or failure:
+    frontier.INSERT( MAKE-NODE(state = problem.INITIAL-STATE, parent = null, cost = 0) )
+    while not frontier.IS-EMPTY() do:
+        node ← frontier.POP()                      # 按特定搜索策略弹出优先级最高的边界节点
+        if problem.IS-GOAL(node.state) then:       # ⚠️ 铁律：在 POP 出队准备扩展时才做 Goal Test！
+            return node                            # 沿 parent 指针回溯即可恢复完整路径 Plan
+        for each (action, s_next, step_cost) in problem.SUCCESSORS(node.state) do:
+            child ← MAKE-NODE(state = s_next, parent = node, action = action,
+                              cost = node.cost + step_cost)
+            frontier.INSERT(child)
+    return failure</code></pre>
+
+        <div class="callout-exam">
+          <div class="callout-title">🚨 期末与编程巨坑：为什么必须在节点从 Fringe 弹出（POP）时测 Goal，而不能在生成入队（INSERT）时立刻停机？</div>
+          <p>设想一张极简图：起点 <code>S</code> 有两条路去终点 <code>G</code>——一条直达边 <code>S → G</code>（代价高达 <code>100</code>），另一条绕行 <code>S → A → G</code>（每步代价均为 <code>1</code>，总代价仅 <code>2</code>）。</p>
+          <ul>
+            <li>在<strong>一致代价搜索（UCS）</strong>中，第一步扩展 <code>S</code> 时，子节点 <code>G (cost=100)</code> 和 <code>A (cost=1)</code> 会同时被生成并放进 Fringe！</li>
+            <li>如果你在 <code>INSERT</code> 入队时一看到 <code>G</code> 就宣布成功，就会错误返回代价 <code>100</code> 的次优路径！</li>
+            <li>反之，严格遵守<strong>“POP 出队时才测 Goal”</strong>：优先队列会先弹出代价最小的 <code>A (cost=1)</code>，扩展出新的 <code>G (cost=2)</code> 入队；下一轮优先队列弹出 <code>G (cost=2)</code>（此时队列里所有其他路径的代价都 \(\ge 2\)），测出它是 Goal 并返回，才能 <strong>100% 保证找到真正最小代价 \(C^*=2\)</strong>！（注：在 <code>HW1 Q2a</code> 的 Graph Search 手算题中，同样是<strong>某个终点被正式弹出并加入 Explored Set 的那一刻</strong>搜索才终止！）</li>
+          </ul>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 树搜索逐步扩展示例 · L02 P28</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec02/p28.jpg" alt="Lecture 2 Page 28 Tree Search Expansion Example" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>Fringe 的物理含义</strong>：树中深色底纹节点是已扩展（Expanded）的旧计划，最外圈亮色叶子节点就是当前 Fringe 里候选的部分计划（如 <code>s→d→e→r→f→G</code>）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 搜索算法四大评估维度 · L02 P32</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec02/p32.jpg" alt="Lecture 2 Page 32 Search Algorithm Properties" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>抽象搜索树卡通模型</strong>：分支因子（Branching factor）为 \(b\)，最大深度为 \(m\)。第 \(k\) 层有 \(b^k\) 个节点，整棵树总节点数为等比数列求和 \(1 + b + b^2 + \dots + b^m = \frac{b^{m+1}-1}{b-1} = O(b^m)\)。</div>
+          </div>
+        </div>
+
+        <h3>5.2 评价任何搜索算法的四大黄金标尺（4 Properties &amp; Parameters）</h3>
+        <ul>
+          <li><strong>三个结构参数</strong>：
+            <ol>
+              <li><strong>分支因子 \(b\)（Branching factor）</strong>：每个状态平均（或最大）能扩展出的子节点个数；</li>
+              <li><strong>最大深度 \(m\)（Maximum depth）</strong>：搜索树最深路径的层数（若状态空间图有环，树搜索中 \(m = \infty\)）；</li>
+              <li><strong>最浅解深度 \(s\)（Shallowest solution depth）</strong>：距离根节点步数最少的目标节点所在的层数（恒有 \(s \le m\)）。</li>
+            </ol>
+          </li>
+          <li><strong>四个核心性质</strong>：
+            <ol>
+              <li><strong>完备性（Completeness）</strong>：只要问题存在至少一个解，算法是否<strong>保证一定能在有限步内找到解</strong>？（不被死循环卡死、不错过解）；</li>
+              <li><strong>最优性（Optimality）</strong>：算法找到的解是否<strong>保证是所有解中累计总代价最小（Least-cost）的路径</strong>？</li>
+              <li><strong>时间复杂度（Time Complexity）</strong>：最坏情况下找到解之前一共需要生成/扩展多少个搜索树节点？</li>
+              <li><strong>空间复杂度（Space Complexity）</strong>：运行过程中内存中<strong>Fringe 队列同时保存的最大节点数</strong>是多少？（往往比时间更致命，内存爆掉程序直接崩溃！）</li>
+            </ol>
+          </li>
+        </ul>
+
+        <h2>6. 四大无信息（盲目）搜索算法精讲与复杂度推导</h2>
+        <p>所谓<strong>无信息搜索（Uninformed / Blind Search）</strong>，是指算法除了题目给定的后继函数和目标测试外，<strong>完全不知道目标大概在哪个方向、离目标还有多远</strong>，只能按某种固定队列规则盲目推进。</p>
+
+        <h3>6.1 深度优先搜索（Depth-First Search, DFS）—— 一条道走到黑</h3>
+        <ul>
+          <li><strong>扩展策略</strong>：永远优先扩展当前 Fringe 中<strong>深度最深（Deepest）</strong>的节点。</li>
+          <li><strong>Fringe 数据结构</strong>：<strong>后进先出栈（LIFO Stack）</strong>——刚扩展出来的子节点深度比父节点大 1，压入栈顶后下一轮立刻被最先弹出！（等价于优先队列中优先级 \(p(n) = -\text{depth}(n)\)）。</li>
+          <li><strong>四大性质严格推导</strong>：
+            <ul>
+              <li><strong>完备性（Completeness）—— ❌ 不完备（Not Complete）</strong>：如果状态空间图存在环（或 \(m = \infty\)），树搜索版 DFS 会一头扎进无限深的左分支死循环里永远出不来！<em>（只有当 \(m\) 有限，或升级为带已访问集合的 Graph Search 且状态空间有限时才完备。）</em></li>
+              <li><strong>最优性（Optimality）—— ❌ 不最优（Not Optimal）</strong>：DFS 只会傻傻返回它撞见的<strong>“最左边（Leftmost）”</strong>的第一个目标解，哪怕这个解绕了 100 步、代价极高，而右边第一层就躺着一步直达的最优解。</li>
+              <li><strong>时间复杂度 —— \(O(b^m)\)</strong>：最坏情况下目标在整棵树最右下角，DFS 必须把深度为 \(m\) 的整棵树全部遍历一遍。</li>
+              <li><strong>空间复杂度 —— 🌟 \(O(bm)\)（DFS 最大的王牌：线性内存！）</strong>：为什么不是指数级？因为当 DFS 沿着一条从根到深度 \(m\) 的单链往下钻时，一旦某个分支的子树搜索完毕就会从栈中彻底弹出释放；在任意时刻，<strong>栈里只需要保存当前路径上最多 \(m\) 个祖先节点各自尚未探索的最多 \((b-1)\) 个兄弟节点</strong>，总节点数至多为 \(m \cdot b = O(bm)\)！比如 \(b=10, m=10\)，\(b^m = 10^{10}\)（百亿节点爆内存），而 \(bm = 100\) 个节点（不到几 KB 内存）！</li>
+            </ul>
+          </li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 DFS 搜索机制与栈实现 · L02 P30</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec02/p30.jpg" alt="Lecture 2 Page 30 Depth-First Search" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>DFS 在教学母图上的轨迹</strong>：假设按字母序挑分支，DFS 一路深钻 <code>S → d → b → a</code>（死胡同回溯）<code>→ c → a</code>（回溯）<code>→ e → h → p → q</code>（回溯）<code>→ r → f → c → a</code>（回溯）<code>→ G</code>，最终找到一条很深的非最优路径。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 DFS 四大性质图解 · L02 P33</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec02/p33.jpg" alt="Lecture 2 Page 33 Depth-First Search Properties" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>看右图黑点记忆 \(O(bm)\) 空间</strong>：紫色区域虽已访问过但早已出栈释放，当前内存里的 Fringe 仅仅是沿着一条路径挂着的几排兄弟黑点（共 \(m\) 层 \(\times\) 每层 \(\le b\) 个）。</div>
+          </div>
+        </div>
+
+        <h3>6.2 广度优先搜索（Breadth-First Search, BFS）—— 水波纹按层推进</h3>
+        <ul>
+          <li><strong>扩展策略</strong>：永远优先扩展当前 Fringe 中<strong>深度最浅（Shallowest，即步数最少）</strong>的节点，第 \(k\) 层全部扩展完才进入第 \(k+1\) 层（Search Tiers）。</li>
+          <li><strong>Fringe 数据结构</strong>：<strong>先进先出队列（FIFO Queue）</strong>——先生成的浅层节点排在队头先弹出，新生成的深一层子节点排到队尾（等价于优先级 \(p(n) = +\text{depth}(n)\)）。</li>
+          <li><strong>四大性质严格推导</strong>：
+            <ul>
+              <li><strong>完备性 —— ✅ 完备（Complete）</strong>：只要存在解，最浅解所在的深度 \(s\) 必定是一个有限整数（\(s < \infty\)）；只要分支因子 \(b\) 有限，BFS 一层层扫过去，必定在有限时间内扫到第 \(s\) 层找到该解（哪怕图中全是环也绝不会被卡死！）。</li>
+              <li><strong>最优性 —— ⚠️ 有条件最优（Optimal ONLY IF all step costs are equal and positive）</strong>：BFS 保证找到的是<strong>动作步数最少（Fewest actions）</strong>的解；只有当所有边的代价都相等（如每步代价均为 1 或正常数 \(c_0 > 0\)）时，“步数最少”才等价于“总代价最小”。一旦边权不等（比如直飞一步收费 100，转机两步共收费 10），BFS 会错误选出收费 100 的直飞！</li>
+              <li><strong>时间复杂度 —— \(O(b^s)\)</strong>：必须扩展完第 \(0, 1, \dots, s\) 层的节点，总数 \(1 + b + b^2 + \dots + b^s = O(b^s)\)。</li>
+              <li><strong>空间复杂度 —— ❌ \(O(b^s)\)（BFS 的致命软肋：指数级内存爆炸）</strong>：当扩展到第 \(s\) 层时，整个最底层约 \(b^s\) 个叶子节点必须<strong>同时滞留在 FIFO 队列内存中</strong>！</li>
+            </ul>
+          </li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 BFS 按层展开机制 · L02 P35</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec02/p35.jpg" alt="Lecture 2 Page 35 Breadth-First Search" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>Search Tiers（搜索层）</strong>：同心水波纹按层数 0层(<code>S</code>) → 1层(<code>d,e,p</code>) → 2层(<code>b,c,e,h,r,q</code>) → 3层 推进，找到步数最短的 <code>S → e → r → f → G</code>（或同层解）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 BFS 四大性质图解 · L02 P36</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec02/p36.jpg" alt="Lecture 2 Page 36 Breadth-First Search Properties" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>注意指数中的字母区别</strong>：DFS 时间是 \(O(b^m)\)（最大深度 \(m\)），而 BFS 时间与空间都是 \(O(b^s)\)（最浅解深度 \(s\)）！</div>
+          </div>
+        </div>
+
+        <h3>6.3 迭代加深搜索（Iterative Deepening Search, IDS）—— 鱼与熊掌兼得的智慧</h3>
+        <p>对比 DFS 和 BFS：DFS 省内存（\(O(bm)\)）但怕死循环且找不到浅层解；BFS 能找到浅层解且完备（\(O(b^s)\) 时间）但内存指数爆炸（\(O(b^s)\)）。能不能<strong>既有 DFS 的线性极小内存，又有 BFS 的完备性与浅层解时间效率</strong>？这就是课件第 41 页的<strong>迭代加深搜索（IDS）</strong>：</p>
+        <ul>
+          <li><strong>算法流程</strong>：外层循环令深度上限 \(L = 1, 2, 3, \dots\) 逐轮递增；每一轮从头运行一次<strong>深度受限的 DFS（Depth-Limited DFS，超过深度 \(L\) 就强行剪断回溯）</strong>，直到在 \(L = s\) 那一轮找到最浅解为止！</li>
+          <li><strong>灵魂拷问：每一轮都把浅层节点从头重搜一遍，难道不会造成惊人的重复计算浪费吗？</strong>
+            <p><strong>数学真相：几乎不浪费！</strong> 因为在分支因子 \(b \ge 2\) 的指数增长树中，<strong>绝大部分节点都集中在最底下那一层（第 \(s\) 层占了整棵树的 \(\frac{b-1}{b}\)）</strong>！前面所有浅层加起来只是零头：</p>
+            <div class="formula">
+              \[N_{\text{IDS}} = s\cdot b^1 + (s-1)b^2 + \dots + 2 b^{s-1} + 1\cdot b^s \;\approx\; b^s \!\left(1 + \frac{2}{b} + \frac{3}{b^2} + \cdots\right) \le b^s \cdot \left(\frac{b}{b-1}\right)^2 = O(b^s)\]
+            </div>
+            <p>直接核对课件第 41 页给出的经典数值例子（设分支因子 \(b = 10\)，最浅解深度 \(s = 5\)）：</p>
+            <ul>
+              <li><strong>BFS 扩展节点数</strong>（每层只算 1 次）：\(10 + 100 + 1{,}000 + 10{,}000 + 100{,}000 = \mathbf{111{,}110}\)；</li>
+              <li><strong>IDS 扩展节点数</strong>（第 1 层重算 5 次，第 2 层 4 次……第 5 层只算 1 次）：
+                \[5\times 10 + 4\times 100 + 3\times 1{,}000 + 2\times 10{,}000 + 1\times 100{,}000 = 50 + 400 + 3{,}000 + 20{,}000 + 100{,}000 = \mathbf{123{,}450}\]
+              </li>
+            </ul>
+            <p><strong>震撼结论</strong>：IDS 仅仅多花了 <strong>\(11\%\)</strong> 的时间开销（同为 \(O(b^s)\)），却把内存占用从 BFS 的 \(100{,}000\) 个节点（\(O(b^s)\)）一举砍到了 DFS 级别的 \(5 \times 10 = 50\) 个节点（<strong>空间复杂度 \(O(bs)\)</strong>）！这也是为什么当状态空间极大且搜索深度未知（如后面博弈树限时搜索）时，<strong>IDS 是无信息树搜索的首选工程方案</strong>。</p>
+          </li>
+        </ul>
+
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 迭代加深搜索 IDS 数值对比 · L02 P41</span>
+            <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/aigames/lec02/p41.jpg" alt="Lecture 2 Page 41 Iterative Deepening Search IDS" loading="lazy"/>
+          </div>
+          <div class="slide-note"><strong>记住这组黄金数字</strong>：\(b=10, s=5\) 时，BFS <code>111,110</code> vs IDS <code>123,450</code>——只多出约 11% 的节点计算量，却换来了从指数空间 \(O(b^s)\) 到线性空间 \(O(bs)\) 的质变！</div>
+        </div>
+
+        <h3>6.4 一致代价搜索（Uniform Cost Search, UCS）—— 带权图的最优等高线扩张</h3>
+        <p>在游戏中，走一步柏油路可能耗时 <code>1</code>，趟一步浅水耗时 <code>4</code>，游一步深水耗时 <code>15</code>（<code>P42–P51</code> 迷宫深浅水 Demo）。当边权不等时，BFS 只看步数就会直接冲进深水区淹死！为了保证找到<strong>累计代价最小（Least-Cost）</strong>的路径，我们引入 <strong>一致代价搜索（UCS）</strong>：</p>
+        <ul>
+          <li><strong>扩展策略</strong>：永远优先扩展当前 Fringe 中<strong>从起点出发累计历史路径代价 \(g(n)\) 最小（Cheapest cumulative backward cost）</strong>的节点。</li>
+          <li><strong>Fringe 数据结构</strong>：<strong>基于最小堆的优先队列（Heap-based Priority Queue）</strong>，节点 \(n\) 的键值/优先级即为累计后向代价 \(g(n) = \sum c\)。</li>
+          <li><strong>几何直觉 —— 代价等高线（Cost Contours，<code>P44–P46</code>）</strong>：如果说 BFS 是按“步数层 \(d=1,2,3\dots\)”向外扩，那么 UCS 就是按<strong>“代价等高线 \(g(n) \le 1,\; g(n) \le 2,\; \dots,\; g(n) \le C^*\)”</strong>像水漫金山一样向四面八方均匀扩张！</li>
+          <li><strong>四大性质与精细前提条件（必考证明细节！）</strong>：
+            <ul>
+              <li><strong>有效深度（Effective Depth）</strong>：设最优解的总代价为 \(C^*\)，且图中<strong>每一条边的最小正代价下界为 \(\varepsilon > 0\)</strong>（即 \(\forall (s,a,s'),\; c(s,a,s') \ge \varepsilon > 0\)）。那么在代价达到 \(C^*\) 之前，任何一条被扩展的路径最多包含 \(\lfloor C^* / \varepsilon \rfloor\) 步！</li>
+              <li><strong>时间与空间复杂度 —— \(O\!\left(b^{1 + \lfloor C^*/\varepsilon \rfloor}\right)\)（课件简写为 \(O(b^{C^*/\varepsilon})\)）</strong>：需要扩展所有累计代价 \(< C^*\) 的等高线内部节点。注意当所有边代价均为 \(1\)（即 \(\varepsilon = 1, C^* = s\)）时，\(O(b^{C^*/\varepsilon})\) 精确退化为 BFS 的 \(O(b^s)\)！</li>
+              <li><strong>完备性 —— ✅ 完备（前提：\(C^* < \infty\) 且存在正下界 \(\varepsilon > 0\)）</strong>：为什么要强调 \(\varepsilon > 0\)？如果允许边权为 \(0\)（或无穷收敛的 \(1/2, 1/4, 1/8\dots\)），UCS 就会在代价为 \(0\) 的环路里无限原地打转，永远推不到 \(C^*\)！</li>
+              <li><strong>最优性 —— ✅ 最优（前提：所有边代价非负，且在 POP 出队时测 Goal）</strong>：<code>Note 2 P7</code> 特别指出，<strong>UCS 的探索策略本质上就是图论中的 Dijkstra 最短路算法</strong>，唯一区别是 Dijkstra 会一直算完起点到所有点的最短路，而 UCS 一旦从优先队列弹出第一个目标状态就立刻停机返回！<strong>如果图中存在负权边（Negative edge costs），后续走一条负边会让累计路径代价变小，从而彻底破坏 UCS“先弹出者必最优”的单调性保证</strong>（遇到负权边必须改用更慢的 Bellman-Ford 算法）。</li>
+              <li><strong>UCS 的唯一缺陷（引出第 3 讲 A*）</strong>：UCS 对目标在哪个方位一无所知，像圆形雷达一样<strong>向所有方向盲目等代价扩张（Explores options in every direction）</strong>，即使终点在正东方，它也会把正西方代价 \(< C^*\) 的所有岔路全搜一遍。</li>
+            </ul>
+          </li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 UCS 代价等高线手算图 · L02 P44</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec02/p44.jpg" alt="Lecture 2 Page 44 Uniform Cost Search Cost Contours" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>细看边权如何改变最优解</strong>：在这张带权母图上，<code>S→p</code> 仅需代价 <code>1</code>（最先扩展！），而直走 <code>S→e</code> 高达 <code>9</code>；绕行 <code>S→d(3)→e(3+2=5)→r(5+1=6)→f(6+2=8)→G(8+2=10)</code> 累计代价仅 <code>10</code>，比 BFS 找出的少步数路径 <code>S→e(9)→r(10)→f(12)→G(14)</code> 便宜了整整 4 点代价！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 UCS 四大性质与 \(O(b^{C^*/\varepsilon})\) · L02 P45</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec02/p45.jpg" alt="Lecture 2 Page 45 Uniform Cost Search Properties" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>必背公式与两个前提</strong>：时空复杂度均为 \(O(b^{C^*/\varepsilon})\)；完备与最优要求最浅最优代价 \(C^*\) 有限且<strong>最小步代价 \(\varepsilon > 0\)</strong>（无零环、无负权边）。</div>
+          </div>
+        </div>
+
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 万物归一队列（The One Queue） · L02 P52</span>
+            <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/aigames/lec02/p52.jpg" alt="Lecture 2 Page 52 The One Queue" loading="lazy"/>
+          </div>
+          <div class="slide-note"><strong>大一统视角</strong>：DFS、BFS、UCS（乃至下一讲的 Greedy 和 A*）代码骨架 100% 相同，概念上全都是<strong>优先队列（Priority Queue）</strong>，区别仅仅在于给节点赋什么优先级！工程实现时，DFS 和 BFS 直接用普通栈和队列，可省去堆操作的 \(O(\log N)\) 开销。</div>
+        </div>
+
+        <h2>7. 四大盲目搜索算法终极对比总表 + 母图手算追踪演练</h2>
+        <h3>7.1 考前必背：四大无信息搜索算法性质横向对照表</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>搜索算法</th>
+              <th>Fringe 数据结构 &amp; 优先级键值</th>
+              <th>完备性 (Complete?)</th>
+              <th>最优性 (Optimal?)</th>
+              <th>时间复杂度 (Time)</th>
+              <th>空间复杂度 (Space)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>DFS<br/>（深度优先）</strong></td>
+              <td><strong>LIFO 栈（Stack）</strong><br/>\(\text{priority} = -\text{depth}(n)\)</td>
+              <td>❌ <strong>否</strong><br/>（有环或 \(m=\infty\) 时会死循环）</td>
+              <td>❌ <strong>否</strong><br/>（返回最左侧碰到的第一个解）</td>
+              <td>\(O(b^m)\)</td>
+              <td>🌟 <strong>\(O(bm)\)</strong><br/>（线性极省内存）</td>
+            </tr>
+            <tr>
+              <td><strong>BFS<br/>（广度优先）</strong></td>
+              <td><strong>FIFO 队列（Queue）</strong><br/>\(\text{priority} = +\text{depth}(n)\)</td>
+              <td>✅ <strong>是</strong><br/>（若 \(b\) 有限）</td>
+              <td>⚠️ <strong>仅当所有步代价相等且为正时最优</strong></td>
+              <td>\(O(b^s)\)</td>
+              <td>❌ \(O(b^s)\)<br/>（指数级占内存）</td>
+            </tr>
+            <tr>
+              <td><strong>IDS<br/>（迭代加深）</strong></td>
+              <td>逐轮运行深度上限 \(L=1,2,\dots,s\) 的 <strong>LIFO 栈 DFS</strong></td>
+              <td>✅ <strong>是</strong><br/>（若 \(b\) 有限）</td>
+              <td>⚠️ <strong>仅当所有步代价相等且为正时最优</strong></td>
+              <td>\(O(b^s)\)<br/>（仅比 BFS 多 \(\sim\frac{1}{b-1}\)）</td>
+              <td>🌟 <strong>\(O(bs)\)</strong><br/>（兼具线性内存！）</td>
+            </tr>
+            <tr>
+              <td><strong>UCS<br/>（一致代价）</strong></td>
+              <td><strong>最小堆优先队列（Priority Queue）</strong><br/>\(\text{priority} = g(n)\)（累计代价）</td>
+              <td>✅ <strong>是</strong><br/>（需 \(C^*<\infty\) 且最小步代价 \(\varepsilon > 0\)）</td>
+              <td>✅ <strong>是</strong><br/>（需边权非负 \(c \ge 0\) 且出队测 Goal）</td>
+              <td>\(O\!\left(b^{C^*/\varepsilon}\right)\)</td>
+              <td>❌ \(O\!\left(b^{C^*/\varepsilon}\right)\)</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>7.2 手算微演练：在带权图上一步步模拟 DFS、BFS 与 UCS（衔接下讲 Graph Search 与 HW1 Q2a）</h3>
+        <p>为了让你提前熟悉 <strong>Dr Pengfei Fan 在 <code>HW1 Question 2(a)</code>（15 分大题）中的标准手算格式</strong>，我们构造一张含多条竞争路径与代价陷阱的 5 节点迷你游戏地图（起点 <code>S</code>，终点 <code>G</code>，<strong>同优先级时按字母表顺序 Alphabetical tie-breaking</strong>，并采用不重复扩展已探索节点的 <strong>Graph Search</strong> 规则）：</p>
+        <ul>
+          <li><strong>有向边与代价</strong>：<code>S → A (cost=1)</code>，<code>S → B (cost=5)</code>，<code>S → G (cost=12)</code>；<code>A → B (cost=2)</code>，<code>A → C (cost=8)</code>；<code>B → G (cost=4)</code>；<code>C → G (cost=1)</code>。</li>
+        </ul>
+
+        <div class="diagram-box">
+          <svg viewBox="0 0 720 210" width="720" height="210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="5节点带权有向图手算示例">
+            <defs>
+              <marker id="arrG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#117a56"/>
+              </marker>
+            </defs>
+            <rect x="6" y="6" width="708" height="198" rx="12" fill="var(--svg-card)" stroke="var(--svg-stroke)"/>
+            <!-- Edges -->
+            <line x1="108" y1="95" x2="242" y2="52" stroke="#117a56" stroke-width="2.2" marker-end="url(#arrG)"/>
+            <text x="165" y="60" font-size="13" font-weight="800" fill="#117a56">1</text>
+
+            <line x1="108" y1="112" x2="242" y2="155" stroke="#117a56" stroke-width="2.2" marker-end="url(#arrG)"/>
+            <text x="165" y="152" font-size="13" font-weight="800" fill="#117a56">5</text>
+
+            <path d="M 95 130 Q 350 215 595 130" fill="none" stroke="#6b8a7e" stroke-width="2" stroke-dasharray="5,4" marker-end="url(#arrG)"/>
+            <text x="355" y="192" font-size="13" font-weight="800" fill="#b86b00">12 (一步直达高价陷阱)</text>
+
+            <line x1="270" y1="68" x2="270" y2="136" stroke="#117a56" stroke-width="2.2" marker-end="url(#arrG)"/>
+            <text x="282" y="108" font-size="13" font-weight="800" fill="#117a56">2</text>
+
+            <line x1="298" y1="45" x2="432" y2="45" stroke="#117a56" stroke-width="2.2" marker-end="url(#arrG)"/>
+            <text x="362" y="36" font-size="13" font-weight="800" fill="#117a56">8</text>
+
+            <line x1="488" y1="54" x2="585" y2="92" stroke="#117a56" stroke-width="2.2" marker-end="url(#arrG)"/>
+            <text x="542" y="64" font-size="13" font-weight="800" fill="#117a56">1</text>
+
+            <line x1="298" y1="158" x2="583" y2="112" stroke="#117a56" stroke-width="2.2" marker-end="url(#arrG)"/>
+            <text x="445" y="152" font-size="13" font-weight="800" fill="#117a56">4</text>
+
+            <!-- Nodes -->
+            <circle cx="82" cy="105" r="26" fill="#117a56"/>
+            <text x="82" y="110" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">S</text>
+
+            <circle cx="270" cy="45" r="23" fill="#e6f6ef" stroke="#117a56" stroke-width="2.2"/>
+            <text x="270" y="50" text-anchor="middle" font-size="14" font-weight="800" fill="#0d5c40">A</text>
+
+            <circle cx="270" cy="162" r="23" fill="#e6f6ef" stroke="#117a56" stroke-width="2.2"/>
+            <text x="270" y="167" text-anchor="middle" font-size="14" font-weight="800" fill="#0d5c40">B</text>
+
+            <circle cx="460" cy="45" r="23" fill="#e6f6ef" stroke="#117a56" stroke-width="2.2"/>
+            <text x="460" y="50" text-anchor="middle" font-size="14" font-weight="800" fill="#0d5c40">C</text>
+
+            <circle cx="612" cy="105" r="26" fill="#fef3c7" stroke="#d97706" stroke-width="2.5"/>
+            <text x="612" y="110" text-anchor="middle" font-size="15" font-weight="800" fill="#92400e">G</text>
+          </svg>
+          <div class="diagram-caption">图 2.1：三大盲目搜索算法手算对比迷你地图（看清三种算法如何选出三条完全不同的路径！）</div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>算法</th>
+              <th>逐轮出队扩展顺序（Explored Set Order）</th>
+              <th>最终返回路径（Final Path）</th>
+              <th>总代价（Cost）与点评</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. DFS</strong><br/>（同深按字母序先选 A，再选 B）</td>
+              <td>① 弹出 <code>S</code>（生成深 1 的 <code>A, B, G</code>）→<br/>② 弹出最深且字母靠前的 <code>A</code>（生成深 2 的 <code>A→B, A→C</code>）→<br/>③ 弹出深 2 字母靠前的 <code>B</code>（经 <code>S→A→B</code>，生成深 3 的 <code>G</code>）→<br/>④ 弹出深 3 的 <code>G</code>（命中终点停机！）<br/><strong>Explored: <code>S, A, B, G</code></strong></td>
+              <td><code>S → A → B → G</code><br/><em>（注：若 A 无去 B 的边，则会钻进 <code>S→A→C→G</code> 代价 10）</em></td>
+              <td>\(1 + 2 + 4 = \mathbf{7}\)<br/>（碰巧撞上好路，但若把 <code>A</code> 和 <code>C</code> 名字互换就会走代价 10 的冤枉路，无最优保证）</td>
+            </tr>
+            <tr>
+              <td><strong>2. BFS</strong><br/>（按层数 + 字母序）</td>
+              <td>① 弹出 0 层 <code>S</code>（入队 1 层 <code>A, B, G</code>）→<br/>② 弹出 1 层 <code>A</code>（入队 2 层 <code>B, C</code>）→<br/>③ 弹出 1 层 <code>B</code>（入队 2 层 <code>G</code>）→<br/>④ 弹出 1 层 <code>G</code>（来自直达边 <code>S→G</code>，命中终点停机！）<br/><strong>Explored: <code>S, A, B, G</code></strong></td>
+              <td><code>S → G</code><br/>（仅 1 步，步数最少）</td>
+              <td>\(\mathbf{12}\) ❌<br/>（<strong>典型边权不等翻车</strong>：贪图 1 步直达，付出了全场最高代价 12！）</td>
+            </tr>
+            <tr>
+              <td><strong>3. UCS</strong><br/>（按累计代价 \(g(n)\) 从小到大）</td>
+              <td>① 弹出 <code>S (g=0)</code> → 队列：<code>[S→A:1, S→B:5, S→G:12]</code><br/>② 弹出 <code>A (g=1)</code> → 队列：<code>[S→A→B:3, S→B:5, S→A→C:9, S→G:12]</code><br/>③ 弹出 <code>B (g=3, 路径 S→A→B)</code> → 新生成 <code>S→A→B→G:7</code>！队列：<code>[S→B:5, S→A→B→G:7, S→A→C:9, S→G:12]</code><br/>（因 <code>B</code> 已在 Explored 集中，队列中旧的 <code>S→B:5</code> 出队时直接跳过不重复加入）<br/>④ 弹出 <code>G (g=7, 路径 S→A→B→G)</code> → 命中终点停机！<br/><strong>Explored: <code>S, A, B, G</code></strong></td>
+              <td><code>S → A → B → G</code></td>
+              <td>\(1 + 2 + 4 = \mathbf{7}\) ✅<br/>（严格找到全局最小代价 \(C^* = 7\)，且成功在 <code>g=9</code> 的 <code>C</code> 和 <code>g=12</code> 的直达边扩展前提前终止！）</td>
+            </tr>
+          </tbody>
+        </table>
+        <p><em>预告：在下一讲（Lecture 3：有信息启发式搜索 Greedy &amp; A*）中，我们将把启发式函数 \(h(n)\) 与正式的 Graph Search（Closed Set）拼完最后一块拼图，并完整手算拿下 <strong><code>HW1 Question 2(a)</code>（15 分奇幻 RPG 能量球五算法大图）与 <code>Question 2(b)</code>（7 分可采纳性/一致性/支配性证明）</strong>！</em></p>
+
+        <h2>8. 本讲交互式自测（Interactive Quiz）</h2>
+        <div class="quiz-wrap">
+          <details class="quiz-item">
+            <summary>自测 1：【状态空间计数计算题】假设吃豆人迷宫有 80 个合法通道格子，地图上有 20 颗普通豆子、4 颗能量大力丸，以及 3 只可区分的幽灵（每只幽灵可在全部 80 个格子里移动，且每只幽灵各自独立拥有“正常 / 惊吓”2 种布尔状态）。若要完整规划包含幽灵位置与惊吓状态的全图吃豆问题，搜索状态空间大小是多少？</summary>
+            <div class="quiz-ans">
+              <p>根据基本计数乘法原理（Fundamental Counting Principle），逐项列出各独立分量的取值种数：</p>
+              <ul>
+                <li>吃豆人坐标：\(80\) 种；</li>
+                <li>20 颗普通豆子（每颗存在/不存在）：\(2^{20}\) 种；</li>
+                <li>4 颗能量大力丸（每颗存在/不存在）：\(2^4\) 种；</li>
+                <li>3 只可区分幽灵的位置：\(80 \times 80 \times 80 = 80^3\) 种；</li>
+                <li>3 只幽灵各自的惊吓布尔状态：\(2^3\) 种。</li>
+              </ul>
+              <p>总状态空间大小为：
+                \[\lvert \mathcal{S} \rvert = 80 \times 2^{20} \times 2^4 \times 80^3 \times 2^3 = 80^4 \times 2^{27}\]
+              考试写出分项乘积表达式与合并幂次形式即可稳拿满分！</p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>自测 2：【简答辨析题】在什么情况下 DFS 会显著优于 BFS？又在什么情况下 BFS 会显著优于 DFS？（L02 P38 课堂原题）</summary>
+            <div class="quiz-ans">
+              <ul>
+                <li><strong>BFS 优于 DFS 的场景</strong>：
+                  <ol>
+                    <li>状态空间中存在环路或无限深分支（树搜索 DFS 会陷入死循环不完备，而 BFS 依然完备）；</li>
+                    <li>存在距离起点很近的浅层解（\(s \ll m\)），且我们希望找到步数尽可能短的解（DFS 可能先钻进深度为 \(m\) 的超长次优分支）。</li>
+                  </ol>
+                </li>
+                <li><strong>DFS 优于 BFS 的场景</strong>：
+                  <ol>
+                    <li><strong>内存空间严重受限</strong>（DFS 仅需 \(O(bm)\) 线性内存，而 BFS 需要 \(O(b^s)\) 指数内存极易 OOM）；</li>
+                    <li>所有解都分布在树的最深层附近（\(s \approx m\)）且解的密度很高（例如 N 皇后回溯或许多深层可行路径问题），此时 DFS 能顺着第一条分支直达深层解，无需像 BFS 那样先把前面所有层全部展开。</li>
+                  </ol>
+                </li>
+              </ul>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>自测 3：【概念排雷题】如果把一张所有边权原本都是正数的有向图，每条边的代价统一加上 +5（即 \(c'(e) = c(e) + 5\)），UCS 找到的最优路径一定会保持不变吗？</summary>
+            <div class="quiz-ans">
+              <p><strong>不一定（False）！这是一个极其经典的算法陷阱！</strong></p>
+              <p>假设从 <code>S</code> 到 <code>G</code> 有两条路：路径 1 只有 <strong>1 条边</strong>，原代价为 <code>4</code>；路径 2 包含 <strong>3 条边</strong>，每条边原代价为 <code>1</code>（原总代价为 <code>3</code>）。</p>
+              <ul>
+                <li>加权前：UCS 选路径 2（总代价 \(3 < 4\)）；</li>
+                <li>每条边统一 <code>+5</code> 后：路径 1 只加了 1 次 5，新代价变为 \(4 + 5 = \mathbf{9}\)；而路径 2 有 3 条边，被加了 3 次 5，新代价暴涨为 \(3 + 3\times 5 = \mathbf{18}\)！此时 UCS 会改选路径 1！</li>
+              </ul>
+              <p><strong>原因总结</strong>：每条边加正常数 \(+k\) 会额外惩罚“步数多”的路径（每多走一步就多罚 \(k\)），因此会改变不同步数路径之间的总代价排序！（同理，这也是为什么存在负权边时，<strong>绝不能</strong>靠“给所有边统一加一个大正常数把它变成非负边”来套用 UCS/Dijkstra！）</p>
+            </div>
+          </details>
+        </div>
+
+        <div class="source-list">
+          <div class="source-list-title">SLIDE MAP / 本讲已收录原页（20 页）与配套资料</div>
+          <div class="source-item">• <code>EBU6232-2627-lec02.pdf</code>：P04, P07, P11, P14, P15, P16, P19, P20, P21, P22, P28, P30, P32, P33, P35, P36, P41, P44, P45, P52（共 20 页核心原图）</div>
+          <div class="source-item">• 配套官方讲义：<code>EBU6232-2526-note02.pdf</code>（P1–P8 全文推导、伪代码与复杂度分析完整融合）</div>
+        </div>
+      </article>
+      <div class="chapter-actions">
+        <button class="mark-read">✓ 标记本讲已读</button>
+        <div>
+          <button class="prev-btn">← 上一讲</button>
+          <button class="next-btn">下一讲 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- LECTURES_CONTENT_END -->
+  </main>
+
+  <!-- ================= RIGHT TOC RAIL ================= -->
+  <aside class="rail">
+    <div class="rail-title">ON THIS PAGE</div>
+    <div id="toc"></div>
+    <div class="rail-note">
+      <b>智能游戏高分冲刺建议</b><br/>
+      1. 期末卷面为 <b>4 × 25 分大题</b>，每学完一个模块务必亲手遮住答案重算一遍 <b>HW 原题表格</b>；<br/>
+      2. 左上角可随时一键切回 <b>认知机器人</b>；<br/>
+      3. 点击任意 <b>PPT 原页</b> 可全屏放大查看细节。
+    </div>
+  </aside>
+</div>
+
+<!-- ================= LIGHTBOX MODAL ================= -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="PPT 原页放大预览">
+  <button class="lightbox-close" id="lightbox-close">✕ 关闭 (Esc)</button>
+  <div class="lightbox-inner">
+    <img id="lightbox-img" src="" alt=""/>
+    <div class="lightbox-cap" id="lightbox-cap"></div>
+  </div>
+</div>
+
+<script>
+const chapters = [
+  { id: "lec01", heading: "Lecture 1｜游戏人工智能导论、理性智能体、PEAS 与任务环境分类", short: "L01 导论与理性智能体" },
+  { id: "lec02", heading: "Lecture 2｜搜索问题建模、状态空间计数与四大无信息搜索算法", short: "L02 搜索建模与盲目搜索" }
+  // LECTURES_DATA_END
+];
+
+let current = 0;
+const panels = [...document.querySelectorAll('.chapter-panel')];
+const navs = [...document.querySelectorAll('.chapter-link')];
+const toc = document.getElementById('toc');
+const STORAGE_KEY = 'ebu6232-aigames-read-v1';
+const LAST_KEY = 'ebu6232-aigames-last-v1';
+const DARK_KEY = 'ebu6232-aigames-dark-v1';
+
+const savedRead = (() => {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+  catch (e) { return []; }
+})();
+const read = new Set(savedRead);
+
+function store() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([...read]));
+    localStorage.setItem(LAST_KEY, chapters[current].id);
+  } catch (e) {}
+}
+
+function updateProgress() {
+  navs.forEach(n => n.classList.toggle('is-read', read.has(n.dataset.chapter)));
+  document.querySelectorAll('.mark-read').forEach((b, i) => {
+    const yes = read.has(chapters[i].id);
+    b.classList.toggle('done', yes);
+    b.textContent = yes ? '✓ 已完成本讲' : '✓ 标记本讲已读';
+  });
+  document.querySelector('.progress-inner').style.width = (100 * read.size / chapters.length) + '%';
+  document.getElementById('progress-label').textContent = read.size + '/' + chapters.length + ' 讲已读';
+}
+
+function rebuildToc() {
+  toc.innerHTML = '';
+  const headers = [...panels[current].querySelectorAll('.paper h2, .paper h3')];
+  headers.forEach((h, i) => {
+    const id = 'heading-' + chapters[current].id + '-' + i;
+    h.id = id;
+    const a = document.createElement('a');
+    a.href = '#' + id;
+    a.className = 'toc-item' + (h.tagName === 'H3' ? ' sub' : '');
+    a.textContent = h.textContent;
+    toc.appendChild(a);
+  });
+}
+
+window.renderCurrentMath = function renderCurrentMath() {
+  if (window.MathJax && typeof MathJax.typesetPromise === 'function' && panels[current].dataset.typeset !== 'true') {
+    panels[current].dataset.typeset = 'true';
+    MathJax.typesetPromise([panels[current]]).catch(e => {
+      console.warn('Math rendering failed:', e);
+      panels[current].dataset.typeset = 'false';
+    });
+  }
+};
+
+function go(index, updateHash = true) {
+  current = Math.max(0, Math.min(chapters.length - 1, index));
+  panels.forEach((e, i) => e.classList.toggle('active', i === current));
+  navs.forEach((e, i) => {
+    e.classList.toggle('active', i === current);
+    e.setAttribute('aria-current', i === current ? 'page' : 'false');
+  });
+  rebuildToc();
+  document.getElementById('current-part').textContent =
+    'LECTURE ' + String(current + 1).padStart(2, '0') + ' / ' + String(chapters.length).padStart(2, '0');
+  document.title = chapters[current].short + ' · EBU6232 智能游戏精讲';
+  panels[current].querySelector('.prev-btn').disabled = (current === 0);
+  panels[current].querySelector('.next-btn').disabled = (current === chapters.length - 1);
+  if (updateHash) history.replaceState(null, '', '#' + chapters[current].id);
+  store();
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  renderCurrentMath();
+}
+
+navs.forEach((b, i) => b.addEventListener('click', () => go(i)));
+document.querySelectorAll('.chapter-actions').forEach((actions, i) => {
+  actions.querySelector('.prev-btn').addEventListener('click', () => go(i - 1));
+  actions.querySelector('.next-btn').addEventListener('click', () => go(i + 1));
+  actions.querySelector('.mark-read').addEventListener('click', () => {
+    read.has(chapters[i].id) ? read.delete(chapters[i].id) : read.add(chapters[i].id);
+    updateProgress();
+    store();
+  });
+});
+
+document.getElementById('theme-btn').addEventListener('click', () => {
+  document.body.classList.toggle('dark');
+  try { localStorage.setItem(DARK_KEY, document.body.classList.contains('dark') ? '1' : '0'); } catch (e) {}
+});
+
+let font = 17;
+document.getElementById('font-btn').addEventListener('click', () => {
+  font = font >= 20 ? 15 : font + 1;
+  document.documentElement.style.setProperty('--base', font + 'px');
+  document.getElementById('font-btn').textContent = '字号 ' + font;
+});
+
+document.getElementById('top-btn').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+// Lightbox for PPT Slide Zoom
+const lb = document.getElementById('lightbox');
+const lbImg = document.getElementById('lightbox-img');
+const lbCap = document.getElementById('lightbox-cap');
+function closeLightbox() { lb.classList.remove('open'); }
+document.addEventListener('click', e => {
+  const wrap = e.target.closest('.slide-img-wrap');
+  if (wrap) {
+    const img = wrap.querySelector('img');
+    const card = wrap.closest('.slide-card');
+    const badge = card ? (card.querySelector('.slide-badge')?.textContent || '') : '';
+    const note = card ? (card.querySelector('.slide-note')?.textContent || '') : '';
+    lbImg.src = img.src;
+    lbImg.alt = img.alt;
+    lbCap.textContent = badge + (note ? ' — ' + note : '');
+    lb.classList.add('open');
+  }
+});
+lb.addEventListener('click', e => { if (e.target === lb) closeLightbox(); });
+document.getElementById('lightbox-close').addEventListener('click', closeLightbox);
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && lb.classList.contains('open')) { closeLightbox(); return; }
+  if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName) || e.altKey || e.ctrlKey || e.metaKey || lb.classList.contains('open')) return;
+  if (e.key === 'ArrowRight') go(current + 1);
+  if (e.key === 'ArrowLeft') go(current - 1);
+});
+
+try { if (localStorage.getItem(DARK_KEY) === '1') document.body.classList.add('dark'); } catch (e) {}
+
+const target = decodeURIComponent(location.hash.slice(1));
+let ix = chapters.findIndex(x => x.id === target);
+if (ix < 0) {
+  try { ix = chapters.findIndex(x => x.id === localStorage.getItem(LAST_KEY)); } catch (e) {}
+}
+go(ix < 0 ? 0 : ix, false);
+updateProgress();
+
+window.goToChapter = function goToChapter(id) {
+  const i = chapters.findIndex(x => x.id === id);
+  if (i >= 0) go(i);
+};
+
+// Named Modular Study Units Tracker (S02)
+const MOD_STORAGE_KEY = 'ebu6232-aigames-mods-v1';
+const modCards = [...document.querySelectorAll('.mod-card[data-mod]')];
+const savedMods = (() => {
+  try { return JSON.parse(localStorage.getItem(MOD_STORAGE_KEY) || '[]'); }
+  catch (e) { return []; }
+})();
+const masteredMods = new Set(savedMods);
+
+function updateModTracker() {
+  modCards.forEach(card => {
+    const code = card.dataset.mod;
+    const done = masteredMods.has(code);
+    card.classList.toggle('is-done', done);
+    const btn = card.querySelector('.mod-done-btn');
+    if (btn) btn.textContent = done ? '✓ 已掌握此模块' : '☐ 标记掌握';
+  });
+  const total = modCards.length;
+  const count = modCards.filter(c => masteredMods.has(c.dataset.mod)).length;
+  const pct = total ? Math.round((100 * count) / total) : 0;
+  const txtEl = document.getElementById('mod-progress-text');
+  const fillEl = document.getElementById('mod-progress-fill');
+  if (txtEl) txtEl.textContent = '已掌握 ' + count + ' / ' + total + ' 个知识模块 (' + pct + '%)';
+  if (fillEl) fillEl.style.width = pct + '%';
+}
+
+modCards.forEach(card => {
+  const btn = card.querySelector('.mod-done-btn');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const code = card.dataset.mod;
+      masteredMods.has(code) ? masteredMods.delete(code) : masteredMods.add(code);
+      try { localStorage.setItem(MOD_STORAGE_KEY, JSON.stringify([...masteredMods])); } catch (e) {}
+      updateModTracker();
+    });
+  }
+});
+
+const modResetBtn = document.getElementById('mod-reset-btn');
+if (modResetBtn) {
+  modResetBtn.addEventListener('click', () => {
+    masteredMods.clear();
+    try { localStorage.removeItem(MOD_STORAGE_KEY); } catch (e) {}
+    updateModTracker();
+  });
+}
+updateModTracker();
+
+window.addEventListener('load', renderCurrentMath);
+window.addEventListener('hashchange', () => {
+  const s = decodeURIComponent(location.hash.slice(1));
+  const i = chapters.findIndex(x => x.id === s);
+  if (i >= 0 && i !== current) go(i, false);
+});
+</script>
+</body>
+</html>

@@ -61,6 +61,24 @@
       scrollbar-color:#485272 transparent;
     }
     .brand{margin:4px 12px 2px}
+    .course-switch{
+      display:grid;grid-template-columns:1fr 1fr;gap:5px;
+      background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
+      padding:4px;border-radius:11px;margin:0 8px 2px;
+    }
+    .course-pill{
+      display:inline-flex;align-items:center;justify-content:center;gap:4px;
+      padding:7px 6px;border-radius:8px;font-size:11.8px;font-weight:800;
+      color:#b8c4da;text-decoration:none!important;transition:.18s;white-space:nowrap;
+      border:1px solid transparent;
+    }
+    .course-pill.active-purple{
+      background:linear-gradient(120deg,#5e50c8,#483ca8);color:#fff;
+      border-color:#7c70e6;box-shadow:0 4px 12px rgba(94,80,200,.35);
+    }
+    .course-pill.to-green:hover{
+      background:rgba(22,163,114,.22);color:#7ef2c9;border-color:rgba(52,211,153,.45);
+    }
     .brand-kicker{display:block;color:#8b9abc;font-size:10px;letter-spacing:2px;font-weight:800}
     .brand-title{font-weight:850;color:#fff;letter-spacing:.5px;font-size:24px;margin-top:8px;line-height:1.2}
     .brand-sub{color:#a9b9d0;font-size:12px;line-height:1.65;margin-top:8px}
@@ -461,7 +479,8 @@
     }
     @media(max-width:780px){
       .layout{display:block}
-      .sidebar{position:relative;height:auto;max-height:260px;overflow:auto;padding:13px 12px 8px}
+      .sidebar{position:relative;height:auto;max-height:290px;overflow:auto;padding:13px 12px 8px}
+      .course-switch{margin:0 6px 6px}
       .brand{margin:0 8px}.brand-title{font-size:19px;margin-top:0}
       .brand-sub,.side-label,.sbar-line,.side-bottom,.module-tag{display:none}
       .chapter-links{display:flex;gap:4px;overflow-x:auto;padding-bottom:6px}
@@ -503,6 +522,10 @@
 <div class="layout">
   <!-- ================= LEFT SIDEBAR ================= -->
   <aside class="sidebar">
+    <div class="course-switch" role="navigation" aria-label="课程快速切换">
+      <a class="course-pill active-purple" href="cognitive_robotics_notes.html" aria-current="page">🤖 认知机器人</a>
+      <a class="course-pill to-green" href="ai_in_games_notes.html" title="一键切换到 EBU6232 智能游戏精讲（绿色主题）">🎮 智能游戏 ⇄</a>
+    </div>
     <div class="brand">
       <span class="brand-kicker">EBU6350 · BUPT &amp; QMUL</span>
       <div class="brand-title">认知机器人<span style="color:#8f85ff">.</span></div>
