@@ -524,10 +524,15 @@
         <span class="nav-label">具身前沿：VLA 与世界-动作模型</span>
         <span class="nav-check" aria-hidden="true">✓</span>
       </button>
+      <button class="chapter-link" data-chapter="lec20" title="Lecture 20｜Block 3 &amp; 4 官方全真例题逐题精解与全学期 L01–L20 期末总复习统揽">
+        <span class="nav-num">L20</span>
+        <span class="nav-label">期末总复习 &amp; 17 道官方例题精解</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
       <!-- LECTURES_NAV_END -->
     </nav>
     <div class="side-bottom">
-      <div class="badge">动态更新中 · 已收录 19 / 20 讲</div>
+      <div class="badge">全集完结 · 已收录 20 / 20 讲</div>
       <div>课程考核：Exam 75% · Coursework 25%</div>
       <div style="margin-top:6px">提示：点击任意 <b>PPT 原页</b> 可全屏放大；<code>←</code> / <code>→</code> 切换讲次；<code>Esc</code> 退出放大。</div>
     </div>
@@ -553,8 +558,8 @@
       <h1>从物理具身到认知智能<br/>Cognitive Robotic Systems 精讲</h1>
       <p>将每讲最关键的 <strong>PPT 原页截图</strong> 与 <strong>深度中文拆解、矢量流程图、数学公式和英文考点</strong> 融为一体。在 VS Code 工作区中持续动态更新，一路覆盖 L01 → L20。</p>
       <div class="metrics">
-        <div class="metric"><strong>L01 – L19</strong><span>当前已收录</span></div>
-        <div class="metric"><strong>332 Slides</strong><span>精选 PPT 原页嵌入</span></div>
+        <div class="metric"><strong>L01 – L20</strong><span>全学期 20 讲完结</span></div>
+        <div class="metric"><strong>350 Slides</strong><span>精选 PPT 原页嵌入</span></div>
         <div class="metric"><strong>75% Exam</strong><span>标出英文与理科考点</span></div>
         <div class="metric"><strong>LaTeX + Code</strong><span>公式推导与手算全覆盖</span></div>
       </div>
@@ -7532,6 +7537,377 @@ while robot.step(TIME_STEP) != -1:
       </div>
     </section>
 
+    <!-- ========================================================= -->
+    <!-- LECTURE 20                                                -->
+    <!-- ========================================================= -->
+    <section class="chapter-panel" data-id="lec20" id="chapter-lec20" aria-label="Lecture 20｜Block 3 &amp; 4 官方全真例题逐题精解与全学期 L01–L20 期末总复习统揽">
+      <div class="chapter-topline">
+        <span class="chapter-index">LECTURE 20 · FINAL EXAM CAPSTONE (L01–L20 COMPLETE)</span>
+        <span class="paper-section">Lecture20_Block34 revision with example questions.pdf · 58 Pages · Dr Changjae Oh · 17 道官方母题中英精解 + 18 页原图 + 全期公式总表</span>
+      </div>
+      <article class="paper">
+        <h1>Lecture 20｜期末收官总复习：Block 3 &amp; 4 官方 17 道全真例题中英满分精解 &amp; 全学期 L01–L20 计算公式总表</h1>
+        <blockquote>
+          <p><strong>全讲核心主线</strong>：恭喜你走到了 EBU6350 全学期 20 讲的最后一站！第 20 讲官方课件由主讲老师 Dr Changjae Oh 亲自编写，按<strong>“概念回顾页 → 定量/图示机理页 → 标准期末考题页”</strong>三页一组的结构，完整给出了覆盖下半学期（L13 机器人视觉、L14 模仿学习、L15 强化学习、L16 视觉语言模型、L18 鲁棒安全学习、L19 VLA 与世界-动作模型）的 <strong>17 道官方样题（Official Example Questions）</strong>。本讲做两件期末冲刺最关键的事：<strong>① 逐题拆解这 17 道官方例题的底层考点，并附可直接背进考场的【英文满分踩分句 + 中文透彻解析】；② 在讲末汇总跨越全学期 L01–L20 的【75% 闭卷期末必考理工计算公式与高频陷阱总表】</strong>，作为你考前最后 48 小时的终极指挥中心！</p>
+        </blockquote>
+
+        <h2>1. 专题一：机器人深度学习视觉官方例题精解（L13 Revision · Q1–Q3，P01–P10）</h2>
+        <p>本组三道题精准锁定 L13 的三个灵魂连接点：<strong>掩码如何过滤 3D 深度接触点、6D 位姿为何不可被 2D 框替代、闭环视觉反馈如何对抗移动目标及延迟物理极限</strong>。</p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 官方机理图 · L20 P03 (配 Q1)</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec20/p03.jpg" alt="L20 P03 Which contact belongs to the target lid" loading="lazy"/></div>
+            <div class="slide-note">虚线 2D 框同时框住了目标盖子的点 A 和紧邻盖子的点 B；唯有实例掩码能保留 A、剔除 B！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 官方机理图 · L20 P06 (配 Q2)</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec20/p06.jpg" alt="L20 P06 Why a 2D box is insufficient after 90 degree turn" loading="lazy"/></div>
+            <div class="slide-note">带槽方形零件旋转 \(90^\circ\) 后 2D 框完全没变，但卡槽转了，手腕也必须跟着转！</div>
+          </div>
+        </div>
+        <div class="slide-card">
+          <div class="slide-bar"><span class="slide-badge">📄 官方定量图 · L20 P09 (配 Q3)</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+          <div class="slide-img-wrap"><img src="assets/slides/lec20/p09.jpg" alt="L20 P09 Moving cup during grasp delay calculation" loading="lazy"/></div>
+          <div class="slide-note">闭环延迟定量估算：杯子以 \(100\,\text{mm/s}\) 横滑，\(0.10\,\text{s}\) 视觉控制延迟期间杯子又滑走了 \(10\,\text{mm}\)！</div>
+        </div>
+
+        <div class="quiz-wrap">
+          <details class="quiz-item" open>
+            <summary>Official Q1 [P04 · Detection vs. Instance Segmentation] 机器人需从杂乱托盘中抓起一个盖子：(1) 解释目标检测与实例分割的区别并写明各自输出；(2) 给出一个实例掩码有助于抓取目标盖子的理由。</summary>
+            <div class="quiz-ans">
+              <p><strong>中文透彻解析</strong>：在密集堆叠托盘中，矩形边界框的四条边必定会把背景和紧挨着的邻居盖子（如图 P03 中的采样点 B）一起圈进来；实例掩码把可见像素精确限制在目标那一个盖子上，防止深度反投影采到邻居盖子导致抓错或撞翻。<br/>
+              <strong>🇬🇧 考场英文满分标准作答（Model Answer）</strong>：<br/>
+              <em>1. <strong>Object detection</strong> localises objects at region level, outputting a <strong>class label and a 2D bounding box</strong> for each detected object. <strong>Instance segmentation</strong> operates at pixel level, outputting a <strong>separate pixel-wise mask for the visible pixels of each individual object instance</strong>, even when multiple objects share the same class.</em><br/>
+              <em>2. A 2D bounding box around a lid in clutter encloses background and pixels belonging to neighbouring lids. An <strong>instance mask isolates only the depth samples belonging to the target lid</strong> (discarding points on adjacent lids) and defines its visible boundary so the planner can choose valid contact points and avoid colliding with neighbours.</em></p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Official Q2 [P07 · 6D Object Pose vs. 2D Box] 机器人需定位并对齐夹爪以抓取带卡槽的零件：(1) 定义 6D 物体位姿估计并指出其 6 个自由度；(2) 解释为何单靠 2D 边界框通常不足以定位和定向夹爪。</summary>
+            <div class="quiz-ans">
+              <p><strong>🇬🇧 考场英文满分标准作答（Model Answer）</strong>：<br/>
+              <em>1. <strong>6D object pose estimation</strong> determines an object's 3D position and 3D orientation relative to a reference coordinate frame (e.g., camera or robot base). Its six degrees of freedom consist of <strong>three translational DoFs \((x, y, z)\)</strong> specifying the object origin's 3D position and <strong>three rotational DoFs (e.g., roll, pitch, yaw / \(SO(3)\))</strong> specifying its 3D orientation.</em><br/>
+              <em>2. First, a 2D bounding box only provides 2D image coordinates and <strong>leaves physical 3D depth ambiguous</strong>, so the arm does not know how far to reach. Second, <strong>different 3D orientations can produce identical or very similar 2D boxes</strong> (e.g., rotating a square slotted part by \(90^\circ\) leaves the 2D box unchanged while rotating the grasp slot), so a 2D box cannot tell the wrist how to align with the object's 3D grasp geometry.</em></p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Official Q3 [P10 · Closed-Loop Visual Feedback &amp; Latency] 机器人仅凭首帧图像开环抓水杯，接近途中水杯轻微横滑：(1) 解释闭环视觉反馈如何改善抓取；(2) 指出一个限制闭环反馈效果的实际物理/工程因素。</summary>
+            <div class="quiz-ans">
+              <p><strong>🇬🇧 考场英文满分标准作答（Model Answer）</strong>：<br/>
+              <em>1. Unlike open-loop execution (which blindly follows the trajectory planned from the initial image), <strong>closed-loop visual feedback</strong> repeatedly captures new images during approach, re-estimates the cup's current position relative to the gripper, computes the updated visual/pose error, and <strong>continuously adjusts the remaining arm motion commands</strong> to track the shifted cup.</em><br/>
+              <em>2. Practical limiting factors include <strong>sensing-to-actuation latency (time delay)</strong>—for example, a cup sliding at \(100\,\text{mm/s}\) moves another \(10\,\text{mm}\) during a \(0.10\,\text{s}\) image/control delay before the correction takes effect—as well as <strong>occlusion by the approaching gripper</strong>, target drift outside the camera field of view (FOV), motion blur, or robot velocity/kinematic limits.</em></p>
+            </div>
+          </details>
+        </div>
+
+        <h2>2. 专题二：模仿学习官方例题精解（L14 Revision · Q4–Q6，P11–P20）</h2>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 官方机理图 · L20 P13 (配 Q4)</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec20/p13.jpg" alt="L20 P13 Compounding errors aisle steering" loading="lazy"/></div>
+            <div class="slide-note">微小的转向偏差把小车推向专家数据罕见的走廊边缘（分布偏移），引发错误滚雪球式复合放大。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 官方配对表 · L20 P16 (配 Q5)</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec20/p16.jpg" alt="L20 P16 DAgger pairing table" loading="lazy"/></div>
+            <div class="slide-note">DAgger 核心配对示范：状态取学习者访问到的 \(s_0, s_1\)，动作标签取同拍专家会打的 \(+5^\circ, +8^\circ\)！</div>
+          </div>
+        </div>
+        <div class="slide-card">
+          <div class="slide-bar"><span class="slide-badge">📄 官方算例表 · L20 P19 (配 Q6)</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+          <div class="slide-img-wrap"><img src="assets/slides/lec20/p19.jpg" alt="L20 P19 Why square the action error MSE vs signed mean" loading="lazy"/></div>
+          <div class="slide-note">\(+2^\circ\) 与 \(-2^\circ\) 在有符号均值下抵消为 \(0^\circ\)，平方均值（MSE）下均为正贡献 \(4\,\text{deg}^2\)。</div>
+        </div>
+
+        <div class="quiz-wrap">
+          <details class="quiz-item" open>
+            <summary>Official Q4 [P14 · BC vs. i.i.d. Supervised Learning] 送货机器人模仿人类司机在通道内转向：(1) 为何闭环部署 BC 策略不同于在固定监督数据集上做预测？(2) 结合机器人转向解释分布偏移（distribution shift）与误差复合（compounding errors）。</summary>
+            <div class="quiz-ans">
+              <p><strong>🇬🇧 考场英文满分标准作答（Model Answer）</strong>：<br/>
+              <em>1. Standard supervised learning assumes test inputs are drawn independently and identically (i.i.d.) from the fixed training distribution. In closed-loop deployment, imitation learning is a <strong>sequential decision-making process where each predicted steering action physically moves the robot and determines the next camera observation</strong>, violating the i.i.d. assumption.</em><br/>
+              <em>2. Because the human expert mostly drives near the aisle centre, edge views are rare in the training set. A small steering error pushes the robot towards the aisle edge, creating a <strong>distribution shift (covariate shift)</strong> between training and visited test observations (\(p_{\pi_\theta}(o_t) \neq p_{\pi^E}(o_t)\)). Lacking expert recovery examples from those unfamiliar views, the policy is more likely to make further poor steering corrections that push it even farther off course, causing <strong>errors to compound quadratically up to \(O(\varepsilon T^2)\)</strong> over \(T\) steps.</em></p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Official Q5 [P17 · DAgger 三空标准填空题] 补全一轮 DAgger 迭代的三个空（\(\mathcal{D}\) 为当前数据集，\(\pi_i\) 为当前学习者，\(\pi^E\) 为专家）：1. Execute (1)____ to record states \(s_0,\dots,s_T\); 2. At each \(s_t\), obtain expert action \(a_t^E =\) (2)____; 3. Add matching pairs using \(\mathcal{D} \leftarrow \mathcal{D} \cup\) (3)____; 4. Fit \(\pi_{i+1}\) on updated \(\mathcal{D}\).</summary>
+            <div class="quiz-ans">
+              <p><strong>满分标准填空答案</strong>：<br/>
+              • <strong>(1)</strong>：\(\pi_i\)（<em>the current learner policy \(\pi_i\)</em>）<br/>
+              • <strong>(2)</strong>：\(\pi^E(s_t)\)（<em>the action the expert would take in state \(s_t\)</em>）<br/>
+              • <strong>(3)</strong>：\(\bigl\{(s_0, a_0^E),\, (s_1, a_1^E),\, \dots,\, (s_T, a_T^E)\bigr\}\)（或简写为 \(\{(s_t, a_t^E)\}_{t=0}^T\)）</p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Official Q6 [P20 · PyTorch BC Loss 纠错题] 连续转向策略训练代码中写了 <code>loss = torch.mean(predicted - expert_actions)</code>。解释该损失为何不合适，并用一行 PyTorch 均方误差表达式替换它！</summary>
+            <div class="quiz-ans">
+              <p><strong>🇬🇧 考场英文满分标准作答（Model Answer）</strong>：<br/>
+              <em><strong>Why unsuitable</strong>: Signed errors of opposite signs (e.g., \(+2^\circ\) and \(-2^\circ\)) <strong>cancel each other out</strong> in the mean, giving near-zero loss even when predictions are inaccurate; moreover, the signed difference has <strong>no lower bound</strong>, so gradient descent will drive <code>predicted</code> towards \(-\infty\) to minimise the loss rather than matching <code>expert_actions</code>.</em><br/>
+              <em><strong>Replacement PyTorch MSE line</strong>:</em> <code>loss = torch.mean((predicted - expert_actions) ** 2)</code> (or <code>loss = torch.nn.functional.mse_loss(predicted, expert_actions)</code>).</p>
+            </div>
+          </details>
+        </div>
+
+        <h2>3. 专题三：强化学习官方例题精解（L15 Revision · Q7–Q9，P21–P31）</h2>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 官方设计图 · L20 P23 (配 Q7)</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec20/p23.jpg" alt="L20 P23 Designing a warehouse navigation MDP" loading="lazy"/></div>
+            <div class="slide-note">仓库机器人避货箱回充 MDP 标准三要素设计范例（\(+10\) 到桩、\(-10\) 碰撞、\(-0.1\) 每步耗时）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 官方算例表 · L20 P26 &amp; P30 (配 Q8–Q9)</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec20/p30.jpg" alt="L20 P30 Batch actor-critic worked numerical update" loading="lazy"/></div>
+            <div class="slide-note">必考数值模板：\(\gamma=0.9\) 下两样本算 \(y_i = r_i + \gamma V(s_i')\) 与单步优势 \(\hat{A}_i = y_i - V(s_i)\)。</div>
+          </div>
+        </div>
+        <div class="slide-card">
+          <div class="slide-bar"><span class="slide-badge">📄 官方优势解读 · L20 P26 (配 Q8)</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+          <div class="slide-img-wrap"><img src="assets/slides/lec20/p26.jpg" alt="L20 P26 What does the advantage tell the actor" loading="lazy"/></div>
+          <div class="slide-note">优势符号决定策略概率推动方向：\(Q - V \gt 0\) 使动作更可能被选，\(Q - V \lt 0\) 压低其概率。</div>
+        </div>
+
+        <div class="quiz-wrap">
+          <details class="quiz-item" open>
+            <summary>Official Q7 [P24 · Warehouse Navigation MDP Design] 仓库移动送货机器人需避开静止货箱并到达充电桩：(1) 状态中应包含哪些信息？(2) 指定可执行的动作空间；(3) 给出鼓励入桩并惩罚碰撞的奖励函数。</summary>
+            <div class="quiz-ans">
+              <p><strong>🇬🇧 考场英文满分标准作答（Model Answer）</strong>：<br/>
+              <em>1. <strong>State \(s_t\)</strong>: The robot's current pose \((x, y, \theta)\) and linear/angular velocities \((v, \omega)\), the charging dock's target coordinates (or relative distance/bearing), and the positions/distances of the stationary crates (or local range sensor readings).</em><br/>
+              <em>2. <strong>Action space \(\mathcal{A}\)</strong>: Continuous velocity commands \((v_t, \omega_t)\) setting forward speed and yaw turn rate at each step (or left/right wheel angular velocity commands within actuator limits).</em><br/>
+              <em>3. <strong>Reward function \(r(s_t, a_t)\)</strong>: Grant a positive terminal reward (e.g., \(+10\)) upon successfully reaching the charging dock, a negative terminal penalty (e.g., \(-10\)) upon colliding with a crate or wall, and a small per-step living penalty (e.g., \(-0.1\)) on every non-terminal step to encourage efficient shortest-time paths.</em></p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Official Q8 [P27 · Actor–Critic Roles &amp; Advantage Sign] 机器人用 Actor–Critic 学习随机导航策略：(1) 解释 Actor 和 Critic 的职责；(2) 正或负的优势估计 \(\hat{A}\) 如何影响该采样动作的 Actor 更新？</summary>
+            <div class="quiz-ans">
+              <p><strong>🇬🇧 考场英文满分标准作答（Model Answer）</strong>：<br/>
+              <em>1. The <strong>Actor</strong> is the parameterized stochastic policy \(\pi_\theta(a \mid s)\) that outputs a probability distribution over actions in the current state and samples commands to execute. The <strong>Critic</strong> is the learned value function \(V_\phi(s)\) (or \(Q_\phi\)) that estimates the expected discounted future return under the current policy to evaluate how good states/actions are.</em><br/>
+              <em>2. The advantage \(A^\pi(s,a) = Q^\pi(s,a) - V^\pi(s)\) compares the sampled action's return against the current policy's average value in state \(s\). In the actor update \(\theta \leftarrow \theta + \alpha \hat{A}_i \nabla_\theta \log \pi_\theta(a_i \mid s_i)\), a <strong>positive advantage (\(\hat{A}_i \gt 0\))</strong> pushes \(\theta\) to <strong>increase the probability</strong> of selecting \(a_i\) in \(s_i\), whereas a <strong>negative advantage (\(\hat{A}_i \lt 0\))</strong> pushes \(\theta\) to <strong>decrease the probability</strong> of selecting \(a_i\).</em></p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Official Q9 [P31 · Batch Actor–Critic 两空公式填空题] 对一批非终止转移 \((s_i, a_i, r_i, s_i')\)（更新前状态价值为 \(V_\phi\)，折扣因子 \(\gamma\)）：补全 2. Compute each critic target \(y_i =\) (1)____；3. Estimate each one-step advantage \(\hat{A}_i =\) (2)____！（并注意若 \(s_i'\) 为终止状态时 \(y_i\) 如何变）</summary>
+            <div class="quiz-ans">
+              <p><strong>满分标准填空答案</strong>：<br/>
+              • <strong>(1)</strong>：\(r_i + \gamma\,V_\phi(s_i')\)（注：若 \(s_i'\) 为真终止状态 terminal state，则填 \(r_i\)）<br/>
+              • <strong>(2)</strong>：\(y_i - V_\phi(s_i)\)（或等价展开写为 \(r_i + \gamma\,V_\phi(s_i') - V_\phi(s_i)\)；<strong>务必在重拟合更新 Critic 参数 \(\phi\) 之前读取 \(V_\phi(s_i)\) 和 \(V_\phi(s_i')\)！</strong>）</p>
+            </div>
+          </details>
+        </div>
+
+        <h2>4. 专题四：视觉-语言模型（VLMs）官方例题精解（L16 Revision · Q10–Q12，P32–P41）</h2>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 官方机理图 · L20 P34 (配 Q10)</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec20/p34.jpg" alt="L20 P34 CLIP adding a class and missing outputs for grasping" loading="lazy"/></div>
+            <div class="slide-note">CLIP 加新类只需编码新文本短语，但整图匹配分无法区分同框双杯，也给不出抓取位姿。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 官方维度图 · L20 P37 (配 Q11)</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec20/p37.jpg" alt="L20 P37 LLaVA shared linear projector dimensions" loading="lazy"/></div>
+            <div class="slide-note">共享线性投影器对每个视觉 Token 独立做矩阵乘法，Token 数量不变、特征宽度对齐到 LLM 输入维度。</div>
+          </div>
+        </div>
+        <div class="slide-card">
+          <div class="slide-bar"><span class="slide-badge">📄 官方点提示图 · L20 P40 (配 Q12)</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+          <div class="slide-img-wrap"><img src="assets/slides/lec20/p40.jpg" alt="L20 P40 From a grounded point to a target mask with SAM" loading="lazy"/></div>
+          <div class="slide-note">面对同色双盖，指点型 VLM 在右侧目标内打出一个 2D 点提示传给 SAM，精准抠出右侧目标像素掩码。</div>
+        </div>
+
+        <div class="quiz-wrap">
+          <details class="quiz-item" open>
+            <summary>Official Q10 [P35 · Frozen CLIP Zero-Shot Selection] 冻结的 CLIP 将相机图与三个提示词比对余弦相似度：<code>"red mug": 0.48</code>、<code>"blue mug": 0.79</code>、<code>"apple": 0.25</code>。(1) 最高相似度规则选哪一类？(2) 为何能直接新增 <code>"a photo of a spoon"</code> 而无需重训分类头？(3) 指出机器人要抓取目标还缺少的一个输出。</summary>
+            <div class="quiz-ans">
+              <p><strong>🇬🇧 考场英文满分标准作答（Model Answer）</strong>：<br/>
+              <em>1. It selects <strong>"a photo of a blue mug" (blue mug)</strong> because it has the highest cosine similarity (\(0.79\)).</em><br/>
+              <em>2. CLIP uses a shared image–text embedding space rather than a fixed-size \(K\)-class classification head. Adding a new category only requires encoding the new text phrase <code>"a photo of a spoon"</code> with the frozen text encoder and computing its cosine similarity against the image embedding.</em><br/>
+              <em>3. CLIP only gives a whole-image similarity score; to grasp the object, the robot still lacks the <strong>target's spatial location / pixel mask in the scene, 3D depth/geometry, and a feasible 6D gripper grasp pose</strong> (and collision-free motion trajectory).</em></p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Official Q11 [P38 · LLaVA Six-Block Connection &amp; Projector Widths] 连接 <code>Camera image</code>、<code>Image encoder (768)</code>、<code>Linear projector</code>、<code>Instruction tokens</code>、<code>Language model (4,096)</code>、<code>Text response</code>，并给出单个视觉 Token 进出线性投影器的维度。</summary>
+            <div class="quiz-ans">
+              <p><strong>🇬🇧 考场英文满分标准作答（Model Answer）</strong>：<br/>
+              <em>1. <strong>Image path</strong>: <code>Camera image</code> \(\to\) <code>Image encoder</code> \(\to\) <code>Linear projector</code> \(\to\) <code>Language model</code>. <strong>Instruction path</strong>: <code>Instruction tokens</code> \(\to\) <code>Language model</code> (concatenated alongside the projected visual tokens). <strong>Output</strong>: <code>Language model</code> \(\to\) <code>Text response</code>.</em><br/>
+              <em>2. For one visual token, the linear projector's <strong>input dimension is \(768\)</strong> and its <strong>output dimension is \(4{,}096\)</strong> (matching the language model's token embedding width; column-vector weight matrix shape \(4096 \times 768\)).</em></p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Official Q12 [P41 · Grounding VLM + SAM Chain] 看到两个杯子并收到指令 <code>"find the cup on the left"</code>：(1) 定位型 VLM 如何定位左杯并传给 SAM？(2) SAM 使用哪些输入，组合系统最终返回什么？</summary>
+            <div class="quiz-ans">
+              <p><strong>🇬🇧 考场英文满分标准作答（Model Answer）</strong>：<br/>
+              <em>1. A grounding-capable VLM (e.g., Grounding DINO or a pointing VLM like Molmo) interprets the spatial phrase <code>"the cup on the left"</code> over the image to locate that specific instance and outputs a <strong>2D bounding box enclosing the left cup (or a 2D point coordinate inside it)</strong> in image coordinates as a prompt for SAM.</em><br/>
+              <em>2. SAM takes the <strong>original camera image</strong> together with that <strong>spatial prompt (the 2D box or point)</strong>, and the combined system returns a <strong>pixel-accurate binary instance segmentation mask</strong> covering the visible pixels of the selected left cup.</em></p>
+            </div>
+          </details>
+        </div>
+
+        <h2>5. 专题五：鲁棒自适应与安全部署官方例题精解（L18 Revision · Q13–Q14，P42–P48）</h2>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 官方对比图 · L20 P43 &amp; P46 (配 Q13–Q14)</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec20/p43.jpg" alt="L20 P43 Visual domain randomization lighting and tabletop" loading="lazy"/></div>
+            <div class="slide-note">视觉域随机化：固定目标标签、变换灯光亮度与桌面纹理，破除背景阴影捷径。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 官方拓扑图 · L20 P46 (配 Q14)</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec20/p46.jpg" alt="L20 P46 Simplex Architecture wiring diagram" loading="lazy"/></div>
+            <div class="slide-note">必背五模块连线图！Simplex Architecture：双控制器进开关、实测状态回监控器、监控器控开关选择。</div>
+          </div>
+        </div>
+        <div class="slide-card">
+          <div class="slide-bar"><span class="slide-badge">📄 官方余量算例 · L20 P47 (配 Q14)</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+          <div class="slide-img-wrap"><img src="assets/slides/lec20/p47.jpg" alt="L20 P47 Predicted clearance vs real clearance deduction" loading="lazy"/></div>
+          <div class="slide-note">真实安全余量扣减：标称预测 \(0.18\,\text{m} - 0.03\,\text{m}\) 模型误差 \(- 0.06\,\text{m}\) 延迟位移 \(= 0.09\,\text{m}\)。</div>
+        </div>
+
+        <div class="quiz-wrap">
+          <details class="quiz-item" open>
+            <summary>Official Q13 [P45 · Visual vs. Dynamics Domain Randomization] 仿真放物块策略在真机遇到两种情况：Case A（更亮灯光+花纹桌面导致漏抓）；Case B（原灯光桌面下抓更重负载发生过冲）。各举一个仿真随机化参数并解释作用原理。</summary>
+            <div class="quiz-ans">
+              <p><strong>🇬🇧 考场英文满分标准作答（Model Answer）</strong>：<br/>
+              <em>• <strong>Case A (Observation gap)</strong>: Randomise <strong>lamp brightness/lighting direction and tabletop surface texture</strong> across simulated images while keeping the block's geometry and pose label fixed. Because background colours and shadows become unreliable across training scenes, the policy is forced to rely on persistent object shape/appearance cues that transfer to the new lighting and patterned table.</em><br/>
+              <em>• <strong>Case B (Dynamics gap)</strong>: Randomise <strong>payload mass</strong> (or joint damping, held constant within each episode) across simulated episodes while providing motion observations. Experiencing different accelerations and stopping distances for the same command teaches the closed-loop policy to infer load response from observed motion and brake/correct earlier to prevent overshoot under heavier loads.</em></p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Official Q14 [P48 · Simplex Architecture Wiring &amp; Safety Proof Gap] 监控器允许预测间隙 \(\ge 0.10\,\text{m}\) 的学习动作；当前学习动作预测间隙 \(0.06\,\text{m}\)，兜底动作 \(0.14\,\text{m}\)。(1) 说明五模块箭头流向；(2) 该选哪个控制器及原因；(3) 为何仅凭此规则仍未证明真机必定无碰撞？</summary>
+            <div class="quiz-ans">
+              <p><strong>🇬🇧 考场英文满分标准作答（Model Answer）</strong>：<br/>
+              <em>1. <strong>Arrows</strong>: Both <code>Learned controller</code> and <code>Fallback controller</code> send candidate commands to <code>Decision switch</code> (and to <code>Safety monitor</code> for evaluation); <code>Robot</code> sends its <code>measured state</code> to <code>Safety monitor</code>; <code>Safety monitor</code> sends a <code>controller selection</code> signal to <code>Decision switch</code>; <code>Decision switch</code> forwards the chosen command to <code>Robot</code>.</em><br/>
+              <em>2. The <strong>Fallback controller</strong> must command the robot because the learned action's predicted clearance (\(0.06\,\text{m}\)) is below the required \(0.10\,\text{m}\) threshold, whereas the fallback action (\(0.14\,\text{m}\)) satisfies it.</em><br/>
+              <em>3. Collision avoidance on the real robot remains unproven because \(0.14\,\text{m}\) is only a nominal prediction: <strong>state estimation and forward dynamics model errors</strong>, <strong>robot travel during sensing/computation/actuation delay before braking takes effect</strong>, and physical actuator braking limits can reduce true physical clearance to zero if the switch occurs too late.</em></p>
+            </div>
+          </details>
+        </div>
+
+        <h2>6. 专题六：VLA 与世界-动作模型（WAM）官方例题精解（L19 Revision · Q15–Q17，P49–P58）</h2>
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 官方示例表 · L20 P51 &amp; P54 (配 Q15–Q16)</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec20/p51.jpg" alt="L20 P51 One-axis VLA control example" loading="lazy"/></div>
+            <div class="slide-note">同一指令 <code>"Pick up the cup"</code> 下，VLA 根据当前相机里杯子偏左/偏右实时输出反向手腕修正位移。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar"><span class="slide-badge">📄 官方闭环框图 · L20 P54 (配 Q16 必背图！)</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+            <div class="slide-img-wrap"><img src="assets/slides/lec20/p54.jpg" alt="L20 P54 DreamZero joint WAM closed loop architecture" loading="lazy"/></div>
+            <div class="slide-note">必会手绘框图！Joint WAM 同步输出预测未来与动作块 → 发前缀给 Robot/World → 实测 \(o_{t+1}\) 闭环返回！</div>
+          </div>
+        </div>
+        <div class="slide-card">
+          <div class="slide-bar"><span class="slide-badge">📄 官方压轴考题原页 · L20 P58 (配 Q17)</span><span class="slide-zoom-hint">🔍 点击放大</span></div>
+          <div class="slide-img-wrap"><img src="assets/slides/lec20/p58.jpg" alt="L20 P58 Matched 100 robot trials video score vs task success" loading="lazy"/></div>
+          <div class="slide-note">全课压轴第 58 页真题：100 组严格受控真机试验对比——视频分 \(0.95\) vs \(0.91\)，真机成功 \(62/100\) vs \(79/100\)！</div>
+        </div>
+
+        <div class="quiz-wrap">
+          <details class="quiz-item" open>
+            <summary>Official Q15 [P52 · VLA Definition &amp; Control Connection] 机器人看着工作台收到指令 <code>"put the block on the tray"</code>：(1) 定义 VLA 模型；(2) 说明其主要输入与输出，以及它们如何连接观测场景、语言指令与机器人控制。</summary>
+            <div class="quiz-ans">
+              <p><strong>🇬🇧 考场英文满分标准作答（Model Answer）</strong>：<br/>
+              <em>1. A <strong>vision–language–action (VLA) model</strong> is a learned control policy that directly maps visual scene observations and a natural-language task instruction (often alongside robot proprioceptive state) into executable robot actions.</em><br/>
+              <em>2. <strong>Inputs</strong>: Camera image(s) of the workbench scene, the text instruction (<code>"put the block on the tray"</code>), and optionally current robot joint/gripper state. <strong>Output</strong>: Action tokens (or continuous action chunks) encoding wrist 3D translation/rotation and gripper opening/closing. An action decoder converts these outputs into motor commands executed by the robot controller, after which a new camera image and robot state are measured to select the next closed-loop command.</em></p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Official Q16 [P55 · Cascaded vs. Joint WAM Architecture Drawing] 画出并标注移动水杯到托盘的两种架构 A · Cascaded 与 B · Joint（标清 \(o_t\)、instruction、各模块与输出），并补上物理机器人与实测反馈使其构成闭环执行！</summary>
+            <div class="quiz-ans">
+              <p><strong>考场标准手绘框图连线清单（直接照此画框连箭头拿满分！）</strong>：<br/>
+              • <strong>图 A · Cascaded（级联式，如 UniPi）</strong>：<br/>
+              <code>[Current observation o_t + Robot state q_t + Language instruction]</code> \(\longrightarrow\) <code>[Future Predictor]</code> \(\longrightarrow\) <code>[Predicted future observation ô_{t+1}]</code>；接着将 <code>o_t</code>（及 \(q_t\)）与 <code>ô_{t+1}</code> 一同连入 \(\longrightarrow\) <code>[Action Decoder / Inverse Dynamics]</code> \(\longrightarrow\) 输出 <code>[Action command â_t]</code>。<br/>
+              • <strong>图 B · Joint（联合式，如 DreamZero）</strong>：<br/>
+              <code>[Current observation o_t + Robot state q_t + Language instruction]</code> \(\longrightarrow\) <code>[Single Joint Video–Action Model]</code> \(\longrightarrow\) 同时吐出两路输出：上方 <code>[Predicted future observation]</code> 与下方 <code>[Action chunk â_{t:t+H-1}]</code>。<br/>
+              • <strong>闭环物理执行回路（Closed-loop return arrow）</strong>：从动作输出端连箭头（标注 <em>execute first action / short prefix</em>）进入 <code>[Physical Robot / World]</code>，再从 <code>[Physical Robot / World]</code> 画一条回环反馈箭头（标注 <em>new measured camera observation \(o_{t+1}\) &amp; robot state \(q_{t+1}\)</em>）连回最左端输入 <code>o_t</code>！</p>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>Official Q17 [P58 · 100 Matched Robot Trials &amp; Safety Claim] 两模型在严格匹配的 100 次真机试验中（仅 B 的动作解码器接收预测未来特征）：A 视频分 \(0.95\)、任务成功 \(62/100\)；B 视频分 \(0.91\)、任务成功 \(79/100\)。(1) 为完成任务你暂选谁？量化其优势并解释为何单按视频分排名会相反；(2) 指出做出安全部署声明所需的一项额外实测指标。</summary>
+            <div class="quiz-ans">
+              <p><strong>🇬🇧 考场英文满分标准作答（Model Answer）</strong>：<br/>
+              <em>1. Provisionally choose <strong>Model B</strong>: across the 100 matched physical trials, B completes <strong>17 more trials</strong> than A, giving a <strong>\(+17\) percentage-point higher task success rate (\(79\%\) vs. \(62\%\))</strong>. Ranking by video score alone (\(0.95\) vs. \(0.91\)) is misleading because pixel/perceptual video metrics only measure visual similarity to reference frames—a missed grasp, slip, or slight contact error can still look visually crisp and plausible in predicted frames while failing physically, whereas B's representation prioritises control-relevant future dynamics that directly aid action decoding.</em><br/>
+              <em>2. A safety-related deployment claim requires measuring physical safety outcomes during execution, such as <strong>how frequently measured contact forces exceed a specified force limit across tested payloads and approach speeds</strong> (as well as actual collision/near-miss counts and emergency-stop interventions).</em></p>
+            </div>
+          </details>
+        </div>
+
+        <h2>7. 全学期 EBU6350 期末闭卷（75% Exam）理工计算公式与铁律终极速查表（L01 → L20）</h2>
+        <p>最后，把整门课从第 1 讲到第 20 讲所有需要<strong>动笔推导演算</strong>的核心理工模块浓缩为一张全期总览索引表（点击左侧目录即可秒跳回对应讲次查看完整分步例题）：</p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>知识板块 &amp; 讲次</th>
+              <th>考场必背核心公式</th>
+              <th>考前最后一眼防错提醒</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>空间变换与求逆</strong><br/>（L03）</td>
+              <td>\(\operatorname{tr}(R) = 1 + 2\cos\theta\)<br/>\({}^A_B H^{-1} = \begin{bmatrix} R^\top &amp; -R^\top \mathbf{p} \\ \mathbf{0}^\top &amp; 1 \end{bmatrix}\)</td>
+              <td>\(R_y(\theta)\) 右上角是 <strong>\(+\sin\theta\)</strong>、左下角是 \(-\sin\theta\)；齐次求逆千万别直接写 \(-\mathbf{p}\)，必须左乘 \(-R^\top\mathbf{p}\)！动系右乘、定系左乘。</td>
+            </tr>
+            <tr>
+              <td><strong>串联正逆运动学、DH 与雅可比</strong><br/>（L04 &amp; L06）</td>
+              <td>2R 余弦定理：\(c_2 = \frac{x^2+y^2-l_1^2-l_2^2}{2l_1l_2}\)，\(\theta_2 = \operatorname{atan2}(\pm\sqrt{1-c_2^2}, c_2)\)<br/>\(\dot{\mathbf{x}} = J(\mathbf{q})\dot{\mathbf{q}},\;\det J_{2R} = l_1 l_2 \sin\theta_2\)<br/>\(A_i^{\text{DH}} = \operatorname{Rot}_z(\theta_i)\operatorname{Trans}_z(d_i)\operatorname{Trans}_x(a_i)\operatorname{Rot}_x(\alpha_i)\)</td>
+              <td>\(\theta_2 = 0\) 或 \(\pi\) 时臂完全伸直/折叠发生奇异；\(2\times 2\) 矩阵求逆主对角互换、副对角变号再除 \(\det J\)；SCARA 倒装 \(z\) 轴必有 \(\alpha = 180^\circ\)。</td>
+            </tr>
+            <tr>
+              <td><strong>并联闭环 IK、两类奇异与步态</strong><br/>（L05）</td>
+              <td>Grübler：\(M = d(N-1-J) + \sum f_i\)<br/>3-RRR 闭环：\(\mathbf{e}_i = \mathbf{p} + R(\phi)\mathbf{c}_i' - \mathbf{a}_i\)<br/>\(A\dot{\mathbf{x}} = B\dot{\mathbf{q}}\)（Type I: \(\det B=0\)；Type II: \(\det A=0\)）</td>
+              <td><strong>Type II 奇异</strong>发生在工作空间内部，锁死全部电机（\(\dot{\mathbf{q}}=0\)）动平台仍会失控自由晃动！步态占空比 \(\beta = T_{\text{stance}}/T_{\text{cycle}}\)。</td>
+            </tr>
+            <tr>
+              <td><strong>针孔相机反投影与 Fitts 定律</strong><br/>（L07）</td>
+              <td>\(f_x = \dfrac{W}{2\tan(\text{FOV}_h/2)}\)<br/>射线-平面交点：\(s = \dfrac{z_{\text{plane}} - z_C}{d_z},\;\mathbf{p}_W = \mathbf{o}_C + s\mathbf{d}_W\)<br/>\(\text{MT} = a + b\log_2(1 + D/W)\)</td>
+              <td>Webots 相机系光学中心轴向与标准 CV 不同，务必先核对 \({}^T_C R\)；高方块偏离主点会产生径向视差虚影（parallax ghosting）。</td>
+            </tr>
+            <tr>
+              <td><strong>差速里程计与误差传播</strong><br/>（L08 &amp; L12）</td>
+              <td>\(v = \frac{r(\omega_R+\omega_L)}{2},\;\omega = \frac{r(\omega_R-\omega_L)}{L},\; R = \frac{v}{\omega}\)<br/>乘除不确定度：\(\frac{\sigma_y}{|y|} = \sqrt{(\frac{\sigma_a}{a})^2 + (\frac{\sigma_b}{b})^2}\)</td>
+              <td>中点积分用半角 \(\theta_0 + \Delta\theta/2\)；航向误差 \(\delta\theta\) 走距离 \(D\) 产生横向位置漂移 \(D\sin\delta\theta\)；双轮对称打滑时轮-陀螺残差为 0 但纵向位移失真！</td>
+            </tr>
+            <tr>
+              <td><strong>逆方差融合与卡尔曼滤波</strong><br/>（L09 &amp; L12）</td>
+              <td>\(w_A = \frac{1/\sigma_A^2}{1/\sigma_A^2+1/\sigma_B^2},\;\frac{\sigma_{\text{wheel}}^2}{\sigma_{\text{gyro}}^2} = \frac{\alpha}{1-\alpha}\)<br/>KF：\(\hat{\mathbf{x}}^- = A\hat{\mathbf{x}}+B\mathbf{u},\; P^- = APA^\top + Q\)<br/>\(K = P^- H^\top(HP^-H^\top + R)^{-1},\; P = (I-KH)P^-\)</td>
+              <td><strong>严分标准差 \(\sigma\) 与方差 \(\sigma^2\)</strong>！粒子滤波有效粒子数 \(N_{\text{eff}} = 1/\sum (w^{(i)})^2\) 过低时触发系统重采样防退化。</td>
+            </tr>
+            <tr>
+              <td><strong>机电动力学与显式欧拉积分</strong><br/>（L12 专题）</td>
+              <td>并联弹簧：\(M\ddot{x}+(k_1+k_2)x = F,\;\omega_n = \sqrt{\frac{k_1+k_2}{M}}\)<br/>齿轮折算惯量：\(T = \bigl[I_1 + (\frac{n_1}{n_2})^2 I_2\bigr]\ddot{\theta}_1\)<br/>二阶欧拉：\(v_n = v_{n-1} + h\ddot{y}_{n-1},\;\mathbf{y_n = y_{n-1} + h v_{n-1}}\)</td>
+              <td>负载惯量按<strong>齿数比平方 \((n_1/n_2)^2\)</strong> 折算；标准显式前向欧拉求 \(y_n\) 乘的是<strong>上一拍旧速度 \(v_{n-1}\)</strong>（静止起步第 1 拍位移 \(y_1=0\)）！</td>
+            </tr>
+            <tr>
+              <td><strong>图搜索与采样路径规划</strong><br/>（L10）</td>
+              <td>A*：\(f(n) = g(n) + h(n)\)（可采纳 \(h \le h^*\)）<br/>RRT：\(q_{\text{new}} = q_{\text{near}} + \min(1,\frac{\eta}{d})(q_{\text{rand}}-q_{\text{near}})\)</td>
+              <td>含<strong>负权边</strong>只能用 Bellman-Ford（Dijkstra 失效）；A* 必须在<strong>目标从优先队列弹出时</strong>停止；RRT 非渐近最优，RRT* 靠邻域选父+重连渐近最优。</td>
+            </tr>
+            <tr>
+              <td><strong>SLAM 占据栅格与关联门限</strong><br/>（L11）</td>
+              <td>\(\ell_t = \operatorname{clamp}(\ell_{t-1} + \Delta\ell_{\text{meas}},\, \ell_{\min},\, \ell_{\max}),\; p = \frac{1}{1+e^{-\ell}}\)<br/>马氏门限：\(d^2 = \boldsymbol{\nu}^\top S^{-1}\boldsymbol{\nu} \le 5.99\)（2D 95%）</td>
+              <td>EKF-SLAM 协方差更新 \(O(n^2)\)；<strong>假回环（False loop closure）</strong>会把整张位姿图拧麻花，远比漏掉一个回环致命（需鲁棒核函数）！</td>
+            </tr>
+            <tr>
+              <td><strong>视觉伺服、模仿/强化学习与安全 VLA</strong><br/>（L13–L20）</td>
+              <td>IBVS：\(\mathbf{e}=\mathbf{s}-\mathbf{s}^*,\;\dot{\mathbf{s}}=L_s\mathbf{v}_c,\;\mathbf{v}_c = -\lambda L_s^+\mathbf{e}\)<br/>BC 误差 \(O(\varepsilon T^2)\) vs. DAgger \(O(\varepsilon T)\)<br/>AC：\(y_i = r_i + \gamma V_\phi(s_i'),\; \hat{A}_i = y_i - V_\phi(s_i)\)</td>
+              <td>LLaVA 投影器只改特征维不改 Token 数；Simplex 保底间隙要扣模型误差与延迟滑行距离；WAM 视频画质分高 \(\neq\) 真机物理任务成功率高！</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="source-list">
+          <div class="source-list-title">SLIDE MAP / 本讲已收录原页（18 页）· 全课程 20 讲共 350 页圆满完结</div>
+          <div class="source-item">P03, P06, P09 (L13 CV Revision: Lid Instance Masking, 90° Slotted Part 6D Pose &amp; 100 mm/s Closed-Loop Latency) · P13, P16, P19 (L14 IL Revision: Aisle Covariate Shift, DAgger Pairing Table &amp; MSE vs Signed Error) · P23, P26, P30 (L15 RL Revision: Warehouse Dock MDP, Advantage Direction &amp; Batch Actor–Critic Worked Table) · P34, P37, P40 (L16 VLM Revision: CLIP Prompt Addition, LLaVA Linear Projector Shape &amp; Point-Prompted SAM) · P43, P46–47 (L18 Safe Learning Revision: Domain Randomization, Simplex Architecture Wiring &amp; Real Clearance Deduction) · P51, P54, P58 (L19 VLA/WAM Revision: One-Axis VLA Control, DreamZero Joint Closed-Loop &amp; 100-Trial Matched Evaluation)</div>
+        </div>
+      </article>
+      <div class="chapter-actions">
+        <button class="mark-read">✓ 标记本讲已读</button>
+        <div>
+          <button class="prev-btn">← 上一讲</button>
+          <button class="next-btn">下一讲 →</button>
+        </div>
+      </div>
+    </section>
+
     <!-- LECTURES_CONTENT_END -->
   </main>
 
@@ -7577,7 +7953,8 @@ const chapters = [
   { id: "lec16", heading: "Lecture 16｜视觉-语言模型（VLMs）：CLIP、LLaVA、开放感知、空间推理与机器人灵巧操作", short: "L16 VLM 机器人感知与操作" },
   { id: "lec17", heading: "Lecture 17｜认知机器人架构与以人为中心的人机交互（HRI）：Subsumption、CRAM、可辨识运动与 StereoHO 递物", short: "L17 认知架构·HRI·StereoHO" },
   { id: "lec18", heading: "Lecture 18｜鲁棒、自适应与安全可信机器人学习：Sim-to-Real、域随机化、RMA、Simplex 安全监控与部署审计", short: "L18 Sim2Real·自适应·安全部署" },
-  { id: "lec19", heading: "Lecture 19｜具身智能前沿：视觉-语言-动作大模型（VLA）与世界-动作模型（WAM）", short: "L19 VLA 与世界-动作模型" }
+  { id: "lec19", heading: "Lecture 19｜具身智能前沿：视觉-语言-动作大模型（VLA）与世界-动作模型（WAM）", short: "L19 VLA 与世界-动作模型" },
+  { id: "lec20", heading: "Lecture 20｜Block 3 & 4 官方全真例题逐题精解与全学期 L01–L20 期末总复习统揽", short: "L20 期末总复习 & 官方例题" }
   // LECTURES_DATA_END
 ];
 
