@@ -579,10 +579,21 @@
         <span class="nav-label">MDP I：Bellman 方程 &amp; 价值迭代</span>
         <span class="nav-check" aria-hidden="true">✓</span>
       </button>
+      <button class="chapter-link" data-chapter="lec09" title="Lecture 9｜马尔可夫决策过程 MDP II：策略评估、策略提取与策略迭代（含 HW4 Q5c 全解）">
+        <span class="nav-num">L09</span>
+        <span class="nav-label">MDP II：策略评估 &amp; 策略迭代</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
+      <div class="module-tag">Module 5 · Reinforcement Learning (Q4 · 25m)</div>
+      <button class="chapter-link" data-chapter="lec10" title="Lecture 10｜强化学习 RL I：Model-Based、TD Learning 与 Q-Learning（含 HW5 Q6 14分全解）">
+        <span class="nav-num">L10</span>
+        <span class="nav-label">强化学习 I：TD &amp; Q-Learning</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
       <!-- LECTURES_NAV_END -->
     </nav>
     <div class="side-bottom">
-      <div class="badge">持续连载中 · L01–L08 已上线</div>
+      <div class="badge">持续连载中 · L01–L10 已上线</div>
       <div>期末卷面：4 × 25 分 = 100 分（Agents &amp; Search / Game Trees / MDPs / RL）</div>
       <div style="margin-top:6px">提示：左上角可一键切换至 <b>认知机器人</b>；点击任意 <b>PPT 原页</b> 可全屏放大。</div>
     </div>
@@ -608,8 +619,8 @@
       <h1>从理性决策、搜索博弈到强化学习<br/>AI in Games 深度精讲与手算通关</h1>
       <p>完全对标 <strong>Dr Pengfei Fan</strong> 的授课课件（<code>lec01–lec12</code>）、UC Berkeley CS188 官方配套讲义（<code>note01–note11</code>）以及 <strong>HW1–HW5 标准答案与评分细则（Rubric）</strong>，助你精准拿下期末 4 × 25 分大题。</p>
       <div class="metrics">
-        <div class="metric"><strong>L01–L08 已更</strong><span>全课 12 讲 + 3 专题连载</span></div>
-        <div class="metric"><strong>137 Slides</strong><span>高清 PPT 原页嵌入</span></div>
+        <div class="metric"><strong>L01–L10 已更</strong><span>全课 12 讲 + 3 专题连载</span></div>
+        <div class="metric"><strong>171 Slides</strong><span>高清 PPT 原页嵌入</span></div>
         <div class="metric"><strong>4 × 25 Marks</strong><span>直击期末四大必考题型</span></div>
         <div class="metric"><strong>HW1–HW5 融合</strong><span>官方 Rubric 级手算推演</span></div>
       </div>
@@ -4924,6 +4935,864 @@ def min-value(state, α, β):                      # 轮到 MIN 行动（倒三�
       </div>
     </section>
 
+    <!-- ========================================================= -->
+    <!-- LECTURE 09                                                -->
+    <!-- ========================================================= -->
+    <section class="chapter-panel" data-id="lec09" id="chapter-lec09" aria-label="Lecture 9｜马尔可夫决策过程 MDP II：策略评估、策略提取与策略迭代">
+      <div class="chapter-topline">
+        <span class="chapter-index">LECTURE 09 · MODULE 4 (EXAM Q3 · 25 MARKS COMPLETE)</span>
+        <span class="paper-section">EBU6232-2627-lec09.pdf (59p) + note09.pdf (6p) + HW4 Q5c (7m) · 16 页原图辅助</span>
+      </div>
+      <article class="paper">
+        <h1>Lecture 9｜马尔可夫决策过程（MDP II）：固定策略评估、策略提取与策略迭代</h1>
+        <blockquote>
+          <p><strong>全讲核心主线（完美收官期末第 3 道 25 分大题 Q3！）</strong>：上一讲的价值迭代（Value Iteration）只盯着数字 \(V_k(s)\) 一轮轮做昂贵的 \(O(\lvert\mathcal{S}\rvert^2 \lvert\mathcal{A}\rvert)\) 更新，却忽略了一个黄金事实——<strong>策略箭头的方向往往早在数值小数点后几位收敛之前几十轮就已经彻底稳定了！</strong> 本讲围绕“直接操纵策略 \(\pi\)”补齐 MDP 的另外三大核心算子：第一，给定固定策略求其价值的<strong>策略评估（Policy Evaluation：砍掉 `max` 后退化为线性方程组或 \(O(\lvert\mathcal{S}\rvert^2)\) 快速迭代）</strong>；第二，从价值反推最优动作的<strong>策略提取（Policy Extraction：从 \(V\) 提取必须依赖模型 \(T,R\)，而从 \(Q\) 提取完全免模型！）</strong>；第三，交替执行评估与改进的<strong>策略迭代（Policy Iteration）</strong>，最后通过双臂老虎机（Double-Bandit MDP）完成从“离线规划”向第 10 讲“在线强化学习”的惊险一跃，并完整拿下 <strong><code>HW4 Question 5(c)</code>（7 分真题）</strong>！</p>
+        </blockquote>
+
+        <h2>1. 价值迭代回顾、直观收敛界与三大固有痛点（P05–P10, P22）</h2>
+        <p>在进入策略方法前，我们先看一眼网格世界上收敛后的<strong>状态价值表 \(V^*(s)\)（每格 1 个数字，<code>P05</code>）</strong>与<strong>动作价值表 \(Q^*(s,a)\)（每格按北南东西劈成 4 个三角楔形，每个动作 1 个数字，<code>P06</code>）</strong>，以及课件第 10 页给出的另一种极其直观的价值迭代收敛解释：</p>
+        <ul>
+          <li><strong>\(V_k\) 与 \(V_{k+1}\) 的树深度差直觉（<code>P10</code>）</strong>：\(V_k(s)\) 是深度 \(k\) 的 Expectimax 树（第 \(k\) 层底下全填 0），而 \(V_{k+1}(s)\) 是深度 \(k+1\) 的 Expectimax 树——两棵树前 \(k\) 层一模一样，唯一区别只在最底下第 \(k+1\) 层！那一层的单步奖励至多是 \(R_{\max}\)、至少是 \(R_{\min}\)，但经过 \(k\) 步折扣后对根节点的贡献最多相差 \(\gamma^k \max\lvert R \rvert\)！当 \(0 < \gamma < 1\) 且 \(k \to \infty\) 时，\(\gamma^k \max\lvert R \rvert \to 0\)，必然收敛！</li>
+          <li><strong>既然价值迭代一定收敛，为什么我们还不满足？三大痛点（<code>P22</code> 简答高频考点！）</strong>：
+            <ol>
+              <li><strong>痛点 1 —— 单轮太慢</strong>：每轮都要对所有状态把全部 \(\lvert\mathcal{A}\rvert\) 个动作重新算一遍取 \(\max\)，耗时 \(O(\lvert\mathcal{S}\rvert^2 \lvert\mathcal{A}\rvert)\)；</li>
+              <li><strong>痛点 2 —— 无效的重复取 `max`</strong>：绝大多数状态下，哪个动作最大早就定了，后面几十轮反反复复对另外几个明知很烂的动作算期望纯属浪费算力；</li>
+              <li><strong>痛点 3 —— 策略远比数值先收敛</strong>：在课件 `P23–P36` 的网格世界演示中，第 \(k=12\) 轮所有格子的最优策略箭头就已经和第 \(k=100\) 轮 100% 一致了，后面 88 轮全在磨小数点后的微弱尾数！</li>
+            </ol>
+          </li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 网格世界收敛状态价值 \(V^*(s)\) · L09 P05</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec09/p05.jpg" alt="Lecture 9 Page 5 Gridworld Values V*" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>只存 \(V^*(s)\) 的烦恼</strong>：看着 `(3,3)=0.85, (2,3)=0.74`，如果不查转移概率表 \(T\)，你并不能单凭周边格子大小直接拍脑袋定动作。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 网格世界收敛动作价值 \(Q^*(s,a)\) · L09 P06</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec09/p06.jpg" alt="Lecture 9 Page 6 Gridworld Q-Values Q*" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>四楔形 Q 值表</strong>：每一格的 \(V^*(s)\) 恰好等于该格四个方向楔形 \(Q^*(s,a)\) 中的最大值！</div>
+          </div>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 价值迭代尾项折扣收敛直觉 · L09 P10</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec09/p10.jpg" alt="Lecture 9 Page 10 Value Iteration Convergence Bound" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>深度截断误差界</strong>：\(\lvert V_{k+1}(s) - V_k(s) \rvert \le \gamma^k \max\lvert R \rvert\)，折扣因子 \(\gamma\) 越小，深层奖励衰减越快、收敛越快。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 价值迭代的三大效率痛点 · L09 P22</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec09/p22.jpg" alt="Lecture 9 Page 22 Problems with Value Iteration" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>催生策略迭代的直接动因</strong>：① \(O(S^2 A)\) 慢；② `max` 极少改变；③ 策略远早于价值收敛。</div>
+          </div>
+        </div>
+
+        <h2>2. 固定策略评估（Policy Evaluation）：砍掉 `max` 后的线性方程组（P13–P17）</h2>
+        <p>假设有人给你指定了一套写死的<strong>固定策略 \(\pi: \mathcal{S} \to \mathcal{A}\)</strong>（比如“不管在哪格一律往右走”，或者赛车“一律慢速行驶”，它通常不是最优策略），在状态 \(s\) 严格遵照 \(\pi\) 一直走下去所能获得的期望折扣总奖励记为 <strong>\(V^\pi(s)\)</strong>（讲义中也记为 \(U^\pi(s)\)）。</p>
+        <ul>
+          <li><strong>树结构的巨变（<code>P13–P14</code>）</strong>：原本在状态 \(s\) 要分叉出所有 \(\lvert\mathcal{A}\rvert\) 个动作取 \(\max\)；现在既然动作已经被锁死为唯一一个 \(a = \pi(s)\)，<strong>正三角 MAX 选择层直接消失了！</strong> 状态 \(s\) 只挂着唯一一个 Q-State 圆圈 \((s, \pi(s))\)，对应的<strong>策略贝尔曼期望方程（Bellman Expectation Equation）</strong>为：
+            <div class="formula">
+              \[V^\pi(s) \;=\; \sum_{s' \in \mathcal{S}} T\big(s,\, \pi(s),\, s'\big)\,\Big[\, R\big(s,\, \pi(s),\, s'\big) + \gamma\, V^\pi(s') \,\Big]\]
+            </div>
+          </li>
+          <li><strong>求解 \(V^\pi(s)\) 的两种标准武器（<code>P17</code> &amp; <code>Note 9 P4–P5</code>）</strong>：
+            <ol>
+              <li><strong>方法 1 —— 精确线性方程组直接求解（Exact Linear System Solver，手算小状态题神器！）</strong>：看上面的公式——<strong>因为恼人的非线性算子 \(\max_a\) 没了！</strong> 对于 \(\lvert\mathcal{S}\rvert\) 个非终局状态，这就是一个整整齐齐的<strong>\(\lvert\mathcal{S}\rvert\) 元一次线性方程组</strong>（形如 \((I - \gamma T^\pi)\mathbf{v} = \mathbf{r}^\pi\)），手算 2–3 个状态直接代入消元（或计算机调矩阵求逆 \(O(\lvert\mathcal{S}\rvert^3)\)）一步到位算出精确解析解！</li>
+              <li><strong>方法 2 —— 迭代策略评估（Iterative Policy Evaluation，大规模状态空间首选）</strong>：像价值迭代一样从 \(V_0^\pi(s)=0\) 开始反复更新：
+                \[V_{k+1}^\pi(s) \;\leftarrow\; \sum_{s' \in \mathcal{S}} T\big(s, \pi(s), s'\big)\,\Big[\, R\big(s, \pi(s), s'\big) + \gamma\, V_k^\pi(s') \,\Big]\]
+                <strong>单轮时间复杂度仅为 \(O(\lvert\mathcal{S}\rvert^2)\)</strong>（省去了遍历 \(\lvert\mathcal{A}\rvert\) 个动作的因子，比价值迭代每轮快 \(\lvert\mathcal{A}\rvert\) 倍！）。</li>
+            </ol>
+          </li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 最优树 vs 固定策略树对比 · L09 P13</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec09/p13.jpg" alt="Lecture 9 Page 13 Fixed Policies Tree" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>一眼看清区别</strong>：左图要挑最优动作（有 \(\max_a\) 分支）；右图老老实实听 \(\pi(s)\) 指挥（每个状态只引出一根线）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 固定策略贝尔曼方程 · L09 P14</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec09/p14.jpg" alt="Lecture 9 Page 14 Utilities for a Fixed Policy" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>符号规范</strong>：写固定策略价值时右上角标 <strong>\(V^\pi(s)\)</strong>（无星号）；写全局最优价值时标 <strong>\(V^*(s)\)</strong>！</div>
+          </div>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 糟糕固定策略的评估结果 · L09 P16</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec09/p16.jpg" alt="Lecture 9 Page 16 Example Policy Evaluation Gridworld" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>反面教材直观感受</strong>：右图“无脑直冲”策略把 `(3,2)` 格直接开进 `-1` 火坑，算出 `V^\pi = -0.86` 的惨重负分。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 策略评估两大解法对比 · L09 P17</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec09/p17.jpg" alt="Lecture 9 Page 17 Policy Evaluation Two Ideas" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>复杂度考点</strong>：迭代法每轮 \(O(\lvert\mathcal{S}\rvert^2)\)；直接解线性方程组无近似误差一步精确到位。</div>
+          </div>
+        </div>
+
+        <h2>3. 策略提取（Policy Extraction）：从 \(V\) 提取 vs 从 \(Q\) 提取的生死之别！（P19–P20）</h2>
+        <p>假设我们已经算出了状态价值函数 \(V(s)\)（无论是最优 \(V^*(s)\) 还是某轮近似值 \(V_k(s)\)），智能体到底在每个状态该选哪个动作？这就叫<strong>策略提取（Policy Extraction）</strong>。课件第 19 与 20 页做了一组<strong>直接决定整个强化学习命运</strong>的对比：</p>
+        <ol>
+          <li><strong>从状态价值 \(V(s)\) 提取动作（Computing Actions from Values，<code>P19</code> —— `HW4 Q5c` 必考公式！）</strong>：
+            <ul>
+              <li>单看相邻格子的 \(V(s')\) 谁大就往哪走够不够？<strong>不够！</strong> 因为你还要算上这一步动作本身的即时奖励 \(R(s,a,s')\)，以及动作打滑飞去各个方向的转移概率加权 \(T(s,a,s')\)！因此<strong>必须做一步前瞻 Expectimax（One-step lookahead）</strong>，先把每个候选动作的 Q 值算出来再取 \(\arg\max_a\)：</li>
+            </ul>
+            <div class="formula">
+              \[\pi_V(s) \;=\; \arg\max_{a \in \mathcal{A}(s)} \sum_{s' \in \mathcal{S}} T(s, a, s')\,\Big[\, R(s, a, s') + \gamma\, V(s') \,\Big]\]
+            </div>
+            <p><em>⚠️ 致命前提</em>：<strong>必须完整知道环境模型 \(T(s,a,s')\) 和 \(R(s,a,s')\) 才能用这个公式！</strong></p>
+          </li>
+          <li><strong>从动作价值 \(Q(s,a)\) 提取动作（Computing Actions from Q-Values，<code>P20</code>）</strong>：
+            <ul>
+              <li>如果你手头存的是每个状态-动作对的价值 \(Q^*(s, a)\)，挑动作简直易如反掌——<strong>完全不需要查 \(T\) 和 \(R\)，直接挑当前状态下数值最大的那个动作即可（免模型 Model-Free！）</strong>：</li>
+            </ul>
+            <div class="formula">
+              \[\pi_Q(s) \;=\; \arg\max_{a \in \mathcal{A}(s)} Q(s, a)\]
+            </div>
+            <p><strong>黄金结论（`P20` 原话）</strong>：<em>"Important lesson: actions are easier to select from q-values than values!"</em>（这正是下一讲为什么被动 TD 学出来的 \(V(s)\) 没法用来选动作，必须升级为学 \(Q(s,a)\) 的 <strong>Q-Learning</strong> 的根本原因！）。</p>
+          </li>
+        </ol>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 从 \(V(s)\) 提取策略（需一步模型前瞻） · L09 P19</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec09/p19.jpg" alt="Lecture 9 Page 19 Computing Actions from Values" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>注意外层符号</strong>：求最大价值 \(V(s)\) 用 \(\max_a\)（返回分数）；求最优策略动作 \(\pi(s)\) 用 <strong>\(\arg\max_a\)</strong>（返回动作名如 `Right`）！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 从 \(Q(s,a)\) 提取策略（完全免模型） · L09 P20</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec09/p20.jpg" alt="Lecture 9 Page 20 Computing Actions from Q-Values" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>直接比四个三角楔形大小</strong>：哪个方向楔形上的 \(Q\) 数字最大就往哪走，连转移概率表长什么样都不用管！</div>
+          </div>
+        </div>
+
+        <h2>4. 策略迭代（Policy Iteration）与四大 MDP 算法终极汇总（P37–P42 &amp; Note 9 P4–P6）</h2>
+        <h3>4.1 策略迭代两步交替框架与赛车 \(\gamma=0.5\) 完整手算演示</h3>
+        <p>把刚才的“策略评估”和“策略提取”首尾相接循环起来，就得到了比价值迭代收敛快得多的精确最优算法——<strong>策略迭代（Policy Iteration，<code>P37–P38</code>）</strong>：</p>
+        <ol>
+          <li>随机初始化一个初始策略 \(\pi_0\)；</li>
+          <li>重复以下两步（\(i = 0, 1, 2, \dots\)）直至策略不再改变（\(\pi_{i+1}(s) = \pi_i(s),\; \forall s\)）：
+            <ul>
+              <li><strong>Step 1 —— 策略评估（Policy Evaluation）</strong>：固定当前策略 \(\pi_i\)，解线性方程组（或迭代至收敛）求出精确价值 \(V^{\pi_i}(s)\)；</li>
+              <li><strong>Step 2 —— 策略改进（Policy Improvement）</strong>：拿刚算出的 \(V^{\pi_i}\) 做一步前瞻策略提取，生成改进后的新策略：
+                \[\pi_{i+1}(s) \;\leftarrow\; \arg\max_{a \in \mathcal{A}(s)} \sum_{s'} T(s,a,s')\,\Big[\, R(s,a,s') + \gamma\, V^{\pi_i}(s') \,\Big]\]
+              </li>
+            </ul>
+          </li>
+          <li><strong>最优性定理</strong>：因为有限状态动作 MDP 的确定性策略总数至多为 \(\lvert\mathcal{A}\rvert^{\lvert\mathcal{S}\rvert} < \infty\)，且每次改进要么严格提升策略价值、要么已经满足全部状态的 Bellman 最优方程（\(\pi_{i+1} = \pi_i \iff \pi_i = \pi^*\)），因此<strong>策略迭代必定在有限步内终止，且收敛到的结果 100% 是全局精确最优策略 \(\pi^*\) 与最优价值 \(V^*\)</strong>！</li>
+        </ol>
+
+        <p>对照课件 `P39–P40` 与 `Note 9 P5–P6`，亲手走一遍<strong>赛车 MDP（设折扣 \(\gamma = 0.5\)）的策略迭代秒收敛奇迹</strong>：</p>
+        <ul>
+          <li><strong>初始化 \(\pi_0\)</strong>：保守策略“全程慢速” \(\pi_0(\text{Cool}) = \text{Slow},\; \pi_0(\text{Warm}) = \text{Slow}\)（终局 \(V(\text{Overheated}) = 0\)）。</li>
+          <li><strong>第 1 轮策略评估（列二元一次线性方程组求 \(V^{\pi_0}\)）</strong>：
+            \[\begin{cases}
+            V^{\pi_0}(\text{Cool}) = 1.0 \cdot \big[1 + 0.5\, V^{\pi_0}(\text{Cool})\big] &\implies 0.5\, V^{\pi_0}(\text{Cool}) = 1 \implies \mathbf{V^{\pi_0}(\text{Cool}) = 2} \\[4pt]
+            V^{\pi_0}(\text{Warm}) = 0.5 \cdot \big[1 + 0.5\times 2\big] + 0.5 \cdot \big[1 + 0.5\, V^{\pi_0}(\text{Warm})\big] &\implies 1 + 0.5 + 0.25\, V^{\pi_0}(\text{Warm}) = V^{\pi_0}(\text{Warm}) \implies \mathbf{V^{\pi_0}(\text{Warm}) = 2}
+            \end{cases}\]
+            得 \(V^{\pi_0} = [\mathbf{2},\; \mathbf{2},\; \mathbf{0}]\)。
+          </li>
+          <li><strong>第 1 轮策略改进（由 \(V^{\pi_0} = [2, 2, 0]\) 提取 \(\pi_1\)）</strong>：
+            <ul>
+              <li>\(\pi_1(\text{Cool}) = \arg\max\big\{\text{Slow}: 1(1+0.5\times 2) = \mathbf{2},\;\; \text{Fast}: 0.5(2+0.5\times 2) + 0.5(2+0.5\times 2) = \mathbf{3}\big\} = \mathbf{\text{Fast}}\)（动作翻转升级！）；</li>
+              <li>\(\pi_1(\text{Warm}) = \arg\max\big\{\text{Slow}: 0.5(1+1)+0.5(1+1) = \mathbf{2}\text{ (课件印3笔误, 2仍远大于-10)},\;\; \text{Fast}: 1(-10+0) = \mathbf{-10}\big\} = \mathbf{\text{Slow}}\)。</li>
+            </ul>
+          </li>
+          <li><strong>第 2 轮评估与改进验证收敛</strong>：对 \(\pi_1 = (\text{Fast}, \text{Slow})\) 列线性方程组：
+            \[V^{\pi_1}(\text{Cool}) = 0.5(2 + 0.5 V_C) + 0.5(2 + 0.5 V_W) = 2 + 0.25 V_C + 0.25 V_W, \quad V^{\pi_1}(\text{Warm}) = 0.5(1 + 0.5 V_C) + 0.5(1 + 0.5 V_W) = 1 + 0.25 V_C + 0.25 V_W\]
+            两式相减立得 \(V_C - V_W = 1\)，代回解得精确全局最优价值 <strong>\(V^*(\text{Cool}) = 3.5,\; V^*(\text{Warm}) = 2.5\)</strong>！再提取一次得 \(\pi_2 = (\text{Fast}, \text{Slow}) = \pi_1\) —— <strong>仅仅 2 轮就彻底拿到了精确最优解</strong>（而上一讲价值迭代跑完 2 轮还停在 `[2.75, 1.75, 0]` 的半路上）！</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 策略迭代两步循环总纲 · L09 P38</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec09/p38.jpg" alt="Lecture 9 Page 38 Policy Iteration Algorithm" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>看清内外两步公式差异</strong>：Evaluation 式没有 `max`，固定代入 \(\pi_i(s)\)；Improvement 式外层套上 \(\arg\max_a\) 重新挑动作。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 四大 MDP 算法功能与异同总表 · L09 P42</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec09/p42.jpg" alt="Lecture 9 Page 42 Summary MDP Algorithms" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>考前必分清四兄弟</strong>：求最优值/最优策略 → <strong>Value Iteration 或 Policy Iteration</strong>；求某给定策略的值 → <strong>Policy Evaluation</strong>；把值变成动作 → <strong>Policy Extraction</strong>。</div>
+          </div>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 赛车策略迭代第 1 步：解线性方程组 · L09 P39</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec09/p39.jpg" alt="Lecture 9 Page 39 Racing Policy Iteration Step 1" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>解析求值</strong>：对 \(\pi_0=(\text{slow},\text{slow})\) 解线性方程直接得出 \(V^{\pi_0} = (2, 2, 0)\)。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 赛车策略迭代第 2 步：一步升级收敛 · L09 P40</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec09/p40.jpg" alt="Lecture 9 Page 40 Racing Policy Iteration Step 2" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>两轮封神</strong>：\(\pi_0(\text{slow, slow}) \to \pi_1(\text{fast, slow}) \to \pi_2(\text{fast, slow})\)，当场检测到 \(\pi_2 = \pi_1\) 收敛停机！</div>
+          </div>
+        </div>
+
+        <h3>4.2 从离线规划到在线学习的桥梁：双臂老虎机（Double-Bandit MDP, P53–P58）</h3>
+        <p>第 9 讲最后 6 页用一个生动的赌场双臂老虎机（蓝机器 `Blue` 100% 稳给 \$1；红机器 `Red` 75% 给 \$2、25% 给 \$0，平均每把 \$1.5）点明了<strong>MDP 与强化学习（RL）的分水岭</strong>：</p>
+        <ul>
+          <li><strong>离线规划（Offline Planning = 求解已知 MDP，<code>P54</code>）</strong>：当 `0.75 / 0.25` 概率和奖金写在说明书上时，你一分钱真币都不用投（<em>You do not actually play the game!</em>），在纸上心算 100 把期望 `Red = 150 > Blue = 100`，直接全程拉红机器。</li>
+          <li><strong>在线学习（Online Learning = 强化学习 RL，<code>P56–P58</code>）</strong>：突然赌场换了机器芯片，红机器的中奖概率变成了 `??`！现在你光靠脑子算已经没用了，<strong>必须亲自投币去试（You needed to actually act to figure it out!）</strong>——这一下子引出了强化学习的四大全新挑战：<strong>探索（Exploration）</strong>、<strong>利用（Exploitation）</strong>、<strong>遗憾度（Regret）</strong>与<strong>重复采样（Sampling）</strong>！</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 离线规划：无需真玩，纯靠模型计算 · L09 P54</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec09/p54.jpg" alt="Lecture 9 Page 54 Offline Planning Double Bandit" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>Offline Planning 三特征</strong>：已知完整 \(T, R\)、纯靠算力推导、无需与真实世界交互试错。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 迈向强化学习的五大核心挑战 · L09 P58</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec09/p58.jpg" alt="Lecture 9 Page 58 Bridge to Reinforcement Learning" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>开启后半学期大幕</strong>：Exploration（探索未知）、Exploitation（利用已知）、Regret（试错代价）、Sampling（随机多次采样）。</div>
+          </div>
+        </div>
+
+        <h2>5. 实战满分通关：HW4 Question 5(c) 策略提取全解 [7 Marks]</h2>
+        <p>现在把上一讲 `HW4 Question 5` 的最后一问（第 c 问，7 分）完美收官！</p>
+        <p><strong>题目要求</strong>：基于第 (b) 问求出的第一轮价值 \(V_1(A) = 1.0,\; V_1(B) = 1.6,\; V_1(C) = 0.0\)（已知 \(\gamma = 0.9\)），使用策略提取公式 \(\pi_1(s) = \arg\max_a \sum_{s'} T(s,a,s')[R(s,a,s') + \gamma V_1(s')]\) 求状态 \(s \in \{A, B\}\) 的提取策略 \(\pi_1(s)\)：</p>
+        <ul>
+          <li><strong>State `A` [共 3 分：两个 Q 值各 1 分 + 动作结论 1 分]</strong>：
+            <ul>
+              <li>动作 `Left`：\(Q(A, \text{Left}) = T(A, \text{Left}, A)\cdot\big[R(A, \text{Left}, A) + \gamma V_1(A)\big] = 1.0 \times [0 + 0.9 \times 1.0] = \mathbf{0.9}\) [1 mark]</li>
+              <li>动作 `Right`：\(Q(A, \text{Right}) = T(A, \text{Right}, B)\cdot\big[R(A, \text{Right}, B) + \gamma V_1(B)\big] = 1.0 \times [1 + 0.9 \times 1.6] = 1 + 1.44 = \mathbf{2.44}\) [1 mark]</li>
+              <li>比较 \(2.44 > 0.9 \implies \mathbf{\pi_1(A) = \text{Right}}\) [1 mark]</li>
+            </ul>
+          </li>
+          <li><strong>State `B` [共 4 分：`Left` 1 分 + 随机双分支 `Right` 2 分 + 动作结论 1 分]</strong>：
+            <ul>
+              <li>动作 `Left`：\(Q(B, \text{Left}) = T(B, \text{Left}, A)\cdot\big[R(B, \text{Left}, A) + \gamma V_1(A)\big] = 1.0 \times [0 + 0.9 \times 1.0] = \mathbf{0.9}\) [1 mark]</li>
+              <li>动作 `Right`（⚠️ 含 80% 去 `C` 与 20% 留 `B` 两项加权，占 2 分，务必写全展开式！）：
+                \[Q(B, \text{Right}) = 0.8 \times \big[2 + 0.9 \times V_1(C)\big] + 0.2 \times \big[0 + 0.9 \times V_1(B)\big] = 0.8 \times [2 + 0] + 0.2 \times [0 + 0.9 \times 1.6] = 1.6 + 0.288 = \mathbf{1.888} \quad\text{[2 marks]}\]
+              </li>
+              <li>比较 \(1.888 > 0.9 \implies \mathbf{\pi_1(B) = \text{Right}}\) [1 mark]</li>
+            </ul>
+          </li>
+          <li><strong>最终汇总答案</strong>：\(\pi_1 = \big\{A: \text{Right},\;\; B: \text{Right},\;\; C: \text{— (terminal)}\big\}\)（7/7 满分到手！）。</li>
+        </ul>
+
+        <h2>6. 本讲交互式自测（Interactive Quiz）</h2>
+        <div class="quiz-wrap">
+          <details class="quiz-item">
+            <summary>自测 1：【串联 L08 彩蛋的策略迭代真刀真枪演练！】如果我们对 `HW4 Question 5` 这道 RPG 三房间题，以刚才提取出的 \(\pi_1 = \{A:\text{Right},\; B:\text{Right}\}\) 作为当前策略，再跑一轮**精确策略迭代（Policy Evaluation 解线性方程组 + Policy Improvement）**，会发生什么神奇现象？</summary>
+            <div class="quiz-ans">
+              <p>亲手算一遍，你就能体会策略迭代“一眼看穿无穷远羊毛”的震撼威力：</p>
+              <ol>
+                <li><strong>Step 1 精确评估 \(\pi_1 = \{A:\text{Right},\; B:\text{Right}\}\)</strong>：
+                  <ul>
+                    <li>\(V^{\pi_1}(B) = 0.8(2 + 0) + 0.2\big(0 + 0.9\, V^{\pi_1}(B)\big) = 1.6 + 0.18\, V^{\pi_1}(B) \implies V^{\pi_1}(B) = \frac{1.6}{0.82} \approx \mathbf{1.9512}\)；</li>
+                    <li>\(V^{\pi_1}(A) = 1.0\big(1 + 0.9\, V^{\pi_1}(B)\big) = 1 + 0.9 \times 1.9512 \approx \mathbf{2.7561}\)。</li>
+                  </ul>
+                </li>
+                <li><strong>Step 2 基于精确 \(V^{\pi_1}\) 做策略改进提取 \(\pi_2\)</strong>：
+                  <ul>
+                    <li>在 `B` 比较两个动作：`Right` 依然是 \(1.9512\)；但看 **`Left`（退回 `A`）**：\(Q(B, \text{Left}) = 1.0 \times \big[0 + 0.9 \times V^{\pi_1}(A)\big] = 0.9 \times 2.7561 = \mathbf{2.4805} > 1.9512\)！</li>
+                    <li>策略迭代<strong>仅仅一步</strong>就立刻把 `B` 的策略翻转为 \(\pi_2(B) = \mathbf{\text{Left}}\)（退回 `A` 循环刷分，最终价值飙升至 \(V^*(A)=5.263, V^*(B)=4.737\)），而价值迭代要一轮轮磨到第 4 轮以后才能攒够 \(V_k(A)\) 发现这条循环刷分路线！</li>
+                  </ul>
+                </li>
+              </ol>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>自测 2：请用一句话清晰区分 Policy Evaluation、Policy Extraction、Value Iteration 和 Policy Iteration 四个算法的输入与输出。</summary>
+            <div class="quiz-ans">
+              <ul>
+                <li><strong>Policy Evaluation（策略评估）</strong>：输入一个固定策略 \(\pi\)（及 \(T, R, \gamma\)），输出该策略下的状态价值向量 \(V^\pi\)；</li>
+                <li><strong>Policy Extraction（策略提取）</strong>：输入一个状态价值向量 \(V\)（或动作价值表 \(Q\)），输出它所隐含的贪心策略 \(\pi\)；</li>
+                <li><strong>Value Iteration（价值迭代）</strong>：输入完整 MDP \((T, R, \gamma)\)，通过带 \(\max_a\) 的贝尔曼备份直接迭代求出最优价值 \(V^*\)（最后调一次策略提取得到 \(\pi^*\)）；</li>
+                <li><strong>Policy Iteration（策略迭代）</strong>：输入完整 MDP \((T, R, \gamma)\)，交替运行“策略评估 + 策略提取改进”，直接收敛输出最优策略 \(\pi^*\) 与最优价值 \(V^*\)。</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <div class="source-list">
+          <div class="source-list-title">SLIDE MAP / 本讲已收录原页（16 页）与配套资料</div>
+          <div class="source-item">• <code>EBU6232-2627-lec09.pdf</code>：P05, P06, P10, P13, P14, P16, P17, P19, P20, P22, P38, P39, P40, P42, P54, P58（共 16 页核心原图）</div>
+          <div class="source-item">• 配套官方讲义与真题：<code>EBU6232-2526-note09.pdf</code>（P3–P6 全文融合）、<code>HW4_Solutions_2627_EBU6232_AI_in_Games.pdf</code>（Question 5c 共 7 分满分解析）</div>
+        </div>
+      </article>
+      <div class="chapter-actions">
+        <button class="mark-read">✓ 标记本讲已读</button>
+        <div>
+          <button class="prev-btn">← 上一讲</button>
+          <button class="next-btn">下一讲 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- LECTURE 10                                                -->
+    <!-- ========================================================= -->
+    <section class="chapter-panel" data-id="lec10" id="chapter-lec10" aria-label="Lecture 10｜强化学习 RL I：Model-Based、TD Learning 与 Q-Learning">
+      <div class="chapter-topline">
+        <span class="chapter-index">LECTURE 10 · MODULE 5 (EXAM Q4 · 25 MARKS CORE)</span>
+        <span class="paper-section">EBU6232-2627-lec10.pdf (44p) + note10.pdf (P1–7) + HW5 Q6 (14m) · 18 页原图辅助</span>
+      </div>
+      <article class="paper">
+        <h1>Lecture 10｜强化学习（Reinforcement Learning I）：经验模型学习、时序差分（TD）与离策略 Q-Learning</h1>
+        <blockquote>
+          <p><strong>全讲核心主线（直击期末压轴第 4 道 25 分大题 Q4！）</strong>：正式跨入<strong>未知物理规律（Unknown Physics）</strong>的真实游戏世界——底层依然是一个 MDP，但<strong>没有任何人告诉你转移概率 \(T(s,a,s')\) 是多少、也没人提前告诉你哪里有宝藏或火坑 \(R(s,a,s')\)</strong>！智能体唯一能依靠的，就是亲自下场与环境交互，从一条条真实的经历样本 \((s, a, s', r)\) 中边试错边学习。本讲沿着一条丝滑的进化阶梯层层递进：① 先学模型再规划的 <strong>Model-Based RL（计数统计 \(\hat{T}, \hat{R}\)）</strong> → ② 免模型被动评估固定策略的 <strong>Direct Evaluation（直接平均总回报，浪费状态连通信息）</strong> → ③ 每走一步立刻利用后继估值自举更新的 <strong>Temporal Difference（TD 时序差分学习）</strong> → ④ 彻底摆脱对 \(T,R\) 依赖、哪怕胡乱走也能收敛到全局最优策略的<strong>离策略王者 Q-Learning</strong>！末尾逐帧手算拆解 <strong><code>HW5 Question 6</code>（14 分全真大题）</strong>并标出官方评分标准里的 <strong>4 分隐形保命句</strong>！</p>
+        </blockquote>
+
+        <h2>1. 未知 MDP 与强化学习全景分类树（P04, P15–P18 &amp; Note 10 P1）</h2>
+        <ul>
+          <li><strong>与 MDP 的唯一本质区别（<code>P04, P15–P16</code>）</strong>：世界背后依然存在状态集 \(\mathcal{S}\)、动作集 \(\mathcal{A}\)、真实转移分布 \(T(s,a,s')\) 与奖励函数 \(R(s,a,s')\)，我们的目标也依然是找最优策略 \(\pi^*\)；<strong>但智能体一开始对 \(T\) 和 \(R\) 一无所知！</strong> 每在状态 \(s\) 采取动作 \(a\)，环境只吐回<strong>单个观测样本（Sample）\((s,\; a,\; s',\; r)\)</strong>；从起点一直走到终局的一串连续样本序列称为一个<strong>回合 / 幕（Episode）</strong>。</li>
+          <li><strong>强化学习的两组核心正交分类（<code>P17–P18</code> &amp; <code>Note 10 P1, P3</code>）</strong>：
+            <ol>
+              <li><strong>按“是否在内存里显式重建环境模型 \(\hat{T}, \hat{R}\)”划分</strong>：
+                <ul>
+                  <li><strong>有模型学习（Model-Based RL）</strong>：先用样本统计出近似的 \(\hat{T}(s,a,s')\) 和 \(\hat{R}(s,a,s')\)，再调用 L08/L09 的价值迭代或策略迭代离线求解；</li>
+                  <li><strong>免模型学习（Model-Free RL）</strong>：完全跳过估计概率分布 \(T\)，直接从样本经验中更新状态价值 \(V(s)\) 或动作价值 \(Q(s,a)\)（如同算全班同学平均年龄 `P25`：不用先统计“19岁占20%、20岁占50%…”的概率分布再求期望，直接把所有样本年龄加起来除以总人数 \(\frac{1}{N}\sum a_i\) 即可，因为高频结果天然在样本里出现得更多！）。</li>
+                </ul>
+              </li>
+              <li><strong>按“学习期间智能体能不能自己做主选动作”划分</strong>：
+                <ul>
+                  <li><strong>被动强化学习（Passive RL）</strong>：输入一个写死的固定策略 \(\pi(s)\)，智能体只能乖乖照着 \(\pi\) 走，任务仅仅是评估出 \(V^\pi(s)\)（未知 \(T,R\) 版的 Policy Evaluation！代表算法：<strong>Direct Evaluation</strong> 与 <strong>TD Learning</strong>，均属于<strong>同策略 On-Policy 学习</strong>）；</li>
+                  <li><strong>主动强化学习（Active RL）</strong>：智能体边学边自己决定每一步怎么走（需面对探索 vs 利用权衡），目标是直接学出全局最优策略 \(\pi^*\) 与 \(Q^*(s,a)\)（代表算法：<strong>Q-Learning</strong>，属于<strong>离策略 Off-Policy 学习</strong>）。</li>
+                </ul>
+              </li>
+            </ol>
+          </li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 强化学习样本交互闭环 · L10 P04</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec10/p04.jpg" alt="Lecture 10 Page 4 Reinforcement Learning Loop" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>核心铁律</strong>：<em>All learning is based on observed samples of outcomes \((s, a, s', r)\)!</em></div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 未知 T 和 R 的黑盒网格世界 · L10 P15</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec10/p15.jpg" alt="Lecture 10 Page 15 Unknown MDP Setup" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>睁眼瞎开局</strong>：没亲自踩进火坑前不知道那格扣分，没亲自按过按钮前不知道 `North` 到底往哪走。</div>
+          </div>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 离线规划 vs 在线学习 · L10 P16</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec10/p16.jpg" alt="Lecture 10 Page 16 Offline MDPs vs Online RL" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>生动类比</strong>：离线 MDP 像拿到全套菜谱闭门算最佳火候；在线 RL 像蒙着眼直接下厨尝咸淡。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 强化学习算法家族树 · L10 P17</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec10/p17.jpg" alt="Lecture 10 Page 17 Approaches to Reinforcement Learning" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>本讲四大主角</strong>：Model-Based → Direct Evaluation → Temporal Difference (TD) → Q-Learning。</div>
+          </div>
+        </div>
+
+        <h2>2. 有模型强化学习（Model-Based RL）：计数归一化估计 \(\hat{T}\) 与 \(\hat{R}\)（P20–P22）</h2>
+        <p>最符合人类直觉的第一种思路（<code>P20–P21</code> &amp; <code>Note 10 P2–P3</code>）：既然不知道 \(T\) 和 \(R\)，那我就拿个小本本记账统计频率，把模型先还原出来！</p>
+        <ol>
+          <li><strong>Step 1 —— 统计经验模型（Learn Empirical MDP Model）</strong>：记录每个动作状态 \((s,a)\) 总共被执行过的次数 \(N(s,a)\)，以及其中落入每个后继状态 \(s'\) 的频数 \(N(s,a,s')\)，用频率估计概率（极大似然估计）：
+            <div class="formula">
+              \[\hat{T}(s, a, s') \;=\; \frac{N(s, a, s')}{N(s, a)} \;=\; \frac{\#(s, a, s')}{\sum_{x \in \mathcal{S}} \#(s, a, x)}, \qquad \hat{R}(s, a, s') \;=\; \text{观测到 } (s,a,s') \text{ 时的奖励（或样本均值）}\]
+            </div>
+          </li>
+          <li><strong>Step 2 —— 当作真模型求解（Solve the Learned MDP）</strong>：直接把 \(\hat{T}\) 和 \(\hat{R}\) 喂给价值迭代或策略迭代解出策略！</li>
+        </ol>
+        <p><strong>手算核对课件 `P21` 四幕训练样本</strong>：观察 4 个 Episodes 中从 `C` 往东走 `C, east` 一共出现了 <strong>4 次</strong>——其中 3 次落入 `D`（Ep1, Ep2, Ep4），1 次滑进 `A`（Ep3）！立刻算出 \(\hat{T}(C, \text{east}, D) = \frac{3}{4} = \mathbf{0.75}\)，\(\hat{T}(C, \text{east}, A) = \frac{1}{4} = \mathbf{0.25}\)！</p>
+        <ul>
+          <li><strong>优缺点辨析（<code>P22</code> 简答考点）</strong>：<strong>优点</strong>是样本利用率极高（Low sample complexity，榨干每一条经验的全局结构价值）；<strong>缺点</strong>是当状态空间 \(\lvert\mathcal{S}\rvert\) 极大（如俄罗斯方块 \(10^{60}\)、围棋 \(10^{170}\)）时，既存不下 \(O(\lvert\mathcal{S}\rvert^2 \lvert\mathcal{A}\rvert)\) 的转移计数表，更跑不动价值迭代！</li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 Model-Based RL 两步法 · L10 P20</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec10/p20.jpg" alt="Lecture 10 Page 20 Model-Based Learning" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>大数定律背书</strong>：只要每个 \((s,a)\) 被访问无穷多次，经验频率 \(\hat{T}(s,a,s')\) 必以概率 1 收敛于真实概率 \(T(s,a,s')\)。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 四回合计数还原 \(\hat{T}, \hat{R}\) 实例 · L10 P21</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec10/p21.jpg" alt="Lecture 10 Page 21 Example Model-Based Learning" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>考场数数技巧</strong>：分母永远是相同 `(起点 s, 动作 a)` 出现的总次数，分子是同时到达 `终点 s'` 的次数！</div>
+          </div>
+        </div>
+
+        <h2>3. 被动免模型学习：直接评估（Direct Evaluation）vs 时序差分（TD Learning）</h2>
+        <p>现在彻底扔掉 \(\hat{T}, \hat{R}\) 表格进入 <strong>Model-Free</strong> 世界（<code>P25–P26</code>）！先解决简化任务——<strong>被动强化学习（Passive RL）</strong>：策略 \(\pi(s)\) 已经固定写死，如何只靠样本学出 \(V^\pi(s)\)？</p>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 有模型 vs 免模型求期望直觉 · L10 P25</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec10/p25.jpg" alt="Lecture 10 Page 25 Expected Age Model-Based vs Model-Free" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>样本频率天然自带权重</strong>：无需估计 \(P(A=a)\)，直接对采到的样本求均值就能无偏逼近真实数学期望！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 被动强化学习任务界定 · L10 P26</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec10/p26.jpg" alt="Lecture 10 Page 26 Passive Reinforcement Learning" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>对标关系</strong>：Passive RL 就是“不知道 \(T\) 和 \(R\) 时的 Policy Evaluation”。</div>
+          </div>
+        </div>
+
+        <h3>3.1 方法 A：直接评估（Direct Evaluation / Monte Carlo Return Averaging, P27–P29）</h3>
+        <ul>
+          <li><strong>做法（<code>P27–P28</code> &amp; <code>Note 10 P4–P5</code>）</strong>：必须等每一幕（Episode）彻底打完到终局后，从每个经过的状态 \(s\) 往后累加它实际拿到的真实折扣总回报（Return \(G = r_t + \gamma r_{t+1} + \dots\)），然后对历史上每次访问 \(s\) 的总回报求算术平均！
+            <ul>
+              <li><em>核对 `P28` 四幕算例（\(\gamma = 1\)）</em>：
+                <ul>
+                  <li>`B` 在 Ep1 拿 \(-1 - 1 + 10 = +8\)，Ep2 拿 \(+8\) \(\implies\) 共访 2 次，\(V^\pi(B) = \frac{8+8}{2} = \mathbf{+8}\)；</li>
+                  <li>`C` 在 Ep1,2,4 各拿 \(-1 + 10 = +9\)，在 Ep3 滑去 `A` 拿 \(-1 - 10 = -11\) \(\implies\) 共访 4 次，\(V^\pi(C) = \frac{9+9-11+9}{4} = \frac{16}{4} = \mathbf{+4}\)；</li>
+                  <li>`E` 在 Ep3 拿 \(-1 - 1 - 10 = -12\)，在 Ep4 拿 \(-1 - 1 + 10 = +8\) \(\implies\) 共访 2 次，\(V^\pi(E) = \frac{-12 + 8}{2} = \mathbf{-2}\)！</li>
+                </ul>
+              </li>
+            </ul>
+          </li>
+          <li><strong>🎯 必考批判性分析：Direct Evaluation 荒谬在哪？（<code>P29</code> 灵魂质问！）</strong>
+            <p>盯住右图的 `B (+8)` 和 `E (-2)`：在当前策略下，<strong>`B` 往东走 100% 扣 1 分进 `C`，`E` 往北走也 100% 扣 1 分进同一个状态 `C`！</strong> 既然它俩下一步去的是完全同一个地方 `C`（好比 `B`=在家认真复习去参加考试 `C`，`E`=在图书馆认真复习去参加同一场考试 `C`），按贝尔曼一致性它俩的真实价值本该严格相等（都是 \(-1 + V(C) = +3\)）！仅仅因为倒霉的 Ep3 从 `E` 出发经过 `C` 时恰巧撞上了 `C` 滑进 `-10` 火坑的小概率厄运，Direct Evaluation 就把账全算在 `E` 头上，算出 `B=+8` 而 `E=-2`！<strong>根本原因：Direct Evaluation 把每个状态割裂开独立求平均，完全浪费并无视了状态之间的马尔可夫转移连通结构（Ignores information about state connections），导致收敛极其缓慢！</strong></p>
+          </li>
+        </ul>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 直接评估法四幕手算实例 · L10 P28</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec10/p28.jpg" alt="Lecture 10 Page 28 Direct Estimation Example" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>计算公式</strong>：每个状态的估值 = 从该状态出发直至终局累计奖励之和 \(\div\) 访问该状态的总次数。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 直接评估无视状态连通性的致命缺陷 · L10 P29</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec10/p29.jpg" alt="Lecture 10 Page 29 Problems with Direct Estimation" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>必背简答得分词</strong>：<em>It ignores information about state connections — each state is learned separately, so learning takes a very long time!</em></div>
+          </div>
+        </div>
+
+        <h3>3.2 方法 B：时序差分学习（Temporal Difference / TD Value Learning, P31–P36 —— `HW5 Q6a` 直接考！）</h3>
+        <p>怎么既不存 \(\hat{T}, \hat{R}\)，又能充分利用“从 `B` 和 `E` 都会走进 `C`，所以都应该用 `C` 的当前估值来更新自己”这一状态连通关系（称为<strong>自举 Bootstrapping</strong>）？因为真实世界不能倒流时间从 `s` 连抽 100 个样本求平均（<code>P31</code>），<strong>时序差分学习（TD Learning，<code>P33–P35</code> &amp; <code>Note 10 P5–P6</code>）</strong>提出：<strong>不用等一局游戏结束，每经历一步单次转移 \((s,\; a=\pi(s),\; s',\; r)\)，当场更新一次 \(V^\pi(s)\)！</strong></p>
+        <ol>
+          <li><strong>构造单步贝尔曼目标样本（TD Target / Sample）</strong>：用刚刚到手的真实奖励 \(r\) 加上落地状态 \(s'\) 目前表里的旧估值 \(\gamma V^\pi(s')\)：
+            \[\text{sample} \;=\; r + \gamma\, V^\pi(s')\]
+          </li>
+          <li><strong>用指数移动平均（Exponential Moving Average，学习率 \(\alpha \in [0, 1]\)）融合进旧估值</strong>（以下两种等价写法考场都极其常用，强烈建议同时记牢！）：
+            <div class="formula">
+              \[V^\pi(s) \;\leftarrow\; (1 - \alpha)\, V^\pi(s) + \alpha \cdot \text{sample} \quad\Longleftrightarrow\quad V^\pi(s) \;\leftarrow\; V^\pi(s) + \alpha\, \underbrace{\Big[\, r + \gamma V^\pi(s') - V^\pi(s) \,\Big]}_{\text{TD Error (时序差分误差)}}\]
+            </div>
+          </li>
+          <li><strong>为什么指数移动平均比普通算术平均更适合 TD？（<code>P34</code> &amp; <code>Note 10 P6</code> 展开推导）</strong>：
+            <p>把递推式展开：\(V_k(s) = (1-\alpha)^k V_0(s) + \alpha(1-\alpha)^{k-1}\text{sample}_1 + \dots + \alpha(1-\alpha)\text{sample}_{k-1} + \alpha\,\text{sample}_k\)。因为 \(0 < 1-\alpha < 1\)，<strong>越早期的旧样本所乘的权重 \((1-\alpha)^{k-i}\) 呈指数衰减趋于 0（自动遗忘早期基于不准的 \(V(s')\) 算出来的垃圾旧样本，赋予近期准确样本更高的权重）！</strong> 随着训练推进逐渐衰减学习率 \(\alpha_t \to 0\)，即可严格收敛到真实 \(V^\pi(s)\)。</p>
+          </li>
+          <li><strong>TD Value Learning 的唯一死穴（<code>P36</code>，引出 Q-Learning）</strong>：TD 学出来的依然是状态价值 \(V^\pi(s)\)！回想第 9 讲 3.1 节——<strong>想从 \(V(s)\) 提取改进策略 \(\pi_{\text{new}}(s) = \arg\max_a \sum_{s'} T(s,a,s')[R + \gamma V(s')]\)，你手里没有 \(T\) 和 \(R\) 根本算不了！</strong> 要想连选动作也彻底免模型，必须直接学习 Q-State 的价值 \(Q(s,a)\)！</li>
+        </ol>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 为什么不能原地倒带重采样 · L10 P31</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec10/p31.jpg" alt="Lecture 10 Page 31 Sample-Based Policy Evaluation" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>在线约束</strong>：走一步就已经跳到了 \(s'\)，无法把时间倒回 \(s\) 连抽十次，只能靠跨回合的滑动平均来融合每次路过 \(s\) 的单次样本。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 时序差分 TD Learning 核心更新式 · L10 P33</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec10/p33.jpg" alt="Lecture 10 Page 33 Temporal Difference Learning" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>每步即学</strong>：每收到一条 `(s, a, s', r)`，只更新刚刚离开的那个状态 `V(s)`，其余状态纹丝不动！</div>
+          </div>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 指数移动平均遗忘旧样本性质 · L10 P34</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec10/p34.jpg" alt="Lecture 10 Page 34 Exponential Moving Average" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>早期样本本就不准</strong>：刚开始表里 `V(s')` 全是 0，算出的早期 `sample` 偏差大，指数遗忘刚好帮我们把早期坏样本淘汰掉！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 TD Learning 两步手算官方示例 · L10 P35</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec10/p35.jpg" alt="Lecture 10 Page 35 Example Temporal Difference Learning" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>手算核对（\(\gamma=1, \alpha=0.5\)，初值仅 `V(D)=8`）</strong>：① 经历 `(B,east,C,-2)`：`V(B) ← 0.5(0) + 0.5(-2 + 0) = -1`；② 经历 `(C,east,D,-2)`：`V(C) ← 0.5(0) + 0.5(-2 + 8) = +3`！</div>
+          </div>
+        </div>
+
+        <h2>4. 主动免模型强化学习皇冠：Q-Learning（离策略最优学习, P36–P43）</h2>
+        <h3>4.1 从 Q-价值迭代到 Q-Learning 更新公式（`HW5 Q6b` 必考！）</h3>
+        <p>先把已知模型下的贝尔曼方程改写成 <strong>Q-价值迭代（Q-Value Iteration，<code>P39</code>）</strong>：</p>
+        <div class="formula">
+          \[Q_{k+1}(s, a) \;\leftarrow\; \sum_{s' \in \mathcal{S}} T(s, a, s')\,\Big[\, R(s, a, s') + \gamma \max_{a' \in \mathcal{A}(s')} Q_k(s', a') \,\Big]\]
+        </div>
+        <p>现在把外层的 \(\sum_{s'} T(s,a,s')[\cdots]\) 换成真实环境交互采样（<strong>Sample-based Q-Value Iteration</strong>），就诞生了强化学习领域最著名的 <strong>Q-Learning 算法（Watkins, 1989，<code>P40</code> &amp; <code>Note 10 P6–P7</code>）</strong>——初始令所有 \(Q(s,a) = 0\)；每当智能体在状态 \(s\) 执行动作 \(a\)、落入新状态 \(s'\) 并收到即时奖励 \(r\)（观测到样本 \((s, a, s', r)\)）时，立即计算并更新：</p>
+        <div class="formula">
+          \[\text{sample} \;=\; r + \gamma \max_{a' \in \mathcal{A}(s')} Q(s', a')\]
+          \[Q(s, a) \;\leftarrow\; (1 - \alpha)\, Q(s, a) + \alpha \cdot \text{sample} \quad\Longleftrightarrow\quad Q(s, a) \;\leftarrow\; Q(s, a) + \alpha\,\Big[\, r + \gamma \max_{a'} Q(s', a') - Q(s, a) \,\Big]\]
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 TD 无法免模型选动作 → 转向 Q 值 · L10 P36</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec10/p36.jpg" alt="Lecture 10 Page 36 Problems with TD Value Learning" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>逻辑闭环</strong>：学 \(V(s)\) 选动作仍卡在缺 \(T, R\)；学 \(Q(s,a)\) 后选动作只需 \(\arg\max_a Q(s,a)\)，实现 100% 全流程免模型！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 理论跳板：已知模型的 Q-Value Iteration · L10 P39</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec10/p39.jpg" alt="Lecture 10 Page 39 Detour Q-Value Iteration" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>注意 \(\max\) 算子搬家了！</strong> 在 \(V\)-迭代中 \(\max_a\) 在求和号 \(\sum_{s'}\) <strong>外面</strong>；在 \(Q\)-迭代中 \(\max_{a'}\) 搬到了求和号<strong>里面</strong>的未来状态 \(s'\) 上！</div>
+          </div>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 Q-Learning 核心三行公式 · L10 P40</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec10/p40.jpg" alt="Lecture 10 Page 40 Q-Learning Update Rule" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>手算核心动作</strong>：更新 `Q(s, a)` 时，要去查<strong>到达的新状态 `s'` 名下所有动作 `a'` 中目前最大的那个 Q 值 \(\max_{a'} Q(s', a')\)</strong>！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 离策略（Off-Policy）收敛奇迹与三前提 · L10 P43</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec10/p43.jpg" alt="Lecture 10 Page 43 Q-Learning Off-Policy Properties" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>必背术语 Off-Policy Learning</strong>：即使生成样本的行为策略是随机乱走或次优策略，Q-Learning 依然收敛到全局最优 \(Q^*\)！</div>
+          </div>
+        </div>
+
+        <h3>4.2 为什么 Q-Learning 被称为“离策略（Off-Policy）”奇迹？三大收敛条件（P43 必背！）</h3>
+        <ul>
+          <li><strong>同策略（On-Policy，如 TD Learning / SARSA）vs 离策略（Off-Policy，即 Q-Learning）</strong>：
+            <ul>
+              <li>在被动 TD 学习中，你按一套笨策略走路，如果下一步你在 `s'` 故意选了个跳火坑的蠢动作，TD 就会老老实实把火坑的负分传回给 `s`，学出来的只是<strong>那套笨策略自己的价值 \(V^\pi\)</strong>（On-Policy）。</li>
+              <li>而在 <strong>Q-Learning</strong> 中，哪怕智能体在现实探索时下一步在 `s'` 抽风随机选了一个跳火坑的蠢动作，<strong>它在更新上一步 `Q(s, a)` 的 `sample` 公式里写的却是 \(\gamma \max_{a'} Q(s', a')\)</strong>——它假定从 `s'` 开始往后会采取<strong>最聪明的最优动作</strong>！因此无论采集数据的行为策略有多烂、多随机，Q-Learning 学出来的永远是<strong>全局最优策略的价值 \(Q^*(s,a)\)</strong>！这就叫<strong>离策略学习（Off-Policy Learning）</strong>！</li>
+            </ul>
+          </li>
+          <li><strong>保证 Q-Learning 100% 收敛到 \(Q^*\) 的三大理论前提（Caveats，<code>P43</code> 简答必考）</strong>：
+            <ol>
+              <li><strong>充分探索（Explore enough）</strong>：在极限情况下，每一个状态-动作对 \((s, a)\) 都必须被访问无穷多次；</li>
+              <li><strong>学习率最终必须趋于足够小（Eventually make learning rate \(\alpha_t\) small enough）</strong>：\(\lim_{t\to\infty} \alpha_t = 0\)（确切地 \(\sum_{t=1}^\infty \alpha_t^2 < \infty\)），以消除单次随机采样噪声带来的震荡；</li>
+              <li><strong>但学习率不能衰减得太快（Do NOT decrease \(\alpha_t\) too quickly）</strong>：必须满足 \(\sum_{t=1}^\infty \alpha_t = \infty\)（如 \(\alpha_t = 1/t\)），否则权重还没推到真值就提前冻结锁死了！</li>
+            </ol>
+          </li>
+        </ul>
+
+        <h2>5. 实战满分通关：HW5 Question 6（14 分全真大题）地下城 TD 与 Q-Learning 逐帧手算</h2>
+        <p>这道 <strong>2026/27 Homework 5 Question 6（共 14 分）</strong> 是期末试卷压轴第 4 道 25 分大题（Q4. Reinforcement Learning）的核心模板！题目极其精妙地让第 1 条转移 `(B, East, C, 2)` 在第 4 步重复出现第二次，<strong>专门检验你能不能在多步自举时准确区分 TD 的 `V(C)` 与 Q-Learning 的 `max_a' Q(C, a')`</strong>！</p>
+
+        <p><strong>题目设定（Figure 5 十字形五房间地下城）</strong>：中心房间为 `C`，北边 `A`、西边 `B`、东边 `D`、南边 `E`（四角灰格为墙壁）。所有状态初值 \(V(s) = 0\)，所有动作状态初值 \(Q(s,a) = 0\)。折扣因子 \(\gamma = 1\)，学习率 \(\alpha = 0.5\)。依次观测到以下 <strong>4 条转移样本</strong> \((s, a, s', r)\)：</p>
+        <div class="formula">
+          \[\text{① } (B, \text{East}, C, 2), \qquad \text{② } (C, \text{South}, E, 4), \qquad \text{③ } (C, \text{East}, A, 6), \qquad \text{④ } (B, \text{East}, C, 2)\]
+        </div>
+
+        <div class="diagram-box">
+          <svg viewBox="0 0 760 225" width="760" height="225" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="HW5 Q6 十字形地下城迷宫与 TD vs Q-Learning 结果对照图">
+            <rect x="6" y="6" width="748" height="213" rx="13" fill="var(--svg-card)" stroke="var(--svg-stroke)" stroke-width="1.5"/>
+
+            <!-- Left: Figure 5 Dungeon Layout -->
+            <text x="150" y="29" text-anchor="middle" font-size="13.5" font-weight="800" fill="var(--svg-text)">原题 Figure 5：十字地下城</text>
+            <!-- 3x3 grid at x=75, y=44, cell=50 -->
+            <rect x="75" y="44" width="50" height="50" fill="#4b5563" stroke="#13261f" stroke-width="1.8"/>
+            <rect x="125" y="44" width="50" height="50" fill="#ffffff" stroke="#13261f" stroke-width="1.8"/>
+            <text x="150" y="75" text-anchor="middle" font-size="17" font-weight="800" fill="#13261f">A</text>
+            <rect x="175" y="44" width="50" height="50" fill="#4b5563" stroke="#13261f" stroke-width="1.8"/>
+
+            <rect x="75" y="94" width="50" height="50" fill="#ffffff" stroke="#13261f" stroke-width="1.8"/>
+            <text x="100" y="125" text-anchor="middle" font-size="17" font-weight="800" fill="#13261f">B</text>
+            <rect x="125" y="94" width="50" height="50" fill="#e6f6ef" stroke="#117a56" stroke-width="2.2"/>
+            <text x="150" y="125" text-anchor="middle" font-size="17" font-weight="900" fill="#064e3b">C</text>
+            <rect x="175" y="94" width="50" height="50" fill="#ffffff" stroke="#13261f" stroke-width="1.8"/>
+            <text x="200" y="125" text-anchor="middle" font-size="17" font-weight="800" fill="#13261f">D</text>
+
+            <rect x="75" y="144" width="50" height="50" fill="#4b5563" stroke="#13261f" stroke-width="1.8"/>
+            <rect x="125" y="144" width="50" height="50" fill="#ffffff" stroke="#13261f" stroke-width="1.8"/>
+            <text x="150" y="175" text-anchor="middle" font-size="17" font-weight="800" fill="#13261f">E</text>
+            <rect x="175" y="144" width="50" height="50" fill="#4b5563" stroke="#13261f" stroke-width="1.8"/>
+            <text x="150" y="210" text-anchor="middle" font-size="11" fill="var(--svg-muted)">(注意 ③ C 走 East 滑进了北边的 A！)</text>
+
+            <!-- Middle: (a) TD Learning Final Values -->
+            <rect x="275" y="42" width="215" height="162" rx="10" fill="var(--svg-bg)" stroke="#117a56" stroke-width="1.6"/>
+            <text x="382" y="64" text-anchor="middle" font-size="13" font-weight="800" fill="#064e3b">(a) TD Learning 最终结果 [6m]</text>
+            <text x="292" y="92" font-size="13" font-weight="700" fill="var(--svg-text)">• V(B) = 3.5   [2 marks]</text>
+            <text x="292" y="118" font-size="13" font-weight="700" fill="var(--svg-text)">• V(C) = 4.0   [2 marks]</text>
+            <text x="292" y="146" font-size="12" font-weight="800" fill="#b45309">• V(A)=V(D)=V(E) = 0  [2m!]</text>
+            <text x="292" y="172" font-size="11" fill="var(--svg-muted)">第④步用 V(C)=4 自举：</text>
+            <text x="292" y="189" font-size="11" fill="var(--svg-muted)">0.5×1 + 0.5×(2 + 4) = 3.5</text>
+
+            <!-- Right: (b) Q-Learning Final Values -->
+            <rect x="510" y="42" width="228" height="162" rx="10" fill="var(--svg-bg)" stroke="#0f766e" stroke-width="1.6"/>
+            <text x="624" y="64" text-anchor="middle" font-size="13" font-weight="800" fill="#0f766e">(b) Q-Learning 最终结果 [8m]</text>
+            <text x="525" y="89" font-size="12.8" font-weight="700" fill="var(--svg-text)">• Q(B, East) = 3.0   [2 marks]</text>
+            <text x="525" y="113" font-size="12.8" font-weight="700" fill="var(--svg-text)">• Q(C, South) = 2.0  [2 marks]</text>
+            <text x="525" y="137" font-size="12.8" font-weight="700" fill="var(--svg-text)">• Q(C, East) = 3.0   [2 marks]</text>
+            <text x="525" y="161" font-size="11.8" font-weight="800" fill="#b45309">• All other Q(s,a) = 0  [2m!]</text>
+            <text x="525" y="186" font-size="11" fill="var(--svg-muted)">第④步用 max Q(C,·)=3：0.5×1+0.5×(2+3)=3</text>
+          </svg>
+          <div class="diagram-caption">图 10.1：<code>HW5 Question 6</code> 十字地下城布局及 TD Learning vs Q-Learning 官方满分结果对照（看清第 4 步为何一个算出 `3.5`、一个算出 `3.0`！）</div>
+        </div>
+
+        <h3>5.1 第 (a) 问满分推演：TD Value Learning 逐步追踪 [6 Marks]</h3>
+        <p>公式：\(V(s) \leftarrow (1 - \alpha)V(s) + \alpha\big[r + \gamma V(s')\big] = 0.5\, V(s) + 0.5\big[r + 1\cdot V(s')\big]\)（初值全为 0）：</p>
+        <table>
+          <thead>
+            <tr>
+              <th>样本序号与观测 \((s, a, s', r)\)</th>
+              <th>TD 单步样本 \(\text{sample} = r + \gamma V(s')\) 与更新计算</th>
+              <th>本步过后全表非零状态值</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>① <code>(B, East, C, 2)</code></strong></td>
+              <td>\(\text{sample} = 2 + 1\cdot V(C) = 2 + 0 = 2\)<br/>\(V(B) \leftarrow 0.5(0) + 0.5(2) = \mathbf{1.0}\)</td>
+              <td><code>V(B) = 1.0</code></td>
+            </tr>
+            <tr>
+              <td><strong>② <code>(C, South, E, 4)</code></strong></td>
+              <td>\(\text{sample} = 4 + 1\cdot V(E) = 4 + 0 = 4\)<br/>\(V(C) \leftarrow 0.5(0) + 0.5(4) = \mathbf{2.0}\)</td>
+              <td><code>V(B) = 1.0, V(C) = 2.0</code></td>
+            </tr>
+            <tr>
+              <td><strong>③ <code>(C, East, A, 6)</code></strong></td>
+              <td>\(\text{sample} = 6 + 1\cdot V(A) = 6 + 0 = 6\)<br/><strong>注意 `V(C)` 此前已是 `2.0`！</strong> \(V(C) \leftarrow 0.5(\mathbf{2.0}) + 0.5(6) = 1 + 3 = \mathbf{4.0}\)</td>
+              <td><code>V(B) = 1.0, V(C) = 4.0</code></td>
+            </tr>
+            <tr>
+              <td><strong>④ <code>(B, East, C, 2)</code></strong></td>
+              <td><strong>🔥 自举关键步：此时 `V(C)` 已经涨到了 `4.0`！</strong><br/>\(\text{sample} = 2 + 1\cdot V(C) = 2 + \mathbf{4.0} = 6\)<br/>\(V(B) \leftarrow 0.5(\mathbf{1.0}) + 0.5(6) = 0.5 + 3.0 = \mathbf{3.5}\)</td>
+              <td><strong><code>V(B) = 3.5, V(C) = 4.0</code></strong><br/><code>V(A) = V(D) = V(E) = 0</code></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>5.2 第 (b) 问满分推演：Q-Learning 逐步追踪 [8 Marks]</h3>
+        <p>公式：\(Q(s,a) \leftarrow (1-\alpha)Q(s,a) + \alpha\big[r + \gamma \max_{a'} Q(s', a')\big] = 0.5\, Q(s,a) + 0.5\big[r + \max_{a'} Q(s', a')\big]\)（初值全为 0）：</p>
+        <table>
+          <thead>
+            <tr>
+              <th>样本序号与观测 \((s, a, s', r)\)</th>
+              <th>Q-Learning 单步样本 \(\text{sample} = r + \gamma \max_{a'} Q(s',a')\) 与更新计算</th>
+              <th>本步过后全表非零 Q 值</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>① <code>(B, East, C, 2)</code></strong></td>
+              <td>\(\max_{a'} Q(C, a') = 0 \implies \text{sample} = 2 + 0 = 2\)<br/>\(Q(B, \text{East}) \leftarrow 0.5(0) + 0.5(2) = \mathbf{1.0}\)</td>
+              <td><code>Q(B, East) = 1.0</code></td>
+            </tr>
+            <tr>
+              <td><strong>② <code>(C, South, E, 4)</code></strong></td>
+              <td>\(\max_{a'} Q(E, a') = 0 \implies \text{sample} = 4 + 0 = 4\)<br/>\(Q(C, \text{South}) \leftarrow 0.5(0) + 0.5(4) = \mathbf{2.0}\)</td>
+              <td><code>Q(B, East) = 1.0</code><br/><code>Q(C, South) = 2.0</code></td>
+            </tr>
+            <tr>
+              <td><strong>③ <code>(C, East, A, 6)</code></strong></td>
+              <td><strong>🚨 极易错对比点：这里是全新的动作对 `Q(C, East)`（初值为 `0`，绝不是 `Q(C, South)` 的 `2.0`）！</strong><br/>\(\max_{a'} Q(A, a') = 0 \implies \text{sample} = 6 + 0 = 6\)<br/>\(Q(C, \text{East}) \leftarrow 0.5(\mathbf{0}) + 0.5(6) = \mathbf{3.0}\)</td>
+              <td><code>Q(B, East) = 1.0</code><br/><code>Q(C, South) = 2.0</code><br/><code>Q(C, East) = 3.0</code></td>
+            </tr>
+            <tr>
+              <td><strong>④ <code>(B, East, C, 2)</code></strong></td>
+              <td><strong>🔥 核心决胜步：查落地房间 `C` 所有动作的最大 Q 值！</strong><br/>\(\max_{a'} Q(C, a') = \max\big(Q(C,\text{South})=2.0,\; Q(C,\text{East})=3.0,\; Q(C,\text{North})=0,\; Q(C,\text{West})=0\big) = \mathbf{3.0}\)<br/>\(\text{sample} = 2 + 1\cdot \mathbf{3.0} = 5.0\)<br/>\(Q(B, \text{East}) \leftarrow 0.5(\mathbf{1.0}) + 0.5(5.0) = 0.5 + 2.5 = \mathbf{3.0}\)</td>
+              <td><strong><code>Q(B, East) = 3.0</code></strong><br/><strong><code>Q(C, South) = 2.0</code></strong><br/><strong><code>Q(C, East) = 3.0</code></strong><br/><code>All other Q(s,a) = 0</code></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="callout-exam">
+          <div class="callout-title">🏆 官方 Rubric 4 分保命秘籍（Dr Pengfei Fan `HW5_Solutions` 原卷判分点！）</div>
+          <ol>
+            <li><strong>绝不能漏写“其余全为 0”那句话！</strong> 在官方标准答案中：第 (a) 问写明 <code>All other states (A, D, E) have a value of 0</code> <strong>单独给 2 分</strong>；第 (b) 问写明 <code>All other q-states have a value of 0</code> <strong>又单独给 2 分</strong>！很多同学算对了全部非零值却漏写这句话，白白丢掉 \(4/14\) 分！</li>
+            <li><strong>看透为什么第 4 步 TD 算出 `V(B)=3.5` 而 Q-Learning 算出 `Q(B,East)=3.0`</strong>：因为在 TD 中，第 ② 步 `(C, South)` 和第 ③ 步 `(C, East)` 更新的是<strong>同一个状态槽位 `V(C)`</strong>（连跳两次 `0 → 2 → 4`）；而在 Q-Learning 中，它们分别更新的是<strong>两个互不干扰的独立动作槽位 `Q(C, South)=2` 和 `Q(C, East)=3`</strong>（每个只从 `0` 跳了一次，最大值为 `3`）！把这一点想明白，期末 Q4 怎么变数字你都绝不可能算错！</li>
+          </ol>
+        </div>
+
+        <h2>6. 本讲交互式自测（Interactive Quiz）</h2>
+        <div class="quiz-wrap">
+          <details class="quiz-item">
+            <summary>自测 1：在上面的 `HW5 Question 6` 中，如果紧接着又观测到了第 5 条转移 `⑤ (A, South, C, 0)`（依然 \(\gamma = 1, \alpha = 0.5\)），请问更新后的 `V(A)`（TD Learning）和 `Q(A, South)`（Q-Learning）各是多少？</summary>
+            <div class="quiz-ans">
+              <ul>
+                <li><strong>TD Learning</strong>：此前 \(V(A) = 0,\; V(C) = 4.0\)。\(\text{sample} = 0 + 1 \times V(C) = 4.0 \implies V(A) \leftarrow 0.5(0) + 0.5(4.0) = \mathbf{2.0}\)。</li>
+                <li><strong>Q-Learning</strong>：此前 \(Q(A, \text{South}) = 0,\; \max_{a'} Q(C, a') = \max(2.0, 3.0, 0, 0) = 3.0\)。\(\text{sample} = 0 + 1 \times 3.0 = 3.0 \implies Q(A, \text{South}) \leftarrow 0.5(0) + 0.5(3.0) = \mathbf{1.5}\)。</li>
+              </ul>
+            </div>
+          </details>
+          <details class="quiz-item">
+            <summary>自测 2：当学习率特殊取为 \(\alpha = 1\) 时，Q-Learning 的更新公式退化成什么样？如果在随机环境（例如 `HW4` 中 `B` 走 `Right` 80% 拿 2 分、20% 拿 0 分）里一直保持恒定学习率 \(\alpha = 1\) 不衰减，会发生什么后果？</summary>
+            <div class="quiz-ans">
+              <p>当 \(\alpha = 1\) 时，\((1 - \alpha)Q(s,a) = 0\)，公式退化为直接覆盖：\(Q(s,a) \leftarrow r + \gamma \max_{a'} Q(s', a')\)（把历史记忆 100% 清零，完全相信最新一次单样本）。</p>
+              <p>在<strong>确定性环境</strong>中 \(\alpha = 1\) 是合法且最快的；但在<strong>随机环境</strong>中，如果一直保持 \(\alpha = 1\)（或任何不趋于 0 的常数 \(\alpha\)），每次遇到 80% 分支 `Q(B,Right)` 就跳成高值，一遇到 20% 分支又瞬间跳回低值——<strong>Q 值将永远在两个分支结果之间剧烈震荡，永远无法收敛到真实的期望均值！</strong></p>
+            </div>
+          </details>
+        </div>
+
+        <div class="source-list">
+          <div class="source-list-title">SLIDE MAP / 本讲已收录原页（18 页）与配套资料</div>
+          <div class="source-item">• <code>EBU6232-2627-lec10.pdf</code>：P04, P15, P16, P17, P20, P21, P25, P26, P28, P29, P31, P33, P34, P35, P36, P39, P40, P43（共 18 页核心原图）</div>
+          <div class="source-item">• 配套官方讲义与真题：<code>EBU6232-2526-note10.pdf</code>（P1–P7 全文融合）、<code>HW5_Solutions_2627_EBU6232_AI_in_Games.pdf</code>（Question 6 共 14 分满分解析）</div>
+        </div>
+      </article>
+      <div class="chapter-actions">
+        <button class="mark-read">✓ 标记本讲已读</button>
+        <div>
+          <button class="prev-btn">← 上一讲</button>
+          <button class="next-btn">下一讲 →</button>
+        </div>
+      </div>
+    </section>
+
     <!-- LECTURES_CONTENT_END -->
   </main>
 
@@ -4958,7 +5827,9 @@ const chapters = [
   { id: "lec05", heading: "Lecture 5｜约束满足问题（CSP II）：MRV / LCV 排序、树结构 CSP 与割集条件化", short: "L05 CSP II 排序与结构" },
   { id: "lec06", heading: "Lecture 6｜对抗博弈树（Game Trees I）：零和 Minimax、α-β 剪枝与评估函数", short: "L06 博弈树 Minimax/α-β" },
   { id: "lec07", heading: "Lecture 7｜博弈树（Game Trees II）：Expectimax、风险建模、多智能体与 MCTS", short: "L07 Expectimax 与 MCTS" },
-  { id: "lec08", heading: "Lecture 8｜马尔可夫决策过程（MDP I）：随机环境、Bellman 方程与价值迭代", short: "L08 MDP 与价值迭代" }
+  { id: "lec08", heading: "Lecture 8｜马尔可夫决策过程（MDP I）：随机环境、Bellman 方程与价值迭代", short: "L08 MDP 与价值迭代" },
+  { id: "lec09", heading: "Lecture 9｜马尔可夫决策过程（MDP II）：策略评估、策略提取与策略迭代", short: "L09 策略评估与策略迭代" },
+  { id: "lec10", heading: "Lecture 10｜强化学习（RL I）：经验模型学习、时序差分（TD）与离策略 Q-Learning", short: "L10 强化学习 TD/Q-Learning" }
   // LECTURES_DATA_END
 ];
 
