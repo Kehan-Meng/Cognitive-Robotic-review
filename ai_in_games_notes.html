@@ -590,10 +590,21 @@
         <span class="nav-label">强化学习 I：TD &amp; Q-Learning</span>
         <span class="nav-check" aria-hidden="true">✓</span>
       </button>
+      <button class="chapter-link" data-chapter="lec11" title="Lecture 11｜强化学习 RL II：ε-Greedy、乐观探索函数、遗憾度与近似 Q-Learning">
+        <span class="nav-num">L11</span>
+        <span class="nav-label">强化学习 II：探索 &amp; 近似 Q 学习</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
+      <div class="module-tag">Module 6 · Official Exam Review</div>
+      <button class="chapter-link" data-chapter="lec12" title="Lecture 12｜官方期末总复习：4×25 分命题蓝图与逐章 Learning Outcomes 满分核对清单">
+        <span class="nav-num">L12</span>
+        <span class="nav-label">官方总复习 &amp; 考纲全闭环</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
       <!-- LECTURES_NAV_END -->
     </nav>
     <div class="side-bottom">
-      <div class="badge">持续连载中 · L01–L10 已上线</div>
+      <div class="badge">正课完结 · L01–L12 全部上线</div>
       <div>期末卷面：4 × 25 分 = 100 分（Agents &amp; Search / Game Trees / MDPs / RL）</div>
       <div style="margin-top:6px">提示：左上角可一键切换至 <b>认知机器人</b>；点击任意 <b>PPT 原页</b> 可全屏放大。</div>
     </div>
@@ -5793,6 +5804,888 @@ def min-value(state, α, β):                      # 轮到 MIN 行动（倒三�
       </div>
     </section>
 
+    <!-- ====================================================================== -->
+    <!-- CHAPTER 11: LECTURE 11 - REINFORCEMENT LEARNING II                     -->
+    <!-- ====================================================================== -->
+    <section class="chapter-panel" data-id="lec11">
+      <div class="chapter-topline">
+        <span class="chip">Lecture 11 · Reinforcement Learning II</span>
+        <span class="chip">Module 5 · Exam Q4 (25 Marks)</span>
+        <span class="chip">Note 10 (P7–P8) + Note 11 + Lec12 Slides 92–102</span>
+      </div>
+      <article class="paper">
+        <h1>Lecture 11｜强化学习（RL II）：探索与利用、乐观探索函数、遗憾度与特征线性近似 Q-Learning</h1>
+        <p class="lead">在上一讲中，表格型 Q-Learning 已经能够在未知 \(T, R\) 的迷宫中离策略学出最优 \(Q^*(s,a)\)。然而要把它真正搬进复杂游戏（如《吃豆人》、俄罗斯方块、围棋与星际争霸），还横亘着两座大山：第一，<strong>训练时到底该按当前最优策略稳拿奖励（Exploitation），还是冒险尝试未知动作收集信息（Exploration）？</strong> 第二，当游戏状态数飙升到 \(10^{60}\) 甚至连续无限维时，<strong>根本不可能在内存里存下一张大 Q 表，更不可能把每个状态都踩一遍，如何做到“吃一堑、全图同类局面都长一智”的跨状态泛化（Generalization）？</strong> 本讲将完整打通 Dr Pengfei Fan 官方考纲 <code>Topic 5 (2/2)</code> 的全部五大核心考点，并手把手推演近似 Q-Learning 的权重更新大题。</p>
+
+        <div class="callout callout-exam">
+          <span class="callout-title">🎯 期末 Q4（25 分大题后半程）必考题眼清单（严格对齐官方 Slide 73）</span>
+          <ul>
+            <li><strong>探索机制与收敛证明简答</strong>：写出 \(\varepsilon\)-greedy 的动作选择概率分布，并从理论上解释<strong>为什么 \(\varepsilon\) 必须随时间衰减（decay over time）</strong>才能兼顾无限探索收敛与最终在线策略最优。</li>
+            <li><strong>乐观探索函数与遗憾度（Regret）对比</strong>：写出乐观效用函数 \(f(u,n) = u + k/n\) 及其修正版 Q-Update 公式，解释好奇心红利如何反向传播（propagate back），并用 Regret 解释为什么乐观探索函数优于固定 \(\varepsilon\) 随机探索。</li>
+            <li><strong>近似 Q-Learning 手算必考压轴（100% 重中之重！）</strong>：给定线性特征 Q 函数 \(Q(s,a) = \sum_{i=1}^n w_i f_i(s,a)\) 与观测转移 \((s,a,r,s')\)，精确计算 <code>difference</code>（TD Error）并逐项更新权重 \(w_i \leftarrow w_i + \alpha \cdot \text{difference} \cdot f_i(s,a)\)！</li>
+          </ul>
+        </div>
+
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 官方考纲 Topic 5 (2/2)：RL II 五大考核要求 · Lec12 P73</span>
+            <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/aigames/lec11/p73.jpg" alt="Topic 5 Learning Outcomes Part 2 Reinforcement Learning II" loading="lazy"/>
+          </div>
+          <div class="slide-note"><strong>命题风向标</strong>：HW5 已经考过前半部分（TD 与表格 Q-Learning），而本页明确把 <strong>Regret、\(\varepsilon\)-greedy 衰减证明、线性特征表示与 Approximate Q-Learning 精确权重更新手算</strong> 列为期末必考能力！</div>
+        </div>
+
+        <h2>1. 探索与利用两难（Exploration vs. Exploitation）：\(\varepsilon\)-Greedy、乐观探索函数与 Regret</h2>
+        <h3>1.1 \(\varepsilon\)-Greedy 随机探索策略及其衰减必要性（P92 &amp; Note 11 P1）</h3>
+        <p>如果智能体从第 1 步起就纯贪婪地执行 \(a = \arg\max_{a'} Q(s,a')\)，一旦某条平庸路径率先拿到一个微小的正奖励（如 \(+1\)），其余尚未尝试的动作因为初始 \(Q=0\) 就会被永久冷落，智能体一辈子也发现不了远方 \(+100\) 的大奖！最简单直接的强迫探索方案就是 <strong>\(\varepsilon\)-贪婪策略（\(\varepsilon\)-Greedy Policy，\(0 \le \varepsilon \le 1\)）</strong>：</p>
+        <ul>
+          <li>每一步抛一枚有偏硬币：
+            <ul>
+              <li>以<strong>小概率 \(\varepsilon\)</strong> 进入<strong>探索（Explore）</strong>：无视当前 Q 表，在当前状态所有合法动作集合 \(\mathcal{A}(s)\) 中<strong>均匀随机</strong>任选一个动作；</li>
+              <li>以<strong>大概率 \(1 - \varepsilon\)</strong> 进入<strong>利用（Exploit）</strong>：忠实执行当前估计的最优动作 \(a_{\text{best}} = \arg\max_{a'} Q(s,a')\)。</li>
+            </ul>
+          </li>
+        </ul>
+
+        <div class="formula">
+          <span class="formula-label">ε-Greedy 精确动作选择概率分布（小心“随机探索也会抽中最优动作”！）</span>
+          \[\mathbb{P}(a \mid s) = \begin{cases} (1 - \varepsilon) + \dfrac{\varepsilon}{\lvert\mathcal{A}(s)\rvert}, & \text{若 } a = \arg\max_{a'} Q(s,a') \\[8pt] \dfrac{\varepsilon}{\lvert\mathcal{A}(s)\rvert}, & \text{若 } a \neq \arg\max_{a'} Q(s,a') \end{cases}\]
+        </div>
+        <p><em>小算例防坑</em>：若某状态有 4 个合法动作 \(\{\text{N, S, E, W}\}\)，\(\varepsilon = 0.2\)，当前最优动作为 \(\text{N}\)，则选到 \(\text{N}\) 的总概率是 \(0.8 + 0.2/4 = \mathbf{0.85}\)（绝不是 `0.8`！），其余三个动作各为 \(0.2/4 = 0.05\)。</p>
+
+        <div class="callout">
+          <span class="callout-title">📝 期末高频简答题标准答案：为什么 \(\varepsilon\) 必须随时间衰减（Decay \(\varepsilon \to 0\)）？</span>
+          <p>固定不变的常数 \(\varepsilon\) 存在不可调和的两难矛盾（<code>Note 11 P1</code> &amp; <code>P92</code>）：</p>
+          <ol>
+            <li><strong>若固定 \(\varepsilon\) 较大</strong>：虽然前期能快速踏遍状态空间，但<strong>即使智能体已经学完并收敛到了最优 Q 值，它在真实行动时依然会每步以概率 \(\varepsilon\) 盲目胡乱抽疯（<em>"keep thrashing around once learning is done"</em>）</strong>——在独木桥或悬崖网格中频繁掉下悬崖，导致在线实际累积回报永远达不到最优策略水平（且若使用 On-Policy 算法学习，固定 \(\varepsilon > 0\) 还会把随机踩坑的负收益永久混入价值估计，无法收敛到真实 \(Q^*\)）。</li>
+            <li><strong>若固定 \(\varepsilon\) 极小</strong>：智能体极少偏离当前习惯路线，探索覆盖极慢，导致 Q-Learning 需要极其漫长的训练回合才能发现全局最优路径。</li>
+            <li><strong>理论收敛闭环（GLIE 原则）</strong>：让 \(\varepsilon_t\) 初值较大（如 \(1.0\)），随后随训练步数逐步衰减至 \(0\)（如 \(\varepsilon_t = 1/t\)，满足 \(\sum_t \varepsilon_t = \infty\) 且 \(\lim_{t\to\infty} \varepsilon_t = 0\)），既能在数学上保证<strong>每个状态-动作对 \((s,a)\) 都被无限次探索</strong>从而确保 \(Q(s,a) \to Q^*(s,a)\) 严格收敛，又能在训练后期平滑退化为纯贪婪策略 \(\pi^*(s)\)，实现零额外乱走损失！</li>
+          </ol>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 如何探索：ε-Greedy 随机动作与痛点 · Lec12 P92</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec11/p92.jpg" alt="How to Explore Epsilon Greedy Slide 92" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>记住关键词</strong>：<em>"keep thrashing around once learning is done"</em>——学成之后还一直瞎折腾，解决之道一是随时间降低 \(\varepsilon\)，二是用更聪明的探索函数！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 乐观探索函数与好奇心反向传播 · Lec12 P93</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec11/p93.jpg" alt="Exploration Functions Slide 93" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>符号说明</strong>：课件中 \(Q(s,a) \leftarrow_\alpha \text{sample}\) 是指数移动平均 \(Q(s,a) \leftarrow (1-\alpha)Q(s,a) + \alpha \cdot \text{sample}\) 的紧凑缩写！</div>
+          </div>
+        </div>
+
+        <h3>1.2 乐观探索函数（Exploration Functions：面对未知保持乐观，P93 &amp; Note 11 P1–P2）</h3>
+        <p>\(\varepsilon\)-greedy 最大的蠢处在于“一视同仁地瞎试”：明明左边的火坑已经跳进去被烧死过 50 次（确定很烂），抛硬币探索时它还是会往火坑里跳！人类玩家开荒新游戏时绝不会这样——我们只会去探索<strong>“还没搞清楚到底好不好（badness is not yet established）”的迷雾区域</strong>；一旦全图都探明，就自然而然停止探索。这就是<strong>探索函数（Exploration Function）</strong>的设计哲学：</p>
+
+        <div class="formula">
+          <span class="formula-label">乐观效用函数与修正版 Q-Learning 更新公式（P93 核心公式）</span>
+          \[f(u, n) = u + \frac{k}{n}\]
+          \[Q(s,a) \leftarrow (1 - \alpha)\,Q(s,a) + \alpha \left[ R(s,a,s') + \gamma \max_{a'} f\!\Big(Q(s',a'),\; N(s',a')\Big) \right]\]
+        </div>
+
+        <ul>
+          <li><strong>各项物理含义</strong>：\(u = Q(s',a')\) 是当前的真实价值估计，\(n = N(s',a')\) 是状态-动作对 \((s',a')\) 迄今被访问过的次数，\(k > 0\) 是预设的好奇心奖励常数（Exploration bonus weight）。
+            <ul>
+              <li>当某个动作极少被尝试（\(n\) 很小，如 \(n=1\)）时，好奇心红利 \(k/n\) 很大，乐观估值 \(f(Q, N)\) 会显著压过那些虽然目前 \(Q\) 值尚可但已经试过很多次的老动作，驱使智能体主动去试新动作（无需抛硬币，每步确定性地选 \(f\) 最大的方向！）；</li>
+              <li>随着所有动作都被充分尝试（\(n \to \infty\)），红利项 \(k/n \to 0\)，于是 \(f(Q, N) \to Q\)，更新式<strong>全自动退化回标准 Q-Learning</strong>，无需手工调节 \(\varepsilon\) 衰减曲线！</li>
+            </ul>
+          </li>
+          <li><strong>神来之笔 —— 为什么把 \(f(\cdot)\) 写在更新目标的 \(\max_{a'}\) 里面？（好奇心反向传播！）</strong>
+            <p>仔细看上面的 Modified Q-Update：它不只是在当前状态选动作时看 \(f\)，而是把后继状态 \(s'\) 的乐观值 \(\max_{a'} f(Q(s',a'), N(s',a'))\) 直接写进了贝尔曼备份目标里！这意味着什么？假设智能体出生在走廊起点 \(s_1 \to s_2 \to s_3\)，起点 \(s_1\) 附近的动作全都被走过 100 次了，唯独走廊尽头 \(s_3\) 有一扇只开过 1 次的神秘大门 \((s_3, \text{Open})\)。因为 \(f(Q(s_3,\text{Open}), 1)\) 带有巨大的 \(+k\) 红利，它会先抬高 \(Q(s_2, \text{East})\)，紧接着下一轮又抬高 \(Q(s_1, \text{East})\)——<strong>远方未知世界的好奇心红利顺着 Q 值像灯塔一样反向传播（propagates the bonus back）到了起点</strong>，牵引智能体穿越漫长的熟路直奔未知边界！（而只做局部抛硬币的 \(\varepsilon\)-greedy 在长走廊里随机游走需要指数级步数才能碰巧走到尽头！）</p>
+          </li>
+        </ul>
+
+        <h3>1.3 遗憾度（Regret）：不仅要最终学对，还要在学习路上少交学费（P94 &amp; Note 11 P2）</h3>
+        <div class="formula">
+          <span class="formula-label">累积遗憾度（Cumulative Regret）定义</span>
+          \[\text{Regret}(T) = \mathbb{E}\!\left[\sum_{t=1}^{T} R_t^{\pi^*}\right] - \mathbb{E}\!\left[\sum_{t=1}^{T} R_t^{\text{learner}}\right]\]
+        </div>
+        <ul>
+          <li><strong>直观定义</strong>：假想有一个从第 \(t=1\) 秒起就开天眼知道最优策略 \(\pi^*\) 的“满级号”，它在 \(T\) 步内拿到的期望总奖励减去我们这个“从零开始摸索、年轻时犯过不少错（youthful suboptimality）的学习智能体”实际拿到的期望总奖励，差值就是<strong>总犯错成本 / 遗憾度（Regret）</strong>。</li>
+          <li><strong>考试核心对比结论（<code>P94</code> 原话）</strong>：衰减 \(\varepsilon\)-greedy（随机探索）与乐观探索函数最终都能收敛到同一个最优策略 \(\pi^*\)，但<strong>随机探索的 Regret 显著更高</strong>（如果不衰减 \(\varepsilon\)，Regret 更是随时间 \(T\) 线性暴涨 \(\Theta(T)\)）；而乐观探索函数（以及我们在 Lecture 7 MCTS 中学过的 <strong>UCB1 公式 \(\frac{w_i}{n_i} + C\sqrt{\frac{\ln N}{n_i}}\)</strong>）把试错精准集中在高潜力或高不确定性的分支上，一旦证实某分支劣质就立刻止损，能实现接近理论下界的次线性对数遗憾 \(O(\ln T)\)——这叫作 <em>"optimally learning to be optimal"</em>（用最优的方式去学会最优）！</li>
+        </ul>
+
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 Regret（遗憾度）：评估强化学习算法的过程代价 · Lec12 P94</span>
+            <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/aigames/lec11/p94.jpg" alt="Regret in Reinforcement Learning Slide 94" loading="lazy"/>
+          </div>
+          <div class="slide-note"><strong>金句提炼</strong>：<em>"Random exploration and exploration functions both end up optimal, but random exploration has higher regret."</em> 简答题写出这句话直接踩中满分点！</div>
+        </div>
+
+        <h2>2. 跨状态泛化与基于特征的线性近似 Q-Learning（Approximate Q-Learning）</h2>
+        <h3>2.1 为什么表格型 Q-Learning 在真实游戏中寸步难行？（P95–P96 &amp; Note 10 P7）</h3>
+        <p>回顾表格型（Tabular）Q-Learning：它在内存里开辟一张大小为 \(\lvert\mathcal{S}\rvert \times \lvert\mathcal{A}\rvert\) 的二维数组 <code>Q[s, a]</code>，每个格子彼此独立、互不通气。这在真实游戏里会立刻撞上两堵绝望的高墙：</p>
+        <ol>
+          <li><strong>内存装不下，训练踩不完</strong>：哪怕是经典街机《吃豆人》，若地图上有 200 颗豆子，光是“哪些豆子被吃了”就有 \(2^{200} \approx 1.6 \times 10^{60}\) 种状态；俄罗斯方块约 \(10^{60}\) 种，围棋 \(10^{172}\) 种！宇宙毁灭前也不可能把表格填满百分之一。</li>
+          <li><strong>零泛化能力（Zero Generalization，见下方 `P96` 经典三图！）</strong>：看课件 `P96` 右侧的三张吃豆人截图——图 1 中吃豆人在左下角被两只幽灵一上一下包抄堵死在走廊里，被咬死扣了 \(-500\) 分；经过几百次惨死，表格 Q-Learning 终于记住“图 1 这个精确像素/坐标编码很危险”。然而下一局到了图 2（仅仅是右上角少了一颗豆子！）或者图 3（换在地图另一侧同样被两只幽灵包抄堵死），<strong>因为在表格看来这是完全陌生的全新状态 ID，查表得到的 \(Q\) 值依然是 `0`</strong>，吃豆人照样一脸天真地往幽灵嘴里撞！</li>
+        </ol>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 Approximate Q-Learning 章节导引 · Lec12 P95</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec11/p95.jpg" alt="Approximate Q-Learning Title Slide 95" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>从查表到函数逼近</strong>：现代深度强化学习（如 DQN、AlphaGo）的直系鼻祖正是这里的特征近似 Q-Learning。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 跨状态泛化痛点：相似死局却无法举一反三 · Lec12 P96</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec11/p96.jpg" alt="Generalizing Across States Pacman Trapped Slide 96" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>Note 10 原例</strong>：图 1、图 2、图 3 本质都是“前面贴脸撞鬼”，表格法却把它们当成毫不相干的三个独立状态。</div>
+          </div>
+        </div>
+
+        <h3>2.2 特征表示法与线性 Q 函数（Feature-Based Linear Q-Functions，P97–P98）</h3>
+        <p>怎么让 AI 学会“举一反三”？不要用死板的全局地图快照编号去记状态，而是像我们在 Lecture 6 设计棋类评估函数那样，抽取出刻画局面本质规律的 <strong>\(n\) 个实数特征函数（Features）</strong> \(\mathbf{f}(s,a) = [f_1(s,a), f_2(s,a), \dots, f_n(s,a)]^\top\)（通常取值在 \([0,1]\) 或小实数区间）：</p>
+        <ul>
+          <li>例如对于吃豆人的动作对 \((s, a)\)（即“假设在状态 \(s\) 迈出动作 \(a\) 之后”的局面属性）：
+            <ul>
+              <li>\(f_{\text{DOT}}(s,a) = \dfrac{1}{\text{迈出动作 } a \text{ 后距离最近豆子的迷宫最短步数}}\)（离豆子越近，该特征值越大）；</li>
+              <li>\(f_{\text{GST}}(s,a) = \mathbb{I}\{\text{迈出动作 } a \text{ 后 1 步之内有活跃幽灵}\} \)（或者 \(1/\text{最近幽灵距离}\)）；</li>
+              <li>还可以加入：周围幽灵总数、是否踏入单出口死胡同隧道（`0` 或 `1`）、偏置常数项 \(f_0(s,a) = 1\) 等。</li>
+            </ul>
+          </li>
+          <li>有了特征向量后，我们将任意状态或状态-动作对的价值表示为<strong>特征的线性加权和（Linear Value / Q-Functions）</strong>：</li>
+        </ul>
+
+        <div class="formula">
+          <span class="formula-label">线性状态价值函数与线性动作价值函数（P98）</span>
+          \[V(s) = w_1 f_1(s) + w_2 f_2(s) + \dots + w_n f_n(s) = \sum_{i=1}^{n} w_i f_i(s) = \mathbf{w}^\top \mathbf{f}(s)\]
+          \[Q(s,a) = w_1 f_1(s,a) + w_2 f_2(s,a) + \dots + w_n f_n(s,a) = \sum_{i=1}^{n} w_i f_i(s,a) = \mathbf{w}^\top \mathbf{f}(s,a)\]
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>维度</th>
+              <th>表格型 Q-Learning（Tabular）</th>
+              <th>特征线性近似 Q-Learning（Linear Approximate）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>需要存储与学习的参数量</strong></td>
+              <td>\(\lvert\mathcal{S}\rvert \times \lvert\mathcal{A}\rvert\) 个表项（动辄 \(10^{60}\)，内存爆炸）</td>
+              <td><strong>仅仅 \(n\) 个权重 \((w_1, \dots, w_n)\)</strong>（通常几个到几十个浮点数！）</td>
+            </tr>
+            <tr>
+              <td><strong>跨状态泛化能力</strong></td>
+              <td>完全没有（没踩过的格子永远是 0）</td>
+              <td><strong>极强</strong>：一次撞鬼调低 \(w_{\text{GST}}\)，全图亿万个有鬼逼近的未见局面瞬间同步避险！</td>
+            </tr>
+            <tr>
+              <td><strong>潜在局限性（<code>P98</code> 必考！）</strong></td>
+              <td>无表达偏差（只要时间无限，任意复杂地形都能精确表出 \(Q^*\)）</td>
+              <td><strong>特征混淆 / 欠拟合（Feature Aliasing）</strong>：<em>"States may share features but actually be very different in value!"</em> 若特征漏掉了关键信息（例如没区分幽灵是否处于吃了大力丸后的可反杀状态），两个特征完全相同的状态真实价值一正一负，线性公式就无法同时拟合正确（现代 Deep Q-Network 正是用深度卷积神经网络自动学习非线性特征来突破这一限制）。</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 特征向量表示法（\(f_{\text{GST}}, f_{\text{DOT}}\)） · Lec12 P97</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec11/p97.jpg" alt="Feature-Based Representations Slide 97" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>特征是对局面的高度浓缩</strong>：既可以定义在状态 \(f_i(s)\) 上，但在免模型 Q-Learning 中最实用的是定义在 q-state \(f_i(s,a)\) 上。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 线性价值函数及其优缺点 · Lec12 P98</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec11/p98.jpg" alt="Linear Value Functions Pros and Cons Slide 98" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>简答必背 Disadvantage</strong>：两个真实好坏截然相反的状态如果算出来的特征向量一模一样，线性模型就必定顾此失彼！</div>
+          </div>
+        </div>
+
+        <h2>3. 线性近似 Q-Learning 权重更新法则与最小二乘梯度推导（P99–P101，压轴核心！）</h2>
+        <h3>3.1 从精确 Q 更新到近似权重更新：误差（difference）统一视角（P99 &amp; Note 10 P8）</h3>
+        <p>先把上一讲的标准表格 Q-Learning 公式做一步恒等变形：
+          \[Q(s,a) \leftarrow (1-\alpha)Q(s,a) + \alpha\Big[r + \gamma \max_{a'} Q(s',a')\Big] = Q(s,a) + \alpha \underbrace{\Big( \big[r + \gamma \max_{a'} Q(s',a')\big] - Q(s,a) \Big)}_{\text{difference（时序差分误差 TD Error）}}\]
+          现在我们手里不再存 \(Q(s,a)\) 表格，只存权重向量 \(\mathbf{w} = (w_1, \dots, w_n)\)。每当智能体在环境中亲历一条转移样本 \(\text{transition} = (s, a, r, s')\) 时，按以下<strong>黄金法则</strong>更新全部权重：</p>
+
+        <div class="formula">
+          <span class="formula-label">Approximate Q-Learning 黄金更新三连式（闭卷必须一字不差默写！）</span>
+          \[Q(s,a) = \sum_{i=1}^{n} w_i f_i(s,a)\]
+          \[\text{difference} = \left[ r + \gamma \max_{a'} Q(s', a') \right] - Q(s,a)\]
+          \[w_i \leftarrow w_i + \alpha \cdot \text{difference} \cdot f_i(s,a) \qquad (\forall i = 1, 2, \dots, n)\]
+        </div>
+
+        <ul>
+          <li><strong>极为精妙的物理直觉 ——“按特征活跃度追责 / 论功行赏”（<code>P99</code>）</strong>：
+            <ul>
+              <li>若 \(\text{difference} < 0\)（<strong>坏惊喜</strong>：实际拿到的回报比原先预期惨得多，例如突然被咬死扣 500 分）：所有在 \((s,a)\) 处处于开启状态的正特征（\(f_i(s,a) > 0\)）都要“背锅”，其权重 \(w_i\) 会按 \(f_i(s,a)\) 的大小成比例下调！今后在地图任何角落，只要遇到开启同样特征的动作，估值都会自动变低从而主动避开！</li>
+              <li>若 \(\text{difference} > 0\)（<strong>好惊喜</strong>：意外捡到大宝箱）：当时活跃的特征 \(f_i(s,a) > 0\) 受到嘉奖，权重 \(w_i\) 上调！</li>
+              <li>若某个特征当时根本没出现（\(f_i(s,a) = 0\)）：乘上 \(0\) 后更新量为 \(0\)，<strong>无关特征的权重毫发无损，绝不乱背黑锅</strong>！</li>
+            </ul>
+          </li>
+          <li><strong>大一统彩蛋</strong>：如果在有限状态空间里，我们给每一个状态-动作对 \((s_k, a_m)\) 都单独设一个“独热指示特征（One-hot indicator feature）” \(f_{s_k, a_m}(s,a) = \mathbb{I}\{(s,a) = (s_k, a_m)\}\)，那么每次转移只有当前 \((s,a)\) 对应的那一个特征等于 \(1\)（其余全为 \(0\)），其权重 \(w_{s,a}\) 就正好是表格项 \(Q(s,a)\)，更新式 \(w_{s,a} \leftarrow w_{s,a} + \alpha \cdot \text{difference} \cdot 1\) <strong>一字不差退化回标准表格 Q-Learning</strong>！也就是说，表格 Q-Learning 只是近似 Q-Learning 在独热特征下的一个特例！</li>
+        </ul>
+
+        <h3>3.2 严谨数学根基：在线最小二乘半梯度下降（Online Least Squares，P100–P101）</h3>
+        <p>为什么更新权重时偏偏要在后面乘一个 \(f_i(s,a)\)？课件 `P100–P101` 给出了漂亮的微积分推导：</p>
+        <ol>
+          <li>在监督学习线性回归中，假设给定一个样本点 \(x\)，特征为 \(\mathbf{f}(x)\)，当前模型预测值为 \(\hat{y} = \sum_k w_k f_k(x)\)，真实观测目标值为 \(y\)，定义单样本平方误差损失（带 \(1/2\) 方便消去平方求导系数 2）：
+            \[\text{error}(\mathbf{w}) = \frac{1}{2}\left(y - \sum_{k=1}^{n} w_k f_k(x)\right)^2\]
+          </li>
+          <li>为了减小误差，求损失函数对第 \(m\) 个权重 \(w_m\) 的偏导数（链式法则，内层对 \(w_m\) 求导正好掉出负的 \(f_m(x)\)！）：
+            \[\frac{\partial\,\text{error}(\mathbf{w})}{\partial w_m} = -\left(y - \sum_{k=1}^{n} w_k f_k(x)\right) f_m(x)\]
+          </li>
+          <li>沿<strong>负梯度方向</strong>做一步步长为 \(\alpha\) 的随机梯度下降（SGD）：
+            \[w_m \leftarrow w_m - \alpha \frac{\partial\,\text{error}(\mathbf{w})}{\partial w_m} = w_m + \alpha \underbrace{\left(y - \sum_{k=1}^{n} w_k f_k(x)\right)}_{\text{target} - \text{prediction}} f_m(x)\]
+          </li>
+          <li>令样本点 \(x = (s,a)\)，把贝尔曼一步自举采样值 \(y = r + \gamma \max_{a'} Q(s',a')\) 当作固定回归目标（Target，求导时将其视为常数不对其求梯度，故在强化学习理论中称为<strong>半梯度下降 Semi-gradient Descent</strong>），预测值为 \(Q(s,a) = \sum_k w_k f_k(s,a)\)，代入即得：
+            \[w_m \leftarrow w_m + \alpha \Big[\underbrace{r + \gamma \max_{a'} Q(s',a')}_{\text{"target"}} - \underbrace{Q(s,a)}_{\text{"prediction"}}\Big] f_m(s,a)\]
+            这正是 `P101` 底部的彩色核心公式！</li>
+        </ol>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 精确 Q 更新 vs 近似权重更新对比 · Lec12 P99</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec11/p99.jpg" alt="Approximate Q-Learning Update Rule Slide 99" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>背公式口诀</strong>：精确 Q 加 <code>α · difference</code>；近似权重 \(w_i\) 加 <code>α · difference · f_i(s,a)</code>（千万别漏乘最后的特征值，且用的是<strong>旧状态动作 \((s,a)\)</strong> 的特征，不是 \(s'\) 的特征！）。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 在线最小二乘拟合直觉 · Lec12 P100</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec11/p100.jpg" alt="Optimization Least Squares Slide 100" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>残差最小化</strong>：每一个新进来的贝尔曼采样值都是一个新的数据观测点，拉动线性超平面向它微调靠近。</div>
+          </div>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 平方误差求导导出近似 Q 更新 · Lec12 P101</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec11/p101.jpg" alt="Minimizing Error Gradient Derivation Slide 101" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>符号铁律</strong>：看底部红绿配色——永远是<strong>绿色的 <code>target</code> 减去红色的 <code>prediction</code></strong>！一旦减反，就变成梯度上升把误差越调越大了！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 课件官方手算原题：Q-Pacman 撞鬼更新 · Lec12 P102</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec11/p102.jpg" alt="Example Q-Pacman Weight Update Slide 102" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>必看经典例题</strong>：一次北上撞鬼，\(w_{\text{GST}}\) 从 \(-1.0\) 猛降到 \(-3.0\)，从此吃豆人在全图任何角落见鬼都会绕道走！</div>
+          </div>
+        </div>
+
+        <h2>4. 考场满分双母题演练：课件 Q-Pacman 原题 + 非终止后继态进阶手算</h2>
+        <h3>4.1 母题一：完整复盘课件 `P102` 官方例题 `Example: Q-Pacman`</h3>
+        <p>设吃豆人采用双特征线性近似 Q 函数，当前权重为 \(w_{\text{DOT}} = 4.0,\; w_{\text{GST}} = -1.0\)，即：
+          \[Q(s,a) = 4.0\,f_{\text{DOT}}(s,a) - 1.0\,f_{\text{GST}}(s,a)\]
+          在左下角状态 \(s\)，吃豆人选择了动作 \(a = \text{NORTH}\)，已知此时两个特征取值为 \(f_{\text{DOT}}(s, \text{NORTH}) = 0.5\)，\(f_{\text{GST}}(s, \text{NORTH}) = 1.0\)。迈出这一步后吃豆人撞上青色幽灵阵亡进入终止状态 \(s'\)（故所有 \(Q(s', \cdot) = 0\)），收到巨额负奖励 \(r = -500\)。设学习率 \(\alpha = \dfrac{2}{501} \approx 0.004\)，请逐步写出权重更新全过程：</p>
+        <ol>
+          <li><strong>Step 1（算旧预测值 Prediction）</strong>：
+            \[Q(s, \text{NORTH}) = 4.0 \times 0.5 - 1.0 \times 1.0 = 2.0 - 1.0 = +1.0\]
+            （看！为什么吃豆人刚才敢往北走？因为原先对鬼的惩罚权重 \(-1.0\) 太轻了，算出来往北走居然还是正分 \(+1.0\)！）</li>
+          <li><strong>Step 2（算新采样目标 Target）</strong>：因 \(s'\) 为游戏结束终止态，未来期望回报为 \(0\)：
+            \[\text{target} = r + \gamma \max_{a'} Q(s', a') = -500 + 0 = -500\]</li>
+          <li><strong>Step 3（算 TD 误差 `difference`）</strong>：
+            \[\text{difference} = \text{target} - Q(s, \text{NORTH}) = -500 - (+1.0) = -501\]</li>
+          <li><strong>Step 4（同步更新所有特征权重）</strong>（注意 \(\alpha \times (-501) = -2.0\)）：
+            \[w_{\text{DOT}} \leftarrow 4.0 + \alpha(-501)(0.5) = 4.0 + (-2.0)(0.5) = \mathbf{3.0}\]
+            \[w_{\text{GST}} \leftarrow -1.0 + \alpha(-501)(1.0) = -1.0 + (-2.0)(1.0) = \mathbf{-3.0}\]
+            更新后的新 Q 函数变为：
+            \[Q_{\text{new}}(s,a) = 3.0\,f_{\text{DOT}}(s,a) - 3.0\,f_{\text{GST}}(s,a)\]
+            现在如果再回到刚才一模一样的局面重算一次：\(Q_{\text{new}}(s, \text{NORTH}) = 3.0(0.5) - 3.0(1.0) = \mathbf{-1.5 < 0}\)，吃豆人再也不会傻乎乎往上撞鬼了，而且全地图任何 \(f_{\text{GST}}=1.0\) 的危险格子都会立刻被它厌恶！</li>
+        </ol>
+
+        <h3>4.2 母题二（期末 Q4 压轴防坑演练）：当后继状态 \(s'\) 不是终止态时怎么算？</h3>
+        <div class="callout callout-warn">
+          <span class="callout-title">⚠️ 考场头号易错盲区（90% 同学第一次做会卡壳的地方！）</span>
+          <p>上面课件例题里 \(s'\) 恰好死了所以 \(\max_{a'} Q(s',a') = 0\)；<strong>如果期末真题给的 \(s'\) 不是终止状态，且在 \(s'\) 有两个可选动作 \(a'_1, a'_2\)，你该怎么求 \(\max_{a'} Q(s',a')\)？</strong><br/>
+          答：<strong>用当前这一步尚未更新的权重 \(\mathbf{w}\)，分别代入 \(s'\) 下每个可选动作的特征向量 \(\mathbf{f}(s', a'_1)\) 和 \(\mathbf{f}(s', a'_2)\) 算出两个线性预测值，取其中较大的那个放进 <code>difference</code>；但最后更新 \(w_i\) 时，后面乘的特征因子依然必须是出发动作的特征 \(f_i(s,a)\)，绝不能乘成 \(f_i(s',a')\)！</strong> 下面亲手算一道完整例题巩固：</p>
+        </div>
+
+        <p><strong>【期末仿真手算题】</strong> 某 RPG 战斗智能体用两个特征估计动作价值：\(f_1(s,a)\) 表示攻击命中收益度，\(f_2(s,a)\) 表示暴露受击风险度。已知初始权重 \(w_1 = 2.0,\; w_2 = -1.0\)，折扣因子 \(\gamma = 0.5\)，学习率 \(\alpha = 0.5\)。现观测到一步非终止转移 \((s = S_1,\; a = \text{Strike},\; r = +4,\; s' = S_2)\)：</p>
+        <ul>
+          <li>在出发点 \((S_1, \text{Strike})\) 处特征为：\(f_1(S_1, \text{Strike}) = 1.0,\quad f_2(S_1, \text{Strike}) = 2.0\)；</li>
+          <li>在后继状态 \(S_2\) 有两个合法动作 \(\{\text{Strike}, \text{Guard}\}\)，其特征分别为：
+            <ul>
+              <li>\(\mathbf{f}(S_2, \text{Strike}) = [2.0,\; 1.0]^\top\)</li>
+              <li>\(\mathbf{f}(S_2, \text{Guard}) = [0.5,\; 0.0]^\top\)</li>
+            </ul>
+          </li>
+        </ul>
+        <p><strong>求经过该步转移更新后的新权重 \((w_1, w_2)\) 以及在 \(S_2\) 下的更新后最优动作：</strong></p>
+        <table>
+          <thead>
+            <tr>
+              <th>标准手算步骤</th>
+              <th>代入公式与精确运算</th>
+              <th>结果</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>① 算当前旧预测 \(Q(S_1, \text{Strike})\)</strong></td>
+              <td>\(w_1 f_1(S_1,\text{Strike}) + w_2 f_2(S_1,\text{Strike}) = 2.0(1.0) + (-1.0)(2.0)\)</td>
+              <td>\(0.0\)</td>
+            </tr>
+            <tr>
+              <td><strong>② 算后继态 \(S_2\) 各动作的旧 Q 值并取 \(\max\)</strong></td>
+              <td>\(Q(S_2, \text{Strike}) = 2.0(2.0) + (-1.0)(1.0) = 3.0\)<br/>\(Q(S_2, \text{Guard}) = 2.0(0.5) + (-1.0)(0.0) = 1.0\)<br/>\(\max_{a'} Q(S_2, a') = \max(3.0,\; 1.0)\)</td>
+              <td>\(3.0\)</td>
+            </tr>
+            <tr>
+              <td><strong>③ 算目标值 Target 与误差 <code>difference</code></strong></td>
+              <td>\(\text{target} = r + \gamma \max_{a'} Q(S_2, a') = 4 + 0.5 \times 3.0 = 5.5\)<br/>\(\text{difference} = \text{target} - Q(S_1, \text{Strike}) = 5.5 - 0.0\)</td>
+              <td>\(+5.5\)</td>
+            </tr>
+            <tr>
+              <td><strong>④ 乘出发点特征 \(f_i(S_1, \text{Strike})\) 同步更新权重</strong></td>
+              <td>\(w_1^{\text{new}} = 2.0 + 0.5 \times (+5.5) \times \mathbf{1.0} = 2.0 + 2.75\)<br/>\(w_2^{\text{new}} = -1.0 + 0.5 \times (+5.5) \times \mathbf{2.0} = -1.0 + 5.50\)</td>
+              <td>\(w_1^{\text{new}} = \mathbf{4.75}\)<br/>\(w_2^{\text{new}} = \mathbf{4.50}\)</td>
+            </tr>
+            <tr>
+              <td><strong>⑤ 用新权重重算 \(S_2\) 最优动作</strong></td>
+              <td>\(Q_{\text{new}}(S_2, \text{Strike}) = 4.75(2.0) + 4.50(1.0) = 14.0\)<br/>\(Q_{\text{new}}(S_2, \text{Guard}) = 4.75(0.5) + 4.50(0.0) = 2.375\)</td>
+              <td>选 <code>Strike</code>（\(14.0 > 2.375\)）</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="quiz-wrap">
+          <h3>本讲自测小练习（点击展开答案）</h3>
+          <details class="quiz-item">
+            <summary>1. 在近似 Q-Learning 中，如果某一步观测到 <code>difference = -10</code>，而特征 \(f_3(s,a) = 0\)，请问权重 \(w_3\) 会增大、减小还是不变？如果 \(f_4(s,a) = -2\) 呢？</summary>
+            <div class="quiz-ans">由 \(w_i \leftarrow w_i + \alpha \cdot \text{difference} \cdot f_i(s,a)\)：① 因为 \(f_3(s,a) = 0\)，更新项为 \(0\)，故 <strong>\(w_3\) 完全不变</strong>；② 若允许负特征值 \(f_4(s,a) = -2\)，则 \(\alpha(-10)(-2) = +20\alpha > 0\)，<strong>\(w_4\) 反而会增大</strong>（因为 \(w_4\) 变大乘上负的 \(f_4=-2\) 才会让总预测值 \(Q(s,a)\) 往负方向下调，从而贴近更低的 target！微积分梯度符号永远自动自洽！）。</div>
+          </details>
+          <details class="quiz-item">
+            <summary>2. 一句话总结 Model-Based RL、Direct Evaluation、TD Learning、Tabular Q-Learning 与 Approximate Q-Learning 五者的 On-Policy / Off-Policy 属性！</summary>
+            <div class="quiz-ans">① <strong>Model-Based RL</strong>：学经验模型 \(\hat{T}, \hat{R}\) 本身与策略无关，可用任意探索数据；② <strong>Direct Evaluation 与 TD Value Learning</strong>：属于<strong>被动 / 同策略（On-Policy）学习</strong>，学出的是当前所执行策略 \(\pi\) 的价值 \(V^\pi(s)\)；③ <strong>Tabular Q-Learning 与 Approximate Q-Learning</strong>：更新目标中直接取 \(\max_{a'} Q(s',a')\)，属于<strong>主动 / 异策略（Off-Policy）学习</strong>，即使行为策略包含随机或次优探索动作，也能直接逼近最优策略（注：线性函数逼近与 Off-Policy + 自举三者同时结合在极端病态特征下可能发散，称为 RL 著名的“致命三要素 Deadly Triad”，但在本课程标准特征设定下按在线最小二乘理解即可）。</div>
+          </details>
+        </div>
+
+        <div class="source-list">
+          <div class="source-list-title">SLIDE MAP / 本讲已收录原页（12 页）与配套资料</div>
+          <div class="source-item">• <code>EBU6232-2627-lec12.pdf</code>（RL II 完整专题页）：P73, P92, P93, P94, P95, P96, P97, P98, P99, P100, P101, P102（共 12 页核心原图）</div>
+          <div class="source-item">• 配套官方讲义：<code>EBU6232-2526-note10.pdf</code>（P7–P8 Approximate Q-Learning）、<code>EBU6232-2526-note11.pdf</code>（P1–P2 Exploration, Exploitation &amp; Regret 全文融合）</div>
+        </div>
+      </article>
+      <div class="chapter-actions">
+        <button class="mark-read">✓ 标记本讲已读</button>
+        <div>
+          <button class="prev-btn">← 上一讲</button>
+          <button class="next-btn">下一讲 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================== -->
+    <!-- CHAPTER 12: LECTURE 12 - OFFICIAL FINAL REVIEW & LEARNING OUTCOMES     -->
+    <!-- ====================================================================== -->
+    <section class="chapter-panel" data-id="lec12">
+      <div class="chapter-topline">
+        <span class="chip">Lecture 12 · Official Final Review</span>
+        <span class="chip">100-Mark Exam Blueprint (4 × 25m)</span>
+        <span class="chip">All Official Learning Outcomes Mapped</span>
+      </div>
+      <article class="paper">
+        <h1>Lecture 12｜官方期末总复习：4 × 25 分命题蓝图、逐章 Learning Outcomes 满分核对清单与避坑宝典</h1>
+        <p class="lead">恭喜你一路通关完成了 EBU6232《AI in Games》全部 11 讲正课核心理论与 HW1–HW5 全部真题手算！在第 12 讲官方总复习课件（<code>EBU6232-2627-lec12.pdf</code>）中，主考官 <strong>Dr Pengfei Fan</strong> 罕见地直接公开了<strong>期末试卷的 4 道 25 分大题分值结构</strong>，并为全课程五大主题逐一列出了<strong>官方考核学习目标（Learning Outcomes, LOs）</strong>——他在第 5 页明确叮嘱：<em>"Review the Slides (according to the learning outcomes); Use the Notes to check your understanding; Figure out the Homework thoroughly."</em> 本讲将这 9 张官方 Learning Outcomes 原页全部集结，逐条翻译成你的<strong>考前终极自检核对表（Checklist）与标准采分公式索引</strong>。</p>
+
+        <h2>1. 官方期末卷面结构（4 × 25 = 100 分）与备考三大铁律（P02–P05）</h2>
+        <div class="mini-grid">
+          <div class="mini-card">
+            <span class="tag">Q1 · 25 MARKS</span>
+            <h4>Agents, Search &amp; CSPs</h4>
+            <p>对应 <strong>L01–L05 + HW1 + HW2</strong>：理性智能体、PEAS 与环境 6 维分类、状态空间形式化、DFS/BFS/UCS/Greedy/A* 队列追踪、可采纳与一致性证明、CSP 约束图与前向检验 / AC-3。</p>
+          </div>
+          <div class="mini-card">
+            <span class="tag">Q2 · 25 MARKS</span>
+            <h4>Game Trees</h4>
+            <p>对应 <strong>L06–L07 + HW3</strong>：零和博弈树建模、Minimax 回传、严格从左到右 \(\alpha\)-\(\beta\) 剪枝及触发不等式解释、评估函数与地平线效应、Expectimax 机会节点计算与风险失配对比（含 MCTS/UCB1）。</p>
+          </div>
+          <div class="mini-card">
+            <span class="tag">Q3 · 25 MARKS</span>
+            <h4>Markov Decision Problems</h4>
+            <p>对应 <strong>L08–L09 + HW4</strong>：MDP 五元组及 \(T, R\) 完整定义（含终止态自环！）、折扣因子 \(\gamma\) 与生存奖励效应、Bellman 方程、Value Iteration 逐轮手算、Policy Evaluation / Extraction / Iteration。</p>
+          </div>
+          <div class="mini-card">
+            <span class="tag teal">Q4 · 25 MARKS</span>
+            <h4>Reinforcement Learning</h4>
+            <p>对应 <strong>L10–L11 + HW5</strong>：Model-Based vs Model-Free、TD Value Learning 步进更新、Tabular Q-Learning 步进更新（莫忘写其余为 0！）、On- vs Off-Policy、\(\varepsilon\)-greedy 衰减与 Regret、<strong>近似 Q-Learning 权重更新</strong>。</p>
+          </div>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 期末考试五大内容范畴（含 CSP！） · Lec12 P02</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec12/p02.jpg" alt="Lecture 12 Page 2 Content of Examination" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>特别提醒</strong>：虽然第 4 页把大题标题简写为 `Q1. Agents and Search`，但本页明确把 <strong>Constraint Satisfaction Problems（HW2）</strong> 列入考试内容范畴！务必按“Agents + 路径搜索 + CSP”三位一体准备 Q1！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 官方指定双教材（AIMA 4e &amp; AI and Games 2e） · Lec12 P03</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec12/p03.jpg" alt="Lecture 12 Page 3 Textbooks" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>术语规范源头</strong>：Russell &amp; Norvig《AIMA 第 4 版》决定了本课 BFS 早目标测试、UCS/A* 出队目标测试及 \(\alpha\)-\(\beta\) 伪代码的标准约定。</div>
+          </div>
+        </div>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 期末卷面官方分值结构（4 × 25 = 100 分） · Lec12 P04</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec12/p04.jpg" alt="Lecture 12 Page 4 Grading Structure 4x25 Marks" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>时间分配黄金律</strong>：若考试时长为 2 小时（120 分钟），每道 25 分大题严格控制在 <strong>25–28 分钟</strong>，留 10 分钟通篇检查符号与“其余状态为 0”声明！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 主考官 Dr Fan 官方三大备考锦囊 · Lec12 P05</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec12/p05.jpg" alt="Lecture 12 Page 5 Exam Preparation Tips" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>三句话全落实</strong>：本网页已为你把 <strong>Slides + Notes 1–11 + HW 1–5 官方评分细则</strong> 100% 融为一炉。</div>
+          </div>
+        </div>
+
+        <h2>2. Q1（25 分）考纲逐条核对：Topic 1 Agents &amp; Topic 2 Search (+ CSPs)</h2>
+        <h3>2.1 Topic 1：理性智能体、PEAS 与任务环境分类（P06 &amp; P08，对应 L01 + HW1 Q1）</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>官方 Learning Outcome（<code>P06</code> 原文提炼）</th>
+              <th>闭卷必背核心要点与满分答题模板</th>
+              <th>对应章节 / 真题</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. 理性智能体核心定义</strong><br/>（Rational Agent）</td>
+              <td>智能体通过传感器（Sensors）接收感知序列并经执行器（Actuators）行动；<strong>理性 = 选择最大化期望效用（Expected Utility / 期望性能度量）的动作</strong>。理性 \(\neq\) 全知（Omniscience），也不等于每次运气都最好。</td>
+              <td><code>L01 §1–2</code></td>
+            </tr>
+            <tr>
+              <td><strong>2. 反射型 vs 规划型架构</strong><br/>（Reflex vs. Planning Agents）</td>
+              <td><strong>Simple Reflex</strong> 仅按当前感知查 `if-then` 规则，无记忆无远见，在部分可观测下易死循环；<strong>Model-Based Reflex</strong> 维护内部世界状态；<strong>Goal / Utility-Based Planning Agent</strong> 显式预测未来动作后果，能做多步前瞻规划与风险权衡。</td>
+              <td><code>L01 §2.3</code><br/><code>HW1 Q1(e)</code></td>
+            </tr>
+            <tr>
+              <td><strong>3. PEAS 系统化设计</strong><br/>（Performance, Environment, Actuators, Sensors）</td>
+              <td>给任意游戏 AI 写 PEAS：<strong>P</strong> 必须是客观可量化的得分/胜率/存活时间/任务完成度（别写成动作！）；<strong>E</strong> 是地图、障碍、NPC、物理规则；<strong>A</strong> 是移动转向、开火、施法等输出接口；<strong>S</strong> 是视野射线、小地图坐标、血量计等输入通道。</td>
+              <td><code>L01 §3.1</code><br/><code>HW1 Q1(a)–(c)</code></td>
+            </tr>
+            <tr>
+              <td><strong>4. 任务环境 6 大维度判定</strong><br/>（Task Environment Classification）</td>
+              <td>① <strong>Fully vs. Partially Observable</strong>（有无战争迷雾/遮挡/隐藏手牌）；② <strong>Deterministic vs. Stochastic</strong>（同状态同动作结果是否唯一；若有敌方未知意图通常归为 Strategic/Stochastic）；③ <strong>Episodic vs. Sequential</strong>（当前决策是否影响后续局面——绝大多数游戏都是 <strong>Sequential</strong>！）；④ <strong>Static vs. Dynamic</strong>（思考期间世界是否自己在变：回合制象棋 Static，实时 RTS/FPS Dynamic）；⑤ <strong>Discrete vs. Continuous</strong>；⑥ <strong>Single vs. Multi-agent</strong>（竞争或合作）。<strong>必写一句话理由！</strong></td>
+              <td><code>L01 §3.2</code><br/><code>HW1 Q1(d)</code>（5分）</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 Topic 1 官方考纲：Agents 四大要求 · Lec12 P06</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec12/p06.jpg" alt="Lecture 12 Page 6 Topic 1 Agents Learning Outcomes" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>HW1 Q1 原型</strong>：这四条几乎一字不差就是 HW1 第一大题（10 分）的四个小问！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 理性智能体与环境交互闭环 · Lec12 P08</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec12/p08.jpg" alt="Lecture 12 Page 8 Designing Rational Agents in Games" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>全课程灵魂主线</strong>：不同的感知、环境确定性与动作空间特征，直接决定了我们该选 Search、Game Tree、MDP 还是 RL。</div>
+          </div>
+        </div>
+
+        <h3>2.2 Topic 2：无信息搜索、启发式 A* 搜索与 CSP（P10, P11, P31，对应 L02–L05 + HW1 Q2 + HW2 Q3）</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>官方 Learning Outcome（<code>P10–P11</code> 提炼）</th>
+              <th>核心公式、复杂度与考场防坑要点</th>
+              <th>对应章节 / 真题</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. 搜索五元组建模 &amp; 状态图 vs 搜索树</strong></td>
+              <td>五元组：\((S, s_0, \text{Actions}(s) \text{ &amp; Transition}, \text{GoalTest}(s), \text{StepCost } c(s,a,s'))\)。状态必须且只需包含影响未来决策与目标判定的最小信息（如吃遍所有豆子需坐标+豆子布尔掩码 \(N \cdot 2^K\)）。<strong>State Space Graph</strong> 每个状态仅一节点；<strong>Search Tree</strong> 每个节点代表从起点出发的一条路径，有环图不判重会导致无限树。</td>
+              <td><code>L02 §1–2</code></td>
+            </tr>
+            <tr>
+              <td><strong>2. DFS / BFS / UCS 追踪与四大性质对比</strong></td>
+              <td>
+                • <strong>DFS（LIFO 栈）</strong>：不完备（有环/无限深）、不最优，时间 \(O(b^m)\)，<strong>空间仅 \(O(bm)\)</strong>。<br/>
+                • <strong>BFS（FIFO 队列）</strong>：完备，仅当<strong>每步代价相等</strong>时最优，时间/空间均为 \(O(b^d)\)（AIMA 早目标测试 \(O(b^{d})\) 或出队测试 \(O(b^{d+1})\)，做题按 `HW1 Q2a` 标清入队与 `Explored` 顺序！）。<br/>
+                • <strong>UCS（按累计代价 \(g(n)\) 升序优先队列）</strong>：正边权 \(c \ge \epsilon > 0\) 下<strong>完备且最优</strong>，时间/空间 \(O(b^{1+\lfloor C^*/\epsilon \rfloor})\)，<strong>必须在节点从队列弹出（pop）时才能做 Goal Test</strong>！
+              </td>
+              <td><code>L02 §3–4</code><br/><code>HW1 Q2(a)</code></td>
+            </tr>
+            <tr>
+              <td><strong>3. Greedy vs A* 搜索与短视性（Myopia）分析</strong></td>
+              <td><strong>Greedy</strong> 按 \(h(n)\) 排，只盯着终点估计距离不管已走代价 \(g(n)\)，极易被“表面离终点近实则绕远路”的陷阱欺骗（不完备、不最优）；<strong>A*</strong> 按 \(f(n) = g(n) + h(n)\) 排，兼顾历史真实代价与未来乐观估计。</td>
+              <td><code>L03 §1–2</code><br/><code>HW1 Q2(a)</code></td>
+            </tr>
+            <tr>
+              <td><strong>4. 可采纳性（Admissibility）与一致性（Consistency）严格检验</strong></td>
+              <td>
+                • <strong>可采纳（乐观不夸大）</strong>：\(\forall n,\; 0 \le h(n) \le h^*(n)\)（到最近目标真实最短路代价）。<br/>
+                • <strong>一致 / 单调（三角不等式）</strong>：\(\forall (A \to C),\; h(A) - h(C) \le c(A, C)\)，等价于沿任意路径 \(f(C) \ge f(A)\) 单调不减。<br/>
+                • <strong>定理（<code>P31</code> 必背）</strong>：<strong>一致性 \(\Rightarrow\) 可采纳性</strong>（反之不成立！）；<strong>A* 树搜索最优 \(\Leftarrow h\) 可采纳</strong>；<strong>A* 图搜索（带 Closed Set）最优 \(\Leftarrow h\) 一致</strong>（若仅可采纳但不一致，某中间节点可能先从次优短边弹出进入 Closed Set，导致后续更优路径到达该节点时被 Closed Set 拒之门外！）。
+              </td>
+              <td><code>L03 §3–4</code><br/><code>HW1 Q2(b)</code>（12分）</td>
+            </tr>
+            <tr>
+              <td><strong>5. 启发式支配（Dominance）与退化特例</strong></td>
+              <td>若两个可采纳启发式满足 \(\forall n,\; h_a(n) \ge h_c(n)\)，则 \(h_a\) <strong>支配（dominates）</strong> \(h_c\)，A* 用 \(h_a\) 扩展的节点数必 \(\le\) 用 \(h_c\) 扩展的节点数。\(\max(h_1, h_2)\) 仍可采纳且支配二者；当 \(h(n) = 0\) 时，<strong>A* 精确退化为 UCS</strong>！</td>
+              <td><code>L03 §3.3</code><br/><code>HW1 Q2(b-iii)</code></td>
+            </tr>
+            <tr>
+              <td><strong>6. CSP 建模、前向检验、AC-3 与 MRV/LCV/树结构（补充必看）</strong></td>
+              <td>三元组 \((X, D, C)\) + 约束图；<strong>Forward Checking</strong> 仅砍当前赋值变量的未赋值邻居值域；<strong>AC-3</strong> 用弧队列级联传播 \(\text{Revise}(X_i \to X_j)\)，时间 \(O(ed^3)\)；选变量用 <strong>MRV（最少剩余值，Fail-first）</strong> + 度启发式，选值用 <strong>LCV（最少约束值，Fail-last）</strong>；树结构 CSP 拓扑线性时间 \(O(nd^2)\)，一般图割集条件化 \(O(d^c(n-c)d^2)\)。</td>
+              <td><code>L04–L05</code><br/><code>HW2 Q3</code>（16分）</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 Topic 2 官方考纲 (1/2)：建模与无信息搜索 · Lec12 P10</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec12/p10.jpg" alt="Lecture 12 Page 10 Topic 2 Search Part 1 Learning Outcomes" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>四大考核动作</strong>：形式化五元组、区分状态图与搜索树、手算追踪 DFS/BFS/UCS 边缘队列、对比完备最优与时空复杂度。</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 Topic 2 官方考纲 (2/2)：启发式 A* 与一致性 · Lec12 P11</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec12/p11.jpg" alt="Lecture 12 Page 11 Topic 2 Search Part 2 Learning Outcomes" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>HW1 Q2(b) 全命中</strong>：可采纳性、一致性不等式逐边验证、Closed Set 失效机理、支配性与 \(h=0\) 退化为 UCS 全在这张幻灯片上！</div>
+          </div>
+        </div>
+
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 A* 与 UCS 最优性条件黄金总结页 · Lec12 P31</span>
+            <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/aigames/lec12/p31.jpg" alt="Lecture 12 Page 31 A* Tree vs Graph Search Optimality Summary" loading="lazy"/>
+          </div>
+          <div class="slide-note"><strong>一页定乾坤</strong>：Tree Search 看 <strong>Admissible</strong>；Graph Search 看 <strong>Consistent</strong>；松弛问题（Relaxed Problems）导出的天然启发式（如曼哈顿距离）几乎总是既一致又可采纳。</div>
+        </div>
+
+        <h2>3. Q2（25 分）考纲逐条核对：Topic 3 Game Trees（Minimax, α-β &amp; Expectimax）</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>官方 Learning Outcome（<code>P32–P33</code> 提炼）</th>
+              <th>核心公式、手算规范与评分细则采分点</th>
+              <th>对应章节 / 真题</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. 确定性零和博弈建模与 Minimax 计算</strong></td>
+              <td>MAX 节点取 \(V(s) = \max_{a} V(\text{Result}(s,a))\)，MIN 节点取 \(V(s) = \min_{a} V(\text{Result}(s,a))\)。时间 \(O(b^m)\)，空间 \(O(bm)\)。<strong>切记最后单独写一行：<code>Optimal Action at Root: Go to Node X</code>（占 1 分！）</strong>。</td>
+              <td><code>L06 §1–2</code><br/><code>HW3 Q4(a)</code>（6分）</td>
+            </tr>
+            <tr>
+              <td><strong>2. 严格从左到右 \(\alpha\)-\(\beta\) 剪枝追踪与不等式证明</strong></td>
+              <td>
+                • \(\alpha\) = 从根到当前路径上 <strong>MAX 已保底的最大下界</strong>（初值 \(-\infty\)，仅在 MAX 节点更新 \(\alpha = \max(\alpha, v)\)）；<br/>
+                • \(\beta\) = 从根到当前路径上 <strong>MIN 已锁定的最小上界</strong>（初值 \(+\infty\)，仅在 MIN 节点更新 \(\beta = \min(\beta, v)\)）；<br/>
+                • <strong>剪枝触发条件</strong>：在 MAX 节点若 \(v \ge \beta\) 立刻剪掉右侧兄弟；在 MIN 节点若 \(v \le \alpha\) 立刻剪掉右侧兄弟（即 \(\alpha \ge \beta\) 区间闭合）。<br/>
+                • <strong>评分必写三要素（<code>HW3 Q4b</code> 6 分细则）</strong>：① 逐节点标出继承与更新后的 \([\alpha, \beta]\)；② 明确指出<strong>哪几个节点/子树被剪掉及触发的具体不等式</strong>（如 \(v=6 \ge \beta=5\)）；③ <strong>声明根节点最终 Minimax 值与最优动作保持完全不变</strong>！（注：被剪枝的中间子节点本身的值可能只是上下界如 \(\ge 6\) 或 \(\le 2\)，完美排序下复杂度降至 \(O(b^{m/2})\)，可搜索深度翻倍）。
+              </td>
+              <td><code>L06 §3</code><br/><code>HW3 Q4(b)</code>（6分）</td>
+            </tr>
+            <tr>
+              <td><strong>3. 深度受限评估函数与地平线效应（Horizon Effect）</strong></td>
+              <td>\(\text{Eval}(s) = \sum_i w_i f_i(s)\) 估计非终局胜率。<strong>Horizon Effect（地平线效应）</strong>：当必输的灾难（如丢后）近在眼前时，AI 通过无谓的“弃兵将军”拖延步数，把丢后的那一步硬生生推到固定搜索深度 \(d\) 的视野地平线之外，从而自欺欺人地以为保住了皇后！解决手段：<strong>静态搜索（Quiescence Search）</strong>——只在没有激烈吃子/将军的平静局面才停下调用 Eval。</td>
+              <td><code>L06 §4</code></td>
+            </tr>
+            <tr>
+              <td><strong>4. Expectimax 机会节点期望效用计算</strong></td>
+              <td>把随机环境或非理性随机对手建模为圆圈 Chance 节点：\(V(s) = \sum_{s'} P(s' \mid s) V(s')\)（若等概率且有 \(k\) 个分支，即算术平均 \(\frac{1}{k}\sum V(s')\)）。注意：若效用无上下界，Expectimax <strong>不能</strong>像 \(\alpha\)-\(\beta\) 那样剪枝！</td>
+              <td><code>L07 §1</code><br/><code>HW3 Q4(c-i)</code>（3分）</td>
+            </tr>
+            <tr>
+              <td><strong>5. Minimax vs Expectimax 风险哲学与模型失配后果</strong></td>
+              <td>
+                • <strong>Minimax（悲观主义 / 极度风险厌恶 Risk-Averse）</strong> vs <strong>Expectimax（平均期望 / 风险中性 Risk-Neutral）</strong>。<br/>
+                • <strong>何时 Expectimax 更糟？</strong> ① 当树中存在<strong>低概率但灾难性的极端负收益（如 \(-1000\) 暴毙）</strong>时，Expectimax 可能被高均值诱惑去赌命而惨死，Minimax 则绝对稳健避险；② <strong>危险的乐观主义（Dangerous Optimism）</strong>：对手明明是聪明死敌，我方却误用均匀 Expectimax，会招致惨败（Won 1/5）；反之把随机对手当死敌用 Minimax（危险的悲观主义）只是偏保守少拿几分，依然稳赢（Won 5/5）！
+              </td>
+              <td><code>L07 §2</code><br/><code>HW3 Q4(c-ii)</code>（4分）</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 Topic 3 官方考纲 (1/2)：Minimax、α-β 与地平线效应 · Lec12 P32</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec12/p32.jpg" alt="Lecture 12 Page 32 Topic 3 Game Trees Part 1 Learning Outcomes" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>特别留意第 5 条</strong>：HW3 没考到的 <strong>Evaluation Functions 与 Horizon Effect（地平线效应）</strong> 在官方考纲第 5 条被专门点名，极可能作为 Q2 最后 4–5 分的理论简答小问出现！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 Topic 3 官方考纲 (2/2)：Expectimax、风险哲学与模型失配 · Lec12 P33</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec12/p33.jpg" alt="Lecture 12 Page 33 Topic 3 Game Trees Part 2 Learning Outcomes" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>精准对齐 HW3 Q4(c)</strong>：计算机会节点加权平均、对比悲观/乐观风险哲学、分析模型失配（Model Mismatch）后果。</div>
+          </div>
+        </div>
+
+        <h2>4. Q3（25 分）考纲逐条核对：Topic 4 Markov Decision Processes（MDPs）</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>官方 Learning Outcome（<code>P54–P55</code> 提炼）</th>
+              <th>核心公式、参数效应与满分答题细节</th>
+              <th>对应章节 / 真题</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. MDP 数学形式化定义</strong></td>
+              <td>列出 \(S, A, T(s,a,s') = P(s' \mid s,a), R(s,a,s'), \gamma\)。<strong>写 \(T\) 和 \(R\) 清单时，切记把终止状态（Terminal State）下所有动作 100% 自环且奖励为 0 的条目也完整写出来（<code>HW4 Q5a</code> 占 2 分！）</strong>，并检查每个 \((s,a)\) 下 \(\sum_{s'} T(s,a,s') = 1\)。</td>
+              <td><code>L08 §1</code><br/><code>HW4 Q5(a)</code>（7分）</td>
+            </tr>
+            <tr>
+              <td><strong>2. 折扣因子 \(\gamma\)、生存奖励 Living Reward 与平稳偏好定理</strong></td>
+              <td>
+                • <strong>折扣因子 \(\gamma \in [0,1)\)</strong>：每晚一步乘一次 \(\gamma\)。\(\gamma \to 0\) 极度短视（只贪眼前近处小奖），\(\gamma \to 1\) 极有远见（愿绕远路拿远方大奖），同时保证无穷步总效用有界 \(\le R_{\max}/(1-\gamma)\)。<br/>
+                • <strong>生存奖励 \(R_{\text{living}}\)</strong>：接近 \(0\) 或微负（\(-0.01\)）时极度怕死（宁肯撞墙绕远也绝不挨着 \(-1\) 火坑走）；较负（\(-0.4\)）时冒死抄近道；极负（\(-2.0\)）时甚至主动跳进 \(-1\) 火坑“早死早超生”！<br/>
+                • <strong>平稳偏好（Stationarity）定理</strong>：若对序列的偏好不随统一起始延迟改变，则效用函数只有两种合法形式——加性效用（\(\gamma=1\)）或几何折扣效用 \(U([r_0,r_1,\dots]) = \sum_{t=0}^\infty \gamma^t r_t\)。
+              </td>
+              <td><code>L08 §2</code></td>
+            </tr>
+            <tr>
+              <td><strong>3. Bellman 最优方程（\(V^*\) 与 \(Q^*\)）与 Value Iteration 手算及收敛性</strong></td>
+              <td>
+                • 耦合关系：\(V^*(s) = \max_a Q^*(s,a)\)，\(Q^*(s,a) = \sum_{s'} T(s,a,s')[R(s,a,s') + \gamma V^*(s')]\)。<br/>
+                • <strong>Value Iteration</strong>：从 \(V_0(s) = 0\) 起步，逐轮同步计算 \(V_{k+1}(s) \leftarrow \max_a \sum_{s'} T(s,a,s')[R(s,a,s') + \gamma V_k(s')]\)（<strong>算第 \(k+1\) 轮所有状态时右侧一律代入上一轮旧值 \(V_k\)！</strong>）。<br/>
+                • <strong>收敛原理</strong>：贝尔曼算子在无穷范数（Max-norm）下是系数为 \(\gamma < 1\) 的压缩映射：\(\lVert U_{k+1} - V_{k+1} \rVert_\infty \le \gamma \lVert U_k - V_k \rVert_\infty\)，故从任意初值出发唯一指数级收敛到 \(V^*\)。
+              </td>
+              <td><code>L08 §3–4</code><br/><code>HW4 Q5(b,c)</code>（13分）</td>
+            </tr>
+            <tr>
+              <td><strong>4. Policy Evaluation、Policy Extraction 与 Policy Iteration</strong></td>
+              <td>
+                • <strong>Policy Evaluation（固定 \(\pi\) 求 \(V^\pi\)）</strong>：去掉 \(\max_a\)，线性迭代 \(V_{k+1}^\pi(s) \leftarrow \sum_{s'} T(s,\pi(s),s')[R(s,\pi(s),s') + \gamma V_k^\pi(s')]\)（每轮仅 \(O(\lvert S\rvert^2)\)）或直接解 \(\lvert S\rvert\) 元一次线性方程组。<br/>
+                • <strong>Policy Extraction（提取策略）</strong>：由 \(V\) 提取需一步前瞻 \(\pi(s) = \arg\max_a \sum_{s'} T(s,a,s')[R + \gamma V(s')]\)；由 \(Q\) 提取直接 \(\pi(s) = \arg\max_a Q(s,a)\)。<br/>
+                • <strong>Policy Iteration（策略迭代）</strong>：交替执行 ① Policy Evaluation 直至收敛 + ② Policy Improvement 更新 \(\pi_{i+1}\)，直到 \(\pi_{i+1} = \pi_i\) 即严格达到最优 \(\pi^*, V^*\)。虽然每大轮内含评估，但外层策略步数极少（因为策略离散选择通常远在数值小数点收敛前就已经稳定下来了！）。
+              </td>
+              <td><code>L09 §1–3</code><br/><code>HW4 Q5(c)</code></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 Topic 4 官方考纲 (1/2)：MDP 建模、折扣、生存奖励与平稳性 · Lec12 P54</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec12/p54.jpg" alt="Lecture 12 Page 54 Topic 4 MDPs Part 1 Learning Outcomes" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>概念题雷达</strong>：注意第 3、4、5 条专门点名了 <strong>\(\gamma\) 从 1.0 调到 0.1 的行为变化、Living Reward 对路径风险敏感度的塑造，以及 Stationarity 假设</strong>！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 Topic 4 官方考纲 (2/2)：Bellman、VI、PE、Extraction 与 PI · Lec12 P55</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec12/p55.jpg" alt="Lecture 12 Page 55 Topic 4 MDPs Part 2 Learning Outcomes" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>计算大题核心</strong>：除 HW4 考过的 Value Iteration + Policy Extraction 外，务必同样熟练掌握<strong>给定固定策略列线性方程组直接解 \(V^\pi\) 并做一步 Policy Improvement</strong>！</div>
+          </div>
+        </div>
+
+        <h2>5. Q4（25 分）考纲逐条核对：Topic 5 Reinforcement Learning &amp; 全课程思想升华</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>官方 Learning Outcome（<code>P72–P73</code> 提炼）</th>
+              <th>核心公式、手算纪律与满分采分点</th>
+              <th>对应章节 / 真题</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. Offline Planning vs Online Learning &amp; Model-Based vs Model-Free</strong></td>
+              <td>MDP 已知 \(T, R\) 纯靠大脑计算叫 <strong>Offline Planning</strong>；RL 未知 \(T, R\) 必须亲身试错采样 \((s,a,s',r)\) 叫 <strong>Online Learning</strong>。<strong>Model-Based</strong> 先统计经验频率 \(\hat{T}(s,a,s') = \frac{\#(s,a,s')}{\#(s,a)}\) 和 \(\hat{R}\) 再跑 VI/PI（样本利用率高但维护三元组计数占内存）；<strong>Model-Free</strong> 不建模型，直接学 \(V\) 或 \(Q\)。</td>
+              <td><code>L10 §1–2</code></td>
+            </tr>
+            <tr>
+              <td><strong>2. TD Value Learning 步进手算</strong></td>
+              <td>初始化 \(\forall s, V^\pi(s)=0\)；每观测一步 \((s, a, s', r)\)：\(\text{sample} = r + \gamma V^\pi(s')\)，\(V^\pi(s) \leftarrow (1-\alpha)V^\pi(s) + \alpha \cdot \text{sample}\)。<strong>答完最后一行必写：<code>All other states have a value of 0.</code>（占 2 分！）</strong></td>
+              <td><code>L10 §3</code><br/><code>HW5 Q6(a)</code>（7分）</td>
+            </tr>
+            <tr>
+              <td><strong>3. Tabular Q-Learning 步进手算</strong></td>
+              <td>初始化 \(\forall (s,a), Q(s,a)=0\)；每观测一步 \((s, a, s', r)\)：\(\text{sample} = r + \gamma \max_{a'} Q(s',a')\)，\(Q(s,a) \leftarrow (1-\alpha)Q(s,a) + \alpha \cdot \text{sample}\)。<strong>同一轨迹后面用到前面刚更新过的 \(Q\) 时必须立刻代入新值！答完必写：<code>All other q-states have a value of 0.</code>（占 2 分！）</strong></td>
+              <td><code>L10 §4</code><br/><code>HW5 Q6(b)</code>（7分）</td>
+            </tr>
+            <tr>
+              <td><strong>4. On-Policy vs Off-Policy 理论机制剖析</strong></td>
+              <td><strong>TD Learning 是 On-Policy</strong>：它的采样目标 \(r + \gamma V^\pi(s')\) 忠实跟随当前行为策略 \(\pi\) 在 \(s'\) 实际采取的动作，故学出的是行为策略本身的价值 \(V^\pi\)；<strong>Q-Learning 是 Off-Policy</strong>：不管实际采样走了多烂的次优动作，其贝尔曼自举目标 \(r + \gamma \max_{a'} Q(s',a')\) 永远假设从下一状态 \(s'\) 起采取贪婪最优动作，故只要充分探索且学习率 \(\alpha\) 适当衰减，就能无视行为策略的次优性直接收敛到 \(Q^*\)！</td>
+              <td><code>L10 §4.2</code></td>
+            </tr>
+            <tr>
+              <td><strong>5. 探索与利用、Regret、\(\varepsilon\)-greedy 衰减与乐观探索函数</strong></td>
+              <td>\(\text{Regret}(T)\) 度量学习全过程相对最优策略损失的总期望奖励；\(\varepsilon\)-greedy 以 \(\varepsilon\) 随机探索、\(1-\varepsilon\) 贪婪利用，必须令 \(\varepsilon \to 0\) 才能在学成后停止瞎撞；乐观探索函数 \(f(u,n)=u+k/n\) 自动聚焦未探明区域并反向传播好奇心红利，Regret 更低。</td>
+              <td><code>L11 §1</code></td>
+            </tr>
+            <tr>
+              <td><strong>6. 特征线性近似 Q-Learning 手算更新</strong></td>
+              <td>\(Q(s,a) = \sum_i w_i f_i(s,a)\)；\(\text{difference} = [r + \gamma \max_{a'} Q(s',a')] - Q(s,a)\)；<strong>\(w_i \leftarrow w_i + \alpha \cdot \text{difference} \cdot f_i(s,a)\)</strong>。解决了超大/连续状态空间的存储爆炸与跨状态泛化难题。</td>
+              <td><code>L11 §2–4</code></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="slide-grid">
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 Topic 5 官方考纲 (1/2)：Model-Based/Free、TD、Q-Learning 与 Off-Policy · Lec12 P72</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec12/p72.jpg" alt="Lecture 12 Page 72 Topic 5 Reinforcement Learning Part 1 Learning Outcomes" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>HW5 + 简答</strong>：除了 HW5 Q6 的 TD 与 Q-Learning 手算外，第 4 条<strong>为什么 Off-Policy Q-Learning 即使在训练时走次优动作也能收敛到最优策略</strong>几乎是板上钉钉的文字论述题！</div>
+          </div>
+          <div class="slide-card">
+            <div class="slide-bar">
+              <span class="slide-badge">📄 Topic 5 官方考纲 (2/2)：Regret、ε 衰减与近似 Q-Learning · Lec12 P73</span>
+              <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+            </div>
+            <div class="slide-img-wrap">
+              <img src="assets/aigames/lec12/p73.jpg" alt="Lecture 12 Page 73 Topic 5 Reinforcement Learning Part 2 Learning Outcomes" loading="lazy"/>
+            </div>
+            <div class="slide-note"><strong>与 P72 合璧构成 Q4（25 分）</strong>：表格 Q-Learning（约 10–12 分）+ 探索/Off-Policy 理论（约 5–6 分）+ 线性特征近似 Q-Learning 权重更新（约 8–10 分）是最经典的 25 分拼盘！</div>
+          </div>
+        </div>
+
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📄 全课程知识版图终极收束：计算智能 + 经验数据智能 · Lec12 P103</span>
+            <span class="slide-zoom-hint">🔍 点击图片全屏放大</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/aigames/lec12/p103.jpg" alt="Lecture 12 Page 103 Course Topics Scope Synthesis" loading="lazy"/>
+          </div>
+          <div class="slide-note"><strong>恢弘收官</strong>：上半学期（Search, CSP, Game Trees, MDPs）是从已知规则中压榨出极致的<strong>计算推理智能（Intelligence from Computation）</strong>；下半学期（Reinforcement Learning）是在未知世界中从试错交互里生长出<strong>经验数据智能（Intelligence from Data/Experience）</strong>——二者在 AlphaGo（MCTS + RL 深度价值/策略网络）中完成了人类游戏 AI 史上的巅峰会师！</div>
+        </div>
+
+        <div class="quiz-wrap">
+          <h3>全课程综合通关快问快答（点击展开答案）</h3>
+          <details class="quiz-item">
+            <summary>1. 考场上拿到一道新游戏场景题，如何用 5 秒钟精准判断它属于 Search、CSP、Minimax、Expectimax、MDP 还是 RL？</summary>
+            <div class="quiz-ans">按三个开关秒判：① <strong>世界模型 \(T, R\) 未知，需要靠采样交互 `(s,a,s',r)` 边试边学？</strong> \(\to\) <strong>Reinforcement Learning（TD / Q-Learning / Approximate Q-Learning）</strong>；② <strong>有竞争对手或机会分支的回合博弈树？</strong> 对手绝顶聪明对抗 \(\to\) <strong>Minimax + \(\alpha\)-\(\beta\)</strong>；对手随机或掷骰子 \(\to\) <strong>Expectimax</strong>（超大分支围棋用 <strong>MCTS</strong>）；③ <strong>单智能体且模型已知：动作结果有随机转移概率 \(T(s,a,s')\)？</strong> \(\to\) <strong>MDP（Value / Policy Iteration）</strong>；④ <strong>单智能体确定性环境：关心从起点到终点的动作序列路径？</strong> \(\to\) <strong>A* / UCS / BFS / DFS</strong>；<strong>只关心最终静态变量赋值组合是否满足全部约束？</strong> \(\to\) <strong>CSP（Backtracking + FC / AC-3 + MRV/LCV）</strong>！</div>
+          </details>
+          <details class="quiz-item">
+            <summary>2. 复查整张 100 分答卷交卷前，哪 5 个“白捡分/防冤死细节”必须逐题扫一眼？</summary>
+            <div class="quiz-ans">① <strong>Q1（Search/CSP）</strong>：UCS 与 A* 是否按<strong>出队（Pop）顺序</strong>写 `Explored` 并找完整回溯路径 + 总代价？前向检验每步是否把<strong>所有未赋值变量的剩余值域</strong>列全了？<br/>② <strong>Q2（Game Trees）</strong>：算完树节点数值后，是否单独写出了<strong>根节点最优动作（如 `Go to Node C`，1 分）</strong>？\(\alpha\)-\(\beta\) 剪枝是否写明了<strong>触发不等式及“根节点最终值不变”结论（2 分）</strong>？<br/>③ <strong>Q3（MDP）</strong>：写 \(T(s,a,s')\) 与 \(R(s,a,s')\) 时是否把<strong>终止态的自环转移（2 分）</strong>写上了？算 \(V_{k+1}\) 时是否全部用的上一轮旧值 \(V_k\)？<br/>④ <strong>Q4（Tabular RL）</strong>：TD 和 Q-Learning 末尾是否写了黄金保分句 <strong><code>All other states / q-states have a value of 0.</code>（高达 4 分！）</strong>？<br/>⑤ <strong>Q4（Approximate Q）</strong>：<code>difference</code> 是否写对了 <strong><code>Target - Prediction</code></strong> 顺序，且更新 \(w_i\) 最后乘的是出发点特征 \(f_i(s,a)\)？</div>
+          </details>
+        </div>
+
+        <div class="source-list">
+          <div class="source-list-title">SLIDE MAP / 本讲已收录原页（16 页）与全课程总索引</div>
+          <div class="source-item">• <code>EBU6232-2627-lec12.pdf</code>（官方总复习与逐章考纲原页）：P02, P03, P04, P05, P06, P08, P10, P11, P31, P32, P33, P54, P55, P72, P73, P103（共 16 页核心原图）</div>
+          <div class="source-item">• 全面贯通：<code>lec01–lec12</code>、<code>note01–note11</code> 以及 <code>HW1–HW5</code> 全部官方标准答案与评分细则</div>
+        </div>
+      </article>
+      <div class="chapter-actions">
+        <button class="mark-read">✓ 标记本讲已读</button>
+        <div>
+          <button class="prev-btn">← 上一讲</button>
+          <button class="next-btn">下一讲 →</button>
+        </div>
+      </div>
+    </section>
+
     <!-- LECTURES_CONTENT_END -->
   </main>
 
@@ -5829,7 +6722,9 @@ const chapters = [
   { id: "lec07", heading: "Lecture 7｜博弈树（Game Trees II）：Expectimax、风险建模、多智能体与 MCTS", short: "L07 Expectimax 与 MCTS" },
   { id: "lec08", heading: "Lecture 8｜马尔可夫决策过程（MDP I）：随机环境、Bellman 方程与价值迭代", short: "L08 MDP 与价值迭代" },
   { id: "lec09", heading: "Lecture 9｜马尔可夫决策过程（MDP II）：策略评估、策略提取与策略迭代", short: "L09 策略评估与策略迭代" },
-  { id: "lec10", heading: "Lecture 10｜强化学习（RL I）：经验模型学习、时序差分（TD）与离策略 Q-Learning", short: "L10 强化学习 TD/Q-Learning" }
+  { id: "lec10", heading: "Lecture 10｜强化学习（RL I）：经验模型学习、时序差分（TD）与离策略 Q-Learning", short: "L10 强化学习 TD/Q-Learning" },
+  { id: "lec11", heading: "Lecture 11｜强化学习（RL II）：探索与利用、乐观探索函数、遗憾度与特征线性近似 Q-Learning", short: "L11 探索与近似 Q-Learning" },
+  { id: "lec12", heading: "Lecture 12｜官方期末总复习：4 × 25 分命题蓝图、逐章 Learning Outcomes 满分核对清单与避坑宝典", short: "L12 官方总复习与考纲闭环" }
   // LECTURES_DATA_END
 ];
 
