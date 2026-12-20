@@ -45,7 +45,41 @@
     a:hover{text-decoration:underline}
     ::selection{background:#d8d2ff}
 
-    .layout{display:grid;grid-template-columns:275px minmax(0,1fr) 220px;min-height:100vh;}
+    .layout{display:grid;grid-template-columns:275px minmax(0,1fr) 220px;min-height:100vh;transition:grid-template-columns .22s ease;}
+    .layout.sidebar-collapsed{grid-template-columns:minmax(0,1fr) 220px;}
+    .layout.sidebar-collapsed .sidebar{display:none;}
+    .layout.rail-collapsed{grid-template-columns:275px minmax(0,1fr);}
+    .layout.sidebar-collapsed.rail-collapsed{grid-template-columns:minmax(0,1fr);}
+    .layout.rail-collapsed .rail{display:none;}
+    .sidebar-head-row{
+      display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 8px 2px;
+    }
+    .sidebar-head-row .course-switch{margin:0;flex:1;}
+    .sidebar-collapse-mini{
+      background:linear-gradient(120deg,#5e50c8,#3f349c);border:1px solid #8579ee;
+      color:#fff;border-radius:9px;padding:7px 11px;font-size:12px;font-weight:800;
+      white-space:nowrap;transition:.18s;box-shadow:0 4px 12px rgba(94,80,200,.35);
+    }
+    .sidebar-collapse-mini:hover{filter:brightness(1.12);transform:translateY(-1px);}
+    .floating-sidebar-tab{
+      position:fixed;left:275px;top:50%;transform:translateY(-50%);z-index:95;
+      background:linear-gradient(180deg,#5e50c8,#3d3391);color:#fff;
+      border:1px solid rgba(255,255,255,.28);border-left:none;
+      border-radius:0 12px 12px 0;padding:12px 7px;font-size:12px;font-weight:850;
+      writing-mode:vertical-rl;letter-spacing:2px;box-shadow:4px 6px 20px rgba(20,24,55,.25);
+      display:block;transition:left .22s ease, padding .18s ease, background .18s ease;
+    }
+    .floating-sidebar-tab:hover{background:#0b8077;padding-left:11px;}
+    body.has-sidebar-collapsed .floating-sidebar-tab{left:0;background:linear-gradient(180deg,#0b8077,#09615a);}
+    .tool-btn.primary-toggle{
+      font-weight:800;color:#fff;border-color:#5e50c8;
+      background:linear-gradient(120deg,#5e50c8,#473ba8);
+      box-shadow:0 4px 12px rgba(94,80,200,.25);padding:8px 14px;
+    }
+    .tool-btn.primary-toggle:hover{color:#fff;filter:brightness(1.08);border-color:#7466e2;}
+    body.dark .tool-btn.primary-toggle{
+      background:linear-gradient(120deg,#6a5cd8,#4d40b3);border-color:#877be8;color:#fff;
+    }
     .sidebar{
       background:var(--sidebar);
       color:var(--sidebartext);
@@ -114,14 +148,14 @@
       padding:2px 8px;border-radius:999px;font-weight:700;font-size:10px;margin-bottom:6px;
     }
 
-    .main{min-width:0;padding:25px 38px 80px}
+    .main{min-width:0;padding:25px 36px 80px}
     .toolbar{
       display:flex;align-items:center;justify-content:space-between;gap:10px;
-      max-width:1040px;margin:0 auto 20px;
+      max-width:100%;margin:0 auto 20px;flex-wrap:wrap;
     }
-    .toolbar .left{display:flex;align-items:center;gap:10px}
+    .toolbar .left{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
     .eyebrow{color:var(--muted);letter-spacing:1.4px;font-weight:800;font-size:10px}
-    .tool-actions{display:flex;align-items:center;gap:8px}
+    .tool-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
     .tool-btn{
       background:var(--paper);border:1px solid var(--line);border-radius:9px;
       color:var(--muted);padding:8px 11px;box-shadow:0 1px 2px rgba(0,0,0,.02);
@@ -130,7 +164,7 @@
     .tool-btn:hover{border-color:var(--accent);color:var(--accent)}
 
     .hero{
-      max-width:1040px;margin:0 auto 17px;
+      max-width:100%;margin:0 auto 17px;
       background:linear-gradient(110deg,#24214c,#34266f 55%,#264d65);
       border-radius:19px;padding:29px 34px;color:#fff;
       box-shadow:0 18px 38px rgba(26,20,68,.17);position:relative;overflow:hidden;
@@ -142,7 +176,7 @@
     }
     .hero .mini{color:#aea3fe;font-weight:800;letter-spacing:2px;font-size:11px}
     .hero h1{font-size:clamp(24px,2.9vw,35px);margin:9px 0 9px;letter-spacing:-.6px;line-height:1.25}
-    .hero p{font-size:13.5px;color:#d8d9f5;max-width:760px;line-height:1.85;margin:0}
+    .hero p{font-size:13.5px;color:#d8d9f5;max-width:860px;line-height:1.85;margin:0}
     .metrics{display:flex;gap:20px;flex-wrap:wrap;margin-top:20px}
     .metric{padding-right:20px;border-right:1px solid #ffffff35}
     .metric:last-child{border:none}
@@ -150,7 +184,7 @@
     .metric span{display:block;color:#bfc2e1;font-size:10.5px;margin-top:3px}
 
     .read-progress{
-      max-width:1040px;margin:0 auto 16px;display:flex;align-items:center;
+      max-width:100%;margin:0 auto 16px;display:flex;align-items:center;
       gap:13px;color:var(--muted);font-size:12px;
     }
     .progress-bar{background:#e1e3ed;height:5px;border-radius:10px;flex:1;overflow:hidden}
@@ -160,7 +194,7 @@
     }
 
     .chapter-panel{
-      display:none;max-width:1040px;margin:0 auto;background:var(--paper);
+      display:none;max-width:100%;margin:0 auto;background:var(--paper);
       border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow);overflow:hidden;
     }
     .chapter-panel.active{display:block}
@@ -276,6 +310,69 @@
       border-top:1px solid var(--line);background:var(--soft);
     }
     .slide-note strong{color:var(--accent)}
+
+    /* Slide-First Teaching Unit (PPT Lead + Anchored Walkthrough Below) */
+    .slide-unit{
+      border:1.5px solid var(--line);border-radius:16px;overflow:hidden;
+      background:var(--paper);margin:24px 0 30px;
+      box-shadow:0 8px 26px rgba(20,30,55,.05);
+    }
+    .slide-unit > .slide-card{
+      margin:0;border:none;border-radius:0;box-shadow:none;background:var(--svg-bg);
+    }
+    .slide-unit > .slide-card:hover{transform:none;box-shadow:none}
+    .slide-unit > .slide-card .slide-img-wrap{
+      max-width:880px;margin:0 auto;border-left:1px solid var(--line);border-right:1px solid var(--line);
+    }
+    .slide-unit > .slide-grid{
+      margin:0;padding:14px 16px;background:var(--svg-bg);gap:14px;
+    }
+    .slide-unit > .slide-grid .slide-card{
+      margin:0;box-shadow:0 3px 12px rgba(20,30,55,.05);
+    }
+    .slide-explain{
+      padding:20px 26px 22px;border-top:2px solid var(--accent);background:var(--paper);
+    }
+    .slide-explain h4{
+      margin:0 0 11px;font-size:16.5px;line-height:1.45;color:var(--accent);
+      display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+    }
+    .slide-explain p:last-child,.slide-explain ul:last-child,.slide-explain ol:last-child{margin-bottom:0}
+
+    /* Comprehensive End-of-Section Paper-Notebook Summary Box */
+    .notebook-summary{
+      border:1.5px solid #b6e3dc;border-left:5px solid var(--accent2);
+      background:linear-gradient(180deg,#f2fbf9 0%,var(--paper) 100%);
+      border-radius:14px;margin:28px 0 38px;overflow:hidden;
+      box-shadow:0 8px 24px rgba(11,128,119,.07);
+    }
+    .notebook-summary-head{
+      display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
+      padding:11px 20px;background:rgba(11,128,119,.10);
+      border-bottom:1px dashed rgba(11,128,119,.30);
+    }
+    .notebook-summary-head .nb-title{
+      font-weight:850;font-size:15px;color:#0a6961;display:inline-flex;align-items:center;gap:7px;
+    }
+    .notebook-summary-head .nb-tag{
+      font-size:10.5px;font-weight:800;letter-spacing:1px;color:#0b6e66;
+      background:#dff4f1;padding:2px 9px;border-radius:999px;
+    }
+    .notebook-summary-body{
+      padding:16px 22px 18px;font-size:.95em;line-height:1.82;color:var(--text);
+    }
+    .notebook-summary-body ul,.notebook-summary-body ol{margin:6px 0;padding-left:22px}
+    .notebook-summary-body li{margin:6px 0}
+    .notebook-summary-body li::marker{color:var(--accent2)}
+    body.dark .notebook-summary{
+      border-color:#2c5e59;border-left-color:var(--accent2);
+      background:linear-gradient(180deg,#162e2f 0%,var(--paper) 100%);
+    }
+    body.dark .notebook-summary-head{
+      background:rgba(81,201,184,.12);border-bottom-color:rgba(81,201,184,.28);
+    }
+    body.dark .notebook-summary-head .nb-title{color:#7ee6d0}
+    body.dark .notebook-summary-head .nb-tag{background:#183e3d;color:#7ee6d0}
 
     /* Lightbox Modal */
     .lightbox{
@@ -474,12 +571,17 @@
 
     @media(max-width:1240px){
       .layout{grid-template-columns:245px minmax(0,1fr)}
+      .layout.sidebar-collapsed{grid-template-columns:minmax(0,1fr)}
+      .floating-sidebar-tab{left:245px}
+      body.has-sidebar-collapsed .floating-sidebar-tab{left:0}
       .rail{display:none}
       .main{padding:24px 24px 70px}
     }
     @media(max-width:780px){
-      .layout{display:block}
+      .layout,.layout.sidebar-collapsed{display:block}
       .sidebar{position:relative;height:auto;max-height:290px;overflow:auto;padding:13px 12px 8px}
+      .layout.sidebar-collapsed .sidebar{display:none}
+      .floating-sidebar-tab{left:0;top:auto;bottom:18px;transform:none;writing-mode:horizontal-tb;padding:8px 13px;border-radius:0 999px 999px 0}
       .course-switch{margin:0 6px 6px}
       .brand{margin:0 8px}.brand-title{font-size:19px;margin-top:0}
       .brand-sub,.side-label,.sbar-line,.side-bottom,.module-tag{display:none}
@@ -519,12 +621,16 @@
   <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
 </head>
 <body>
-<div class="layout">
+<button class="floating-sidebar-tab" id="floating-sidebar-tab" title="点击收起或展开左侧章节栏 (快捷键 [)">◀ 收起章节栏</button>
+<div class="layout" id="app-layout">
   <!-- ================= LEFT SIDEBAR ================= -->
-  <aside class="sidebar">
-    <div class="course-switch" role="navigation" aria-label="课程快速切换">
-      <a class="course-pill active-purple" href="cognitive_robotics_notes.html" aria-current="page">🤖 认知机器人</a>
-      <a class="course-pill to-green" href="ai_in_games_notes.html" title="一键切换到 EBU6232 智能游戏精讲（绿色主题）">🎮 智能游戏 ⇄</a>
+  <aside class="sidebar" id="left-sidebar">
+    <div class="sidebar-head-row">
+      <div class="course-switch" role="navigation" aria-label="课程快速切换">
+        <a class="course-pill active-purple" href="cognitive_robotics_notes.html" aria-current="page">🤖 认知机器人</a>
+        <a class="course-pill to-green" href="ai_in_games_notes.html" title="一键切换到 EBU6232 智能游戏精讲（绿色主题）">🎮 智能游戏 ⇄</a>
+      </div>
+      <button class="sidebar-collapse-mini" id="sidebar-inside-hide" title="隐藏左侧章节栏，让主讲解区全宽展开 (快捷键 [)">◀ 收起</button>
     </div>
     <div class="brand">
       <span class="brand-kicker">EBU6350 · BUPT &amp; QMUL</span>
@@ -668,11 +774,13 @@
   <main class="main">
     <div class="toolbar">
       <div class="left">
+        <button class="tool-btn primary-toggle" id="sidebar-toggle-btn" title="显示/隐藏左侧章节栏，隐藏后主页面宽度完全扩展 (快捷键 [)">◀ 隐藏章节栏 · 宽屏</button>
         <span class="eyebrow">COGNITIVE ROBOTICS NOTEBOOK</span>
         <span class="eyebrow" style="opacity:.5">/</span>
         <span id="current-part" class="eyebrow">LECTURE 01 / 02</span>
       </div>
       <div class="tool-actions">
+        <button class="tool-btn" id="rail-toggle-btn" title="显示/隐藏右侧本讲目录">右侧目录 ▸</button>
         <button class="tool-btn" id="font-btn" title="调整字号">字号 17</button>
         <button class="tool-btn" id="theme-btn" title="切换深色与浅色">◐ 主题</button>
         <button class="tool-btn" id="top-btn" title="回到顶部">↑ 顶部</button>
@@ -9121,6 +9229,44 @@ const toc = document.getElementById('toc');
 const STORAGE_KEY = 'ebu6350-cogrob-read-v1';
 const LAST_KEY = 'ebu6350-cogrob-last-v1';
 const DARK_KEY = 'ebu6350-cogrob-dark-v1';
+const SIDEBAR_KEY = 'ebu6350-cogrob-sidebar-hidden-v1';
+const RAIL_KEY = 'ebu6350-cogrob-rail-hidden-v1';
+
+const appLayout = document.getElementById('app-layout');
+const sidebarToggleBtn = document.getElementById('sidebar-toggle-btn');
+const sidebarInsideHide = document.getElementById('sidebar-inside-hide');
+const floatingSidebarTab = document.getElementById('floating-sidebar-tab');
+const railToggleBtn = document.getElementById('rail-toggle-btn');
+
+function setSidebarCollapsed(collapsed) {
+  appLayout.classList.toggle('sidebar-collapsed', collapsed);
+  document.body.classList.toggle('has-sidebar-collapsed', collapsed);
+  if (sidebarToggleBtn) {
+    sidebarToggleBtn.textContent = collapsed ? '☰ 展开左侧章节栏' : '◀ 隐藏章节栏 · 宽屏';
+  }
+  if (floatingSidebarTab) {
+    floatingSidebarTab.textContent = collapsed ? '▶ 展开章节栏' : '◀ 收起章节栏';
+  }
+  try { localStorage.setItem(SIDEBAR_KEY, collapsed ? '1' : '0'); } catch (e) {}
+}
+
+function setRailCollapsed(collapsed) {
+  appLayout.classList.toggle('rail-collapsed', collapsed);
+  if (railToggleBtn) {
+    railToggleBtn.textContent = collapsed ? '◂ 显示右侧目录' : '右侧目录 ▸';
+  }
+  try { localStorage.setItem(RAIL_KEY, collapsed ? '1' : '0'); } catch (e) {}
+}
+
+if (sidebarToggleBtn) sidebarToggleBtn.addEventListener('click', () => setSidebarCollapsed(!appLayout.classList.contains('sidebar-collapsed')));
+if (sidebarInsideHide) sidebarInsideHide.addEventListener('click', () => setSidebarCollapsed(true));
+if (floatingSidebarTab) floatingSidebarTab.addEventListener('click', () => setSidebarCollapsed(!appLayout.classList.contains('sidebar-collapsed')));
+if (railToggleBtn) railToggleBtn.addEventListener('click', () => setRailCollapsed(!appLayout.classList.contains('rail-collapsed')));
+
+try {
+  if (localStorage.getItem(SIDEBAR_KEY) === '1') setSidebarCollapsed(true);
+  if (localStorage.getItem(RAIL_KEY) === '1') setRailCollapsed(true);
+} catch (e) {}
 
 const savedRead = (() => {
   try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
@@ -9240,6 +9386,7 @@ document.addEventListener('keydown', e => {
   if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName) || e.altKey || e.ctrlKey || e.metaKey || lb.classList.contains('open')) return;
   if (e.key === 'ArrowRight') go(current + 1);
   if (e.key === 'ArrowLeft') go(current - 1);
+  if (e.key === '[') setSidebarCollapsed(!appLayout.classList.contains('sidebar-collapsed'));
 });
 
 try { if (localStorage.getItem(DARK_KEY) === '1') document.body.classList.add('dark'); } catch (e) {}
