@@ -5585,8 +5585,144 @@ end</code></pre>
       <article class="paper">
         <h1>Lecture 7｜手眼协调、相机针孔几何反投影与感觉运动闭环实验</h1>
         <blockquote>
-          <p><strong>全讲核心主线（硬核三维视觉几何 + 认知控制！）</strong>：这一讲（由 Dr. Mannan Muhammad 与 Dr. Changjae Oh 联合授课，对应第二次 MATLAB/Webots 编程实验）把 6 轴工业机械臂 <strong>UR5e</strong>、腕部视觉传感器（Eye-in-Hand RGB <code>Camera</code> + 深度 <code>RangeFinder</code>）和末端真空吸盘（<code>VacuumGripper</code>）组合成一个完整的<strong>手眼协调分拣系统</strong>。全讲按五部分推进：<strong>Part 1 传感器挂载与坐标轴校验（P05–P12）→ Part 2 从像素到米制三维世界坐标反投影（P13–P19，期末与视觉模块 L13 必考核心！）→ Part 3 五阶段感觉运动闭环抓取（P20–P26）→ Part 4–5 人类手眼协调对照实验、Fitts's Law 与模型边界评估（P27–P40）</strong>。</p>
+          <p><strong>全讲定位与期末笔试指南</strong>：本讲对应第二次 Webots/MATLAB 编程大作业（UR5e 腕部相机分拣系统）。<strong>期末闭卷笔试怎么考？</strong>Webots 专有代码、吸盘 API 与特殊轴向<strong>笔试不考</strong>；但剥离实验外壳后的<strong>【手眼外参齐次变换链 \({}^0\mathbf{P} = {}^0_C H\,{}^C\mathbf{P}\) 与闭式求逆转工具系 \({}^T\mathbf{P} = ({}^0_T H)^{-1}{}^0\mathbf{P}\)】是官方 32 题题库（Topic 3.5）的 100% 必考计算题</strong>，而<strong>【针孔相机内参 \(K\) + 像素射线-平面反投影 + 闭环延迟滑行】</strong>则是衔接 L13 机器人视觉的核心数学模型。👉 <strong>期末复习本讲时，直接看下方「第 0 节：纯数学总结 + 全流程融合大母题」即可一题彻底兜底！</strong>（若做平时 Webots 实验，再往下看第 1–3 节逐页详解。）</p>
         </blockquote>
+
+        <h2>0. ★ 期末笔试一题通关特辑：相机几何与手眼标定纯数学总结 + 融合大母题（复习只看此节！）</h2>
+        <p>把整讲 40 页 PPT 里所有和 Webots 仿真器绑定的工程细节全部剥除后，真正有可能出现在期末笔试卷面上的<strong>纯数学知识点一共只有以下 4 条公式链</strong>。先看总结，再做下面那道把所有公式串在一起的<strong>六连问融合大母题</strong>，相机与手眼标定即可一步毕业：</p>
+
+        <div class="notebook-summary">
+          <div class="notebook-summary-head">
+            <span class="nb-title">✍️ 相机内参 · 3D 反投影 · 手眼标定纯数学一页通（直接抄本子上）</span>
+            <span class="nb-tag">PURE MATH SUMMARY · 剥离 Webots 通用版</span>
+          </div>
+          <div class="notebook-summary-body">
+            <ul>
+              <li><strong>模块 ① 针孔相机内参矩阵 \(K\)（由分辨率 \(W\times H\) 与水平视场角 \(\text{FOV}_h\) 推导）</strong>：
+                画半视场角直角三角形 \(\tan(\text{FOV}_h/2) = \dfrac{W/2}{f_x}\)，对方形像素（0-based 像素坐标 \(u\in[0,W-1],\,v\in[0,H-1]\)）：
+                \[f_x = f_y = \frac{W}{2\tan(\text{FOV}_h / 2)}, \qquad c_x = \frac{W - 1}{2}, \quad c_y = \frac{H - 1}{2}, \qquad K = \begin{bmatrix} f_x &amp; 0 &amp; c_x \\ 0 &amp; f_y &amp; c_y \\ 0 &amp; 0 &amp; 1 \end{bmatrix}\]
+                <em>（若 \(W \neq H\)，垂直视场角由宽高比唯一锁定：\(\text{FOV}_v = 2\arctan\!\left(\frac{H}{W}\tan\frac{\text{FOV}_h}{2}\right)\)；观测距离为 \(d\) 时，像素误差 \(\Delta u\) 放大的物理误差为 \(\Delta x \approx \frac{d}{f_x}\Delta u \propto d\)。）</em>
+              </li>
+              <li><strong>模块 ② 从 2D 像素 \((u,v)\) 反投影到 3D 坐标（标准计算机视觉相机系：光轴 \(+z_C\)、图右 \(+x_C\)、图下 \(+y_C\)）</strong>：
+                单个像素 \((u,v)\) 只能确定相机系下的一条归一化视线射线 \({}^C\mathbf{d} = K^{-1}[u,\; v,\; 1]^\top = \left[\dfrac{u-c_x}{f_x},\; \dfrac{v-c_y}{f_y},\; 1\right]^\top\)，必须补充<strong>深度信息</strong>才能唯一恢复三维点：
+                <ul>
+                  <li><strong>情况 A（已知该点沿相机光轴深度 \(Z_C\)）</strong>：\({}^C\mathbf{P} = Z_C\,{}^C\mathbf{d} = \left[Z_C\dfrac{u-c_x}{f_x},\;\; Z_C\dfrac{v-c_y}{f_y},\;\; Z_C\right]^\top\)。</li>
+                  <li><strong>情况 B（已知目标落在基座水平面 \(z = z_{\text{plane}}\) 上 — 射线-平面求交）</strong>：先转出基座系射线方向 \({}^0\mathbf{d} = {}^0_C R\,{}^C\mathbf{d}\)，令射线 \({}^0\mathbf{P}(t) = {}^0\mathbf{p}_C + t\,{}^0\mathbf{d}\) 的 \(z\) 分量等于 \(z_{\text{plane}}\)，一秒解出缩放系数 \(t\)：
+                    \[t = \frac{z_{\text{plane}} - p_{C,z}}{{}^0 d_z} \;\;(t \gt 0), \qquad {}^0\mathbf{P} = {}^0\mathbf{p}_C + t\,{}^0\mathbf{d}\]
+                    <em>（防坑：若把二层高物块真实顶面 \(z_{\text{true}}\) 误当一层低平面 \(z_{\text{wrong}}\) 代入，斜视下会产生沿视线向外漂移的水平视差误差！）</em>
+                  </li>
+                </ul>
+              </li>
+              <li><strong>模块 ③ 手眼标定外参齐次变换链（★ 官方题库 Topic 3.5 必考 100% 命中！）</strong>：
+                <ul>
+                  <li><strong>Eye-in-Hand（眼在手上，相机固连于末端工具 \(\{T\}\)）</strong>：\({}^0_C H(\mathbf{q}) = {}^0_T H(\mathbf{q})\cdot {}^T_C H\)（左下标与右上标相邻抵消！），相机看到的点转基座：\({}^0\tilde{\mathbf{P}} = {}^0_C H\,{}^C\tilde{\mathbf{P}}\)。</li>
+                  <li><strong>求目标相对于工具夹爪 \(\{T\}\) 的局部坐标 \({}^T\mathbf{P}\)（闭式求逆铁律）</strong>：已知 \({}^0_T H = \begin{bmatrix} R_T &amp; \mathbf{p}_T \\ \mathbf{0}^\top &amp; 1 \end{bmatrix}\)，<strong>严禁硬求矩阵伴随逆</strong>，必用闭式逆公式：
+                    \[{}^T_0 H = \big({}^0_T H\big)^{-1} = \begin{bmatrix} R_T^\top &amp; -R_T^\top \mathbf{p}_T \\ \mathbf{0}^\top &amp; 1 \end{bmatrix} \implies {}^T\mathbf{P} = R_T^\top\,{}^0\mathbf{P} - R_T^\top\mathbf{p}_T = R_T^\top\big({}^0\mathbf{P} - \mathbf{p}_T\big)\]
+                  </li>
+                </ul>
+              </li>
+              <li><strong>模块 ④ 动态抓取延迟滑行 &amp; 菲茨定律（Fitts's Law）</strong>：
+                总感知控制延迟 \(\Delta t_{\text{delay}}\) 内运动目标的额外位移 \(\Delta s = v_{\text{target}}\cdot\Delta t_{\text{delay}}\)（L20 Q3 考点）；人类/手眼对准动作时间 \(MT = a + b\log_2\!\left(1 + \dfrac{D}{W}\right)\)。</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="quiz-wrap">
+          <details class="quiz-item">
+            <summary>🏆 【终极一题通 · 六连问融合大母题】串联：相机内参 \(K\) → 手眼正链 \({}^0_C H\) → 像素射线 3D 反投影 \({}^0\mathbf{P}\) → 闭式求逆转工具系 \({}^T\mathbf{P}\) → 堆叠高度视差误差 → 闭环延迟滑行（点击展开完整分步解答）</summary>
+            <div class="quiz-ans">
+              <p><strong>【题目设定（数字已配平，可全程心算/手算！）】</strong><br/>
+              机械臂基座系为 \(\{0\}\)（水平桌面位于 \(z = 0\)）。末端工具夹爪系 \(\{T\}\) 上装有一台腕部针孔相机 \(\{C\}\)（<strong>Eye-in-Hand</strong>，采用标准计算机视觉坐标轴：光轴朝前为 \(+z_C\)，图像向右 \(u\) 增大为 \(+x_C\)，图像向下 \(v\) 增大为 \(+y_C\)）：</p>
+              <ul>
+                <li><strong>相机内参设置</strong>：图像分辨率 \(W \times H = 128 \times 128\)（方形像素，0-based 坐标 \(u,v \in [0, 127]\)），水平视场角 \(\text{FOV}_h = 90^\circ\)（即 \(\frac{\pi}{2}\,\text{rad}\)）。</li>
+                <li><strong>当前时刻工具位姿 \({}^0_T H\)</strong>：工具系 \(\{T\}\) 相对基座 \(\{0\}\) 绕 \(z\) 轴旋转了 \(+90^\circ\)，工具原点位于 \({}^0\mathbf{p}_T = [0.40,\; 0.20,\; 0.70]^\top\,\text{m}\)。</li>
+                <li><strong>手眼标定固定外参 \({}^T_C H\)</strong>：相机镜头中心在工具系下的安装位置为 \({}^T\mathbf{p}_C = [0.10,\; 0,\; -0.10]^\top\,\text{m}\)，手眼旋转矩阵为 \({}^T_C R = \begin{bmatrix} 0 &amp; -1 &amp; 0 \\ -1 &amp; 0 &amp; 0 \\ 0 &amp; 0 &amp; -1 \end{bmatrix}\)。</li>
+                <li><strong>视觉观测</strong>：相机在像素坐标 \((u, v) = (79.5,\; 31.5)\) 处检测到一个<strong>二层叠放方块</strong>的顶面中心，测距传感器测得该顶面真实高度为 \(z_{\text{plane}} = 0.20\,\text{m}\)。</li>
+              </ul>
+              <p><strong>请依次求解以下 6 问（做通这 6 问即覆盖全部相机与手眼数学考点）：</strong><br/>
+              <strong>(a)</strong> 求相机的像素焦距 \(f_x, f_y\)、0-based 主点 \((c_x, c_y)\) 并写出内参矩阵 \(K\)；<br/>
+              <strong>(b)</strong> 写出 \({}^0_T H\) 与 \({}^T_C H\)，通过手眼链式乘法计算当前相机在基座系下的位姿矩阵 \({}^0_C H\)，读出镜头中心的世界位置 \({}^0\mathbf{p}_C\)；<br/>
+              <strong>(c)</strong> 利用射线-平面求交法，将像素 \((79.5,\; 31.5)\) 反投影到三维空间，求该方块顶面中心在基座系下的三维坐标 \({}^0\mathbf{P}\)；<br/>
+              <strong>(d)</strong> 利用齐次变换矩阵的<strong>闭式求逆公式（Closed-form inverse）</strong>求 \({}^T_0 H = ({}^0_T H)^{-1}\)，并算出该目标点相对于当前工具夹爪系 \(\{T\}\) 的局部坐标 \({}^T\mathbf{P}\)；<br/>
+              <strong>(e)</strong> 若算法漏装深度计，错误假设所有方块都是一层高度 \(z_{\text{wrong}} = 0.10\,\text{m}\)，重新反投影会产生多大的水平定位误差 \(\Delta_{xy}\)（单位 \(\text{mm}\)）？<br/>
+              <strong>(f)</strong> 若该方块放在以 \(v_{\text{belt}} = 0.25\,\text{m/s}\) 沿 \(+x_0\) 匀速移动的传送带上，图像采集+推理+控制响应总延迟为 \(80\,\text{ms}\)，延迟期间方块又滑走了多少毫米？</p>
+
+              <hr style="border:none;border-top:1px dashed var(--line);margin:14px 0"/>
+
+              <p><strong>✅ 【零跳步满分标准手算过程】</strong></p>
+              <p><strong>(a) 推导相机内参矩阵 \(K\)</strong>：<br/>
+              因 \(\text{FOV}_h = 90^\circ \implies \tan(\text{FOV}_h/2) = \tan 45^\circ = 1\)，代入公式心算即得：</p>
+              <div class="formula">\[
+              f_x = f_y = \frac{128}{2\tan 45^\circ} = \mathbf{64\,\text{px}}, \qquad
+              c_x = c_y = \frac{128 - 1}{2} = \mathbf{63.5\,\text{px}}, \qquad
+              K = \begin{bmatrix} 64 &amp; 0 &amp; 63.5 \\ 0 &amp; 64 &amp; 63.5 \\ 0 &amp; 0 &amp; 1 \end{bmatrix}
+              \]</div>
+
+              <p><strong>(b) 手眼正运动学链求相机位姿 \({}^0_C H = {}^0_T H \cdot {}^T_C H\)</strong>：<br/>
+              工具绕 \(z\) 轴转 \(+90^\circ\)（\(\cos 90^\circ = 0,\;\sin 90^\circ = 1\)），写出两块 \(4\times 4\) 齐次矩阵并右乘：</p>
+              <div class="formula">\[
+              {}^0_C H = {}^0_T H \, {}^T_C H =
+              \begin{bmatrix} 0 &amp; -1 &amp; 0 &amp; 0.40 \\ 1 &amp; 0 &amp; 0 &amp; 0.20 \\ 0 &amp; 0 &amp; 1 &amp; 0.70 \\ 0 &amp; 0 &amp; 0 &amp; 1 \end{bmatrix}
+              \begin{bmatrix} 0 &amp; -1 &amp; 0 &amp; 0.10 \\ -1 &amp; 0 &amp; 0 &amp; 0 \\ 0 &amp; 0 &amp; -1 &amp; -0.10 \\ 0 &amp; 0 &amp; 0 &amp; 1 \end{bmatrix}
+              = \begin{bmatrix} 1 &amp; 0 &amp; 0 &amp; \mathbf{0.40} \\ 0 &amp; -1 &amp; 0 &amp; \mathbf{0.30} \\ 0 &amp; 0 &amp; -1 &amp; \mathbf{0.60} \\ 0 &amp; 0 &amp; 0 &amp; 1 \end{bmatrix}
+              \]</div>
+              <p>直接从 \({}^0_C H\) 读出：相机姿态 \({}^0_C R = \operatorname{diag}(1, -1, -1)\)（光轴 \(+z_C = [0,0,-1]^\top\) 竖直朝下俯视桌面！），相机镜头中心在基座系下的三维坐标为 \({}^0\mathbf{p}_C = [\mathbf{0.40,\; 0.30,\; 0.60}]^\top\,\text{m}\)。</p>
+
+              <p><strong>(c) 像素 \((79.5,\; 31.5)\) 射线-平面求交反投影求 \({}^0\mathbf{P}\)</strong>：<br/>
+              第一步，算相机系下的归一化像素射线 \({}^C\mathbf{d} = K^{-1}[u,\; v,\; 1]^\top\)：</p>
+              <div class="formula">\[
+              {}^C\mathbf{d} = \begin{bmatrix} \dfrac{u - c_x}{f_x} \\[6pt] \dfrac{v - c_y}{f_y} \\[4pt] 1 \end{bmatrix}
+              = \begin{bmatrix} \dfrac{79.5 - 63.5}{64} \\[6pt] \dfrac{31.5 - 63.5}{64} \\[4pt] 1 \end{bmatrix}
+              = \begin{bmatrix} \dfrac{16}{64} \\[6pt] \dfrac{-32}{64} \\[4pt] 1 \end{bmatrix}
+              = \begin{bmatrix} 0.25 \\ -0.50 \\ 1.00 \end{bmatrix}
+              \]</div>
+              <p>第二步，用 \({}^0_C R\) 把射线方向旋到基座系：\({}^0\mathbf{d} = {}^0_C R\,{}^C\mathbf{d} = \operatorname{diag}(1,-1,-1)[0.25,\;-0.50,\;1.00]^\top = [0.25,\; +0.50,\; -1.00]^\top\)。<br/>
+              第三步，与真实二层方块顶面 \(z_{\text{plane}} = 0.20\,\text{m}\) 求交：</p>
+              <div class="formula">\[
+              t = \frac{z_{\text{plane}} - p_{C,z}}{{}^0 d_z} = \frac{0.20 - 0.60}{-1.00} = \mathbf{0.40} \gt 0
+              \implies {}^0\mathbf{P} = \begin{bmatrix}0.40\\0.30\\0.60\end{bmatrix} + 0.40\begin{bmatrix}0.25\\0.50\\-1.00\end{bmatrix} = \begin{bmatrix}\mathbf{0.50} \\ \mathbf{0.50} \\ \mathbf{0.20}\end{bmatrix}\,\text{m}
+              \]</div>
+
+              <p><strong>(d) 闭式求逆转回工具夹爪坐标系求 \({}^T\mathbf{P}\)（★ 官方笔试 Topic 3.5 核心必考步骤！）</strong>：<br/>
+              已知 \({}^0_T R = \begin{bmatrix}0 &amp; -1 &amp; 0\\1 &amp; 0 &amp; 0\\0 &amp; 0 &amp; 1\end{bmatrix}\)，\({}^0\mathbf{p}_T = \begin{bmatrix}0.40\\0.20\\0.70\end{bmatrix}\)。套闭式求逆公式（<strong>切记平移项是 \(-R_T^\top \mathbf{p}_T\) 而不是 \(-\mathbf{p}_T\)！</strong>）：</p>
+              <div class="formula">\[
+              R_T^\top = \begin{bmatrix}0 &amp; 1 &amp; 0\\-1 &amp; 0 &amp; 0\\0 &amp; 0 &amp; 1\end{bmatrix}, \qquad
+              -R_T^\top \mathbf{p}_T = -\begin{bmatrix}0 &amp; 1 &amp; 0\\-1 &amp; 0 &amp; 0\\0 &amp; 0 &amp; 1\end{bmatrix}\begin{bmatrix}0.40\\0.20\\0.70\end{bmatrix} = \begin{bmatrix}-0.20\\+0.40\\-0.70\end{bmatrix}
+              \implies {}^T_0 H = \begin{bmatrix} 0 &amp; 1 &amp; 0 &amp; -0.20 \\ -1 &amp; 0 &amp; 0 &amp; 0.40 \\ 0 &amp; 0 &amp; 1 &amp; -0.70 \\ 0 &amp; 0 &amp; 0 &amp; 1 \end{bmatrix}
+              \]</div>
+              <p>左乘 \({}^0\tilde{\mathbf{P}} = [0.50,\; 0.50,\; 0.20,\; 1]^\top\) 得目标在工具夹爪局部系下的相对坐标：</p>
+              <div class="formula">\[
+              {}^T\mathbf{P} = R_T^\top\,{}^0\mathbf{P} - R_T^\top\mathbf{p}_T = \begin{bmatrix}0.50\\-0.50\\0.20\end{bmatrix} + \begin{bmatrix}-0.20\\0.40\\-0.70\end{bmatrix} = \begin{bmatrix}\mathbf{0.30} \\ \mathbf{-0.10} \\ \mathbf{-0.50}\end{bmatrix}\,\text{m}
+              \]</div>
+
+              <p><strong>(e) 误用一层高度 \(z_{\text{wrong}} = 0.10\,\text{m}\) 导致的水平视差误差</strong>：<br/>
+              若代入 \(z_{\text{wrong}} = 0.10\,\text{m}\)，则 \(t_{\text{wrong}} = \dfrac{0.10 - 0.60}{-1.00} = 0.50\)，算得错误世界坐标 \({}^0\mathbf{P}_{\text{wrong}} = [0.40,\;0.30,\;0.60]^\top + 0.50[0.25,\;0.50,\;-1.00]^\top = [\mathbf{0.525,\; 0.550,\; 0.100}]^\top\,\text{m}\)。<br/>
+              与真实水平位置 \((0.500,\; 0.500)\) 相比，水平视差偏移高达：</p>
+              <div class="formula">\[
+              \Delta_{xy} = \sqrt{(0.525 - 0.500)^2 + (0.550 - 0.500)^2} = \sqrt{0.025^2 + 0.050^2} \approx 0.0559\,\text{m} = \mathbf{55.9\,\text{mm}} \quad\text{（沿着斜视线向外严重漂移，必抓空！）}
+              \]</div>
+
+              <p><strong>(f) 闭环延迟期间传送带目标滑行距离</strong>：<br/>
+              \(\Delta t_{\text{delay}} = 80\,\text{ms} = 0.08\,\text{s}\)，在修正或落爪指令生效前，方块已沿 \(+x_0\) 额外滑走 \(\Delta s = v_{\text{belt}} \cdot \Delta t_{\text{delay}} = 0.25\,\text{m/s} \times 0.08\,\text{s} = 0.020\,\text{m} = \mathbf{20\,\text{mm}}\)（必须在目标预测位置上提前加上这段前馈补偿量！）。</p>
+            </div>
+          </details>
+
+          <details class="quiz-item">
+            <summary>📌 【附：官方期末复习题库 Practice Questions Topic 3.5 原题验证】2D 平面相机 \(\{C\}\) → 基座 \(\{0\}\) → 工具 \(\{T\}\) 坐标变换（点击展开分步解答）</summary>
+            <div class="quiz-ans">
+              <p><strong>【官方原题译文（Practice Questions Reduced Set · Page 3 Topic 3.5）】</strong>：相机坐标系 \(\{C\}\) 相对于基座坐标系 \(\{0\}\) 旋转了 \(180^\circ\)，且其原点在 \(\{0\}\) 中位于 \([2,\; 2]^\top\)。相机观测到一个物体位于 \({}^C\mathbf{P} = [1,\; -1]^\top\)。工具坐标系 \(\{T\}\) 与基座 \(\{0\}\) 朝向相同（旋转角 \(0^\circ\)），其原点在 \(\{0\}\) 中位于 \([1,\; 1]^\top\)。<strong>(a)</strong> 求 \({}^0\mathbf{P}\)；<strong>(b)</strong> 求 \({}^T\mathbf{P}\)。</p>
+              <p><strong>✅ 标准满分手算</strong>：<br/>
+              <strong>(a)</strong> 因 \(\cos 180^\circ = -1,\;\sin 180^\circ = 0\)，写出 \(3\times 3\) 平面齐次变换矩阵 \({}^0_C H\) 并左乘 \({}^C\tilde{\mathbf{P}}\)：</p>
+              <div class="formula">\[
+              {}^0\tilde{\mathbf{P}} = {}^0_C H \, {}^C\tilde{\mathbf{P}} = \begin{bmatrix} -1 &amp; 0 &amp; 2 \\ 0 &amp; -1 &amp; 2 \\ 0 &amp; 0 &amp; 1 \end{bmatrix} \begin{bmatrix} 1 \\ -1 \\ 1 \end{bmatrix} = \begin{bmatrix} -1 + 0 + 2 \\ 0 + 1 + 2 \\ 1 \end{bmatrix} = \begin{bmatrix} \mathbf{1} \\ \mathbf{3} \\ 1 \end{bmatrix} \implies {}^0\mathbf{P} = \begin{bmatrix} \mathbf{1} \\ \mathbf{3} \end{bmatrix}
+              \]</div>
+              <p><strong>(b)</strong> 工具系与基座同向（\(R_T = I_2\)）、原点 \(\mathbf{p}_T = [1,\; 1]^\top\)，闭式求逆 \({}^T_0 H = \begin{bmatrix} I_2 &amp; -\mathbf{p}_T \\ \mathbf{0}^\top &amp; 1 \end{bmatrix}\)：</p>
+              <div class="formula">\[
+              {}^T\mathbf{P} = R_T^\top\big({}^0\mathbf{P} - \mathbf{p}_T\big) = \begin{bmatrix} 1 - 1 \\ 3 - 1 \end{bmatrix} = \begin{bmatrix} \mathbf{0} \\ \mathbf{2} \end{bmatrix}
+              \]</div>
+            </div>
+          </details>
+        </div>
 
         <h2>1. 腕部视觉传感器安装与 Webots 相机坐标轴大坑（Part 1 · P01–P12）</h2>
         <p>在动手写任何图像处理或逆运动学代码之前，机器人系统工程的第一铁律是<strong>搞清任务功能架构、物理环境约束参数以及传感器局部坐标轴定义</strong>。本节完整覆盖 PPT 第 1–12 页的全部设计要点与 MATLAB 硬件自检代码。</p>
