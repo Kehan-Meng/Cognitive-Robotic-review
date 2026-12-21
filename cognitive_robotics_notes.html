@@ -470,16 +470,21 @@
     .quiz-wrap{margin-top:26px}
     details.quiz-item{
       border:1px solid var(--line);border-radius:11px;background:var(--soft);
-      margin:10px 0;padding:12px 16px;
+      margin:12px 0;padding:13px 16px;
     }
     details.quiz-item summary{
-      cursor:pointer;font-weight:700;font-size:15px;color:var(--text);
-      list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;
+      cursor:pointer;font-weight:700;font-size:15px;line-height:1.68;color:var(--text);
+      list-style:none;display:block;position:relative;padding-right:118px;
     }
     details.quiz-item summary::-webkit-details-marker{display:none}
     details.quiz-item summary::after{
-      content:'展开参考答案 ▾';font-size:11.5px;font-weight:700;color:var(--accent);
-      white-space:nowrap;
+      content:'展开参考答案 ▾';font-size:11.5px;font-weight:750;color:var(--accent);
+      white-space:nowrap;position:absolute;right:0;top:2px;
+      background:rgba(94,80,200,.10);border:1px solid rgba(94,80,200,.24);
+      padding:2px 10px;border-radius:999px;line-height:1.5;
+    }
+    body.dark details.quiz-item summary::after{
+      background:rgba(155,140,255,.15);border-color:rgba(155,140,255,.32);color:#cfc7ff;
     }
     details.quiz-item[open] summary::after{content:'收起答案 ▴'}
     details.quiz-item .quiz-ans{
@@ -10190,7 +10195,17 @@ th = atan2(sin(th + dth), cos(th + dth));          % 角度归一化包裹到 [-
       </div>
       <article class="paper">
         <h1>Lecture 9｜概率状态估计：传感器融合、卡尔曼/EKF 与粒子滤波</h1>
-        <blockquote>
+        <div class="lec-tab-bar" role="tablist" aria-label="本讲学习模式切换">
+          <button class="lec-tab-btn active" data-lec-tab="slides" type="button">
+            <span>📖 PPT 逐页精讲</span>
+          </button>
+          <button class="lec-tab-btn" data-lec-tab="review" type="button">
+            <span>🎯 文理科考点总结 &amp; 预测题库</span>
+            <span class="lt-badge">PPT提炼 + 进阶母题</span>
+          </button>
+        </div>
+        <div class="lec-tab-pane active" data-lec-pane="slides">
+<blockquote>
           <p><strong>全讲核心主线（期末必考大户！）</strong>：Lecture 8 已经证明纯轮式里程计（Wheel Odometry）的误差会随时间无界累积，早晚漂到十万八千里；而现实中的外部传感器同样充满随机噪声、系统零偏与离群点——<em>“当运动预测与外部传感器读数打架、或者两个不完美的传感器读数互相矛盾时，机器人到底该信谁？”</em><br/>
           全讲答案浓缩成贝叶斯一行黄金法则：<strong>\(\text{posterior} \propto \text{likelihood} \times \text{prior}\)（按各自的不确定度/方差倒数动态分配信任权重！）</strong>。本讲是整门课期末计算题的头号重镇（往届期末卷在此连考三道硬核大题：<strong>标量卡尔曼滤波、运动学状态空间矩阵 \((A, B)\) 构建、以及多维 \(2\times 2\) 矩阵卡尔曼滤波五步递推手算</strong>）。下面我们严格按官方 PPT 页码脉络，把每一页图示、公式推导、代码实现与手算陷阱掰碎讲透！</p>
         </blockquote>
@@ -11187,6 +11202,499 @@ end</code></pre>
           <div class="source-list-title">SLIDE MAP / 本讲已收录原页（19 页核心 PPT 100% 逐页嵌入精讲）</div>
           <div class="source-item">P02 (Odometry to Bayes Rule) · P07–P09, P11 (Sensor Specs, MPU-6050 Datasheet to \(R\), Error Mechanisms &amp; \(\Delta^2/12\), Linear Calibration &amp; \(R=s^2\)) · P14 (Inverse-Variance Weighting &amp; Complementary Tilt Filter) · P17–P20 (Bayes Filter Definitions, Predict-Correct Loop, 10-Cell 3-Door Corridor Example, Markov Assumptions &amp; Outlier Gating) · P23–P24, P26–P28 (Five Lines of KF &amp; Joseph Form, 1D KF Worked Example + P25 MATLAB + 2D Matrix KF, \(Q/R\) Tuning &amp; Innovation \(S\), EKF Theory &amp; Diff-Drive Jacobians \(J_A, J_u, J_H\)) · P30–P31, P33–P34 (Particle Filter Representation, Sample-Weight-Resample Loop &amp; \(N_{\text{eff}}\) + P32 MATLAB, e-puck MCL Convergence &amp; Kidnapped Recovery, KF/EKF/PF Selection Table)</div>
         </div>
+        </div>
+        <div class="lec-tab-pane" data-lec-pane="review">
+  <div class="review-filter-bar">
+    <span class="rf-label">快速筛选：</span>
+    <button class="rf-btn active" data-rf="all" type="button">全部（文科 + 理科）</button>
+    <button class="rf-btn" data-rf="arts" type="button">📝 仅看文科必记（PPT 全页提炼）</button>
+    <button class="rf-btn" data-rf="stem" type="button">🧮 仅看理科公式 &amp; 题库</button>
+  </div>
+
+  <div class="review-arts-block">
+    <h2>📝 文科必记考点总结（重读原始 PPT 全 39 页逐点提炼）</h2>
+    <p class="review-intro">以下文字考点严格重读 <code>Lecture_09_Probabilistic_State_Estimation.pdf</code> 全部 39 页原始幻灯片与小字注解逐条精炼，完整覆盖传感器指标与误差表、执行器限制与混叠、标定机理、逆方差与互补滤波假设、贝叶斯递推与批判性假设、KF/EKF/粒子滤波对比选型及随堂 Quiz Q1–Q5 与课后 Reflection 满分答法，可直接抄入笔记本备考简答题与论述题：</p>
+
+    <h3>1. 从里程计漂移到概率状态估计 &amp; 传感器/执行器误差机理（P01–P12）</h3>
+    <ul>
+      <li><strong>为什么必须引入概率状态估计（P02）</strong>：承接 L8，轮式里程计误差会随时间无界累积，且<strong>航向角误差会持续放大后续位置误差</strong>；因此必须显式表征位姿不确定度（pose uncertainty），并用不确定度模型融合运动预测与外部互补观测：\(\text{posterior} \propto \text{likelihood} \times \text{prior}\)。融合质量取决于运动模型、观测模型与误差独立性假设的有效性（P02, P13）。</li>
+      <li><strong>本体/外感传感器与执行器局限（P06, P10）</strong>：
+        <ul>
+          <li><strong>常用传感器测量物理量（P06）</strong>：编码器（Encoders）测关节或车轮转角；陀螺仪（Gyroscopes）测角速度；加速度计（Accelerometers）测<strong>比力（specific force，即非引力外力加速度，静止时测重力反方向支撑力）</strong>；LiDAR 测距离（range）；深度相机测深度/距离；<strong>单目相机图像本身通常无法直接提供米制绝对深度（monocular images alone do not generally provide metric depth）</strong>。加性观测误差模型记为 \(\mathbf{z} = h(\mathbf{x}) + \mathbf{v}\)。</li>
+          <li><strong>执行器五大物理非理想特性（Actuator Limitations · P06, P10 必背英文术语）</strong>：① <strong>Backlash（齿隙/回程间隙）</strong>：正反转切换时的空程丢失运动（lost motion during reversal）；② <strong>Deadband（死区）</strong>：微小控制指令因静摩擦等无法产生任何物理响应；③ <strong>Saturation（饱和）</strong>：输出触及电机力矩/转速物理上限；④ <strong>Temperature（温度漂移）</strong>：发热改变内阻与可用输出性能；⑤ <strong>Latency（延迟）</strong>：下发控制指令到产生实际物理运动之间的时间滞后。</li>
+        </ul>
+      </li>
+      <li><strong>传感器六大核心技术指标与黄金辨析（Sensor Specifications · P07–P08）</strong>：
+        <ul>
+          <li><strong>Accuracy（准确度）vs Precision（精密度）</strong>：Accuracy 是测量值接近真实参考值的程度（由系统误差/偏置决定，<strong>通过标定 Calibration 消除系统误差</strong>）；Precision 是重复测量的一致性/分散度（由随机噪声决定，<strong>通过滤波 Filtering 抑制随机噪声，但滤波可能引入相位延迟 delay</strong>）。<strong>Accuracy \(\neq\) Precision</strong>！</li>
+          <li><strong>Noise density（噪声谱密度）与等效带宽 \(B_{\text{eq}}\)（P07–P08）</strong>：单位为 \(\text{unit}/\sqrt{\text{Hz}}\)（如 MPU-6050 陀螺 \(n_d = 0.005\,^\circ/\text{s}/\sqrt{\text{Hz}}\)），<strong>必须结合实际滤波等效噪声带宽 \(B_{\text{eq}}\) 才能换算为离散测量标准差 \(\sigma_\omega \approx n_d\sqrt{B_{\text{eq}}}\) 及滤波器观测方差 \(R = \sigma_\omega^2\)</strong>，同时须注意角度（\(^\circ/\text{s}\)）与弧度（\(\text{rad/s}\)）的单位平方换算！</li>
+          <li><strong>Resolution（分辨率）</strong>：输出端能分辨的最小输入变化量（如 16 位 ADC 在 \(\pm 250^\circ/\text{s}\) 量程下灵敏度 \(131\,\text{counts}/(^\circ/\text{s})\)，步长 \(q = 1/131 \approx 0.00763^\circ/\text{s}\)；又如 P12 e-puck 轮半径 \(r=20.5\,\text{mm}\)，若 \(N=16\) 每脉冲高达 \(8.05\,\text{mm/count}\)，走 \(4\,\text{mm}\) 可能出现 \(0\) 脉冲跳变导致短步无即时运动反馈！）。</li>
+          <li><strong>Response / Bandwidth（响应时间与可用频率范围）</strong>、<strong>Sampling rate（采样率 \(f_s\)）</strong>、<strong>Reliability &amp; Range（可靠性与量程：选量程须兼顾避免饱和 Saturation 与保留足够分辨率 Resolution，P08）</strong>。</li>
+        </ul>
+      </li>
+      <li><strong>四大常见测量误差机理与应对策略表（完整还原 P09）</strong>：
+        <table>
+          <thead>
+            <tr>
+              <th>误差机理（Mechanism）</th>
+              <th>典型表现（Typical Effect）</th>
+              <th>工程应对方法（Response）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Noise（随机噪声）</strong></td>
+              <td>随机波动（可能时间相关），去除偏置后通常近似零均值</td>
+              <td>统计表征方差（Characterise）并进行滤波（Filter）</td>
+            </tr>
+            <tr>
+              <td><strong>Bias（固定零偏）</strong></td>
+              <td>恒定的系统性偏移（Systematic offset，如静止陀螺均值 \(+0.4^\circ/\text{s}\)）</td>
+              <td>离线标定扣除（Calibrate）或作为增广状态在线估计（Estimate）</td>
+            </tr>
+            <tr>
+              <td><strong>Sensor drift（慢变漂移）</strong></td>
+              <td>零偏或比例参数随时间/温度缓慢变化（Changing offset or parameters）</td>
+              <td>引入合适的无漂移外部参考源持续跟踪修正（Track using suitable references）</td>
+            </tr>
+            <tr>
+              <td><strong>Quantisation（量化误差）</strong></td>
+              <td>有限离散输出步长 \(\Delta\) 造成的阶梯截断</td>
+              <td>合理建模分辨率；满足均匀分布 \([-\Delta/2, \Delta/2]\) 假设时等效方差为 \(\Delta^2/12\)</td>
+            </tr>
+          </tbody>
+        </table>
+      </li>
+      <li><strong>采样混叠（Aliasing）与传感器标定铁律（P10–P11）</strong>：
+        <ul>
+          <li><strong>奈奎斯特采样定理（Nyquist Criterion · P10）</strong>：带限信号必须满足 \(f_s \gt 2 f_{\max}\)（工程上需留足余量），且<strong>必须在采样前加装模拟抗混叠低通滤波器（anti-alias filter before sampling）</strong>，数字采样后再滤波无法挽回混叠！（P10 经典例子：\(60\,\text{Hz}\) 正弦波以 \(f_s = 50\,\text{Hz}\) 采样会混叠伪装成 \(|60 - 50| = 10\,\text{Hz}\) 假低频信号！）。多速率传感器融合还必须严格对齐时间戳（align timestamps with prediction times）。</li>
+          <li><strong>线性标定与验证（Calibration · P11 &amp; Official Topic 9.1）</strong>：模型 \(z = a x + b + \epsilon\)。<strong>只在单一已知距离重复测量只能估计该点处的总偏移，无法同时解出比例因子 scale \(a\) 与零偏 bias \(b\)</strong>——必须使用<strong>多个不同已知参考真值（several known reference values）</strong>拟合直线斜率 \(a\) 与截距 \(b\)，用残差样本方差 \(s^2\) 表征<strong>单次测量方差 \(R = s^2\)</strong>（注意：\(N\) 次独立测量均值的方差是 \(s^2/N\)，<strong>千万不能把均值的方差 \(s^2/N\) 误填进单步滤波器的 \(R\) 中</strong>；若样本存在自相关也会改变均值不确定度），并在独立验证集上检验（validate on a separate batch）。</li>
+        </ul>
+      </li>
+    </ul>
+
+    <h3>2. 传感器融合（Sensor Fusion）：逆方差加权、互补滤波与漂移/野值陷阱（P13–P15）</h3>
+    <ul>
+      <li><strong>逆方差加权融合的前提与物理直觉（P14 &amp; Topic 9.2）</strong>：在<strong>两个传感器无偏（unbiased）、高斯误差相互独立（independent）且先验平坦（flat prior）</strong>的假设下，最优后验均值按<strong>方差倒数（即信息度 precision \(1/\sigma_i^2\)）</strong>加权，方差越小权重越大；融合后的高斯乘积必须归一化，且融合方差 \(\sigma_f^2 = (\sigma_1^{-2} + \sigma_2^{-2})^{-1}\) 严格小于任一单个传感器的方差。</li>
+      <li><strong>互补倾角滤波器（Complementary Tilt Filter · P14 必考假设！）</strong>：\(\hat{\theta}_k = \alpha(\hat{\theta}_{k-1} + \omega_{g,k}\Delta t) + (1-\alpha)\theta_{a,k}\)（一阶离散化常取 \(\alpha = \tau/(\tau + \Delta t)\)，\(\tau\) 为时间常数）：
+        <ul>
+          <li><strong>频域互补分工</strong>：利用<strong>陀螺仪积分捕获高频快速旋转变化</strong>（短期准、长期积分低频漂移），利用<strong>加速度计倾角提供低频慢速重力基准纠偏</strong>（长期无漂移、短期受运动加速度高频干扰）。</li>
+          <li><strong>两大硬性物理限制（P14 小字高频考点）</strong>：① <strong>加速度计测倾角假设重力在比力测量中占绝对主导（assumes gravity dominates measured acceleration）</strong>——若机器人在剧烈线加速或撞击中，加速度计测到的是合力而非纯重力，倾角基准失真；② <strong>重力矢量平行于偏航轴，因此重力永远无法提供航向角/偏航角信息（Gravity does NOT provide yaw）</strong>（测 Yaw 需磁力计、视觉或激光雷达）！</li>
+        </ul>
+      </li>
+      <li><strong>工程现实陷阱：小方差里程计“自信地跑偏”（P15 Activity 2 核心洞察）</strong>：<strong>极小的单步随机噪声方差并不代表没有未建模的系统偏置或累积漂移（A small random-noise variance does NOT represent an unmodelled bias）</strong>！若错误地给持续漂移的里程计赋予一个固定不变的极小位置方差，融合器会盲目信任里程计而拒绝外部绝对观测，导致融合结果跟着里程计一起大幅跑偏。正确做法是：① 对里程计的不确定度随运动步长动态增长建模（即预测步 \(P^- = APA^\top + Q\)）；② 统一坐标系与时间戳；③ 对突变大残差做合理的统计门限野值剔除（outlier gating）。</li>
+    </ul>
+
+    <h3>3. 贝叶斯状态估计递推循环与五大批判性假设（P16–P20）</h3>
+    <ul>
+      <li><strong>先验、似然与后验的严格映射（P17–P18）</strong>：
+        <ul>
+          <li><strong>上一拍后验 \(\text{bel}(x_{t-1})\)</strong>：融合到 \(t-1\) 时刻全部历史观测后的状态分布；<strong>注意不能直接拿 \(\text{bel}(x_{t-1})\) 当作 \(t\) 时刻的先验</strong>，必须先经运动模型向前传播（predict forward before using it as the current prior，P17）！</li>
+          <li><strong>预测步（Predict / Motion Update · P18）</strong>：\(\overline{\text{bel}}(x_t) = \int p(x_t \mid x_{t-1}, u_t)\,\text{bel}(x_{t-1})\,dx_{t-1}\)，利用控制/里程计输入 \(u_t\) 与运动模型传播信念并计入打滑等运动不确定度（尚未看当前传感器 \(z_t\)）。<strong>若只反复执行预测步而无外部观测修正，就退化为纯航位推算（dead reckoning，P18）</strong>。</li>
+          <li><strong>修正步（Correct / Measurement Update · P18）</strong>：\(\text{bel}(x_t) = \eta\,p(z_t \mid x_t)\,\overline{\text{bel}}(x_t)\)，用传感器观测似然 \(p(z_t \mid x_t)\) 对各候选状态重新加权，再乘以归一化常数 \(\eta = 1/P(z_t)\) 使概率总和/积分为 \(1\)。</li>
+          <li><strong>P18–P19 深度辨析</strong>：<em>“预测和修正并不总是简单地变宽和变窄（do not always simply widen and narrow）”</em>——如 P19 三扇一模一样的门走廊，看到一次“门”把三个门格概率同时抬高为 \(0.1875\)（墙格压低为 \(0.0625\)，门与墙的赔率比放大 3 倍），<strong>产生了三个分离的峰值（多模态信念 multimodal belief）</strong>，单次观测并不能区分究竟在哪一扇门前！</li>
+        </ul>
+      </li>
+      <li><strong>贝叶斯滤波的四大模型假设与鲁棒防护（P20）</strong>：
+        <ol>
+          <li><strong>马尔可夫假设（Markov assumption）</strong>：当前状态 \(x_t\) 已充分概括全部历史信息，足以预测下一状态与当前观测（若环境中存在未放进状态向量的动态慢变干扰或温度偏置，马尔可夫性即被破坏）；</li>
+          <li><strong>运动与观测模型准确</strong>：真实动力学与噪声分布与建模一致；</li>
+          <li><strong>观测噪声条件独立（Conditional independence）</strong>：若误差存在时间或跨传感器相关性，必须显式增广建模；</li>
+          <li><strong>高置信野值劫持风险（A confident outlier can hijack the belief）</strong>：方差被严重低估的异常读数会把单峰高斯均值猛拽偏离真值；工程上必须采用<strong>新息残差门控（residual gating，如马氏距离/归一化新息检验）、不确定度膨胀（inflate uncertainty）或重尾似然分布（heavy-tailed likelihoods，如 Cauchy/Huber 混合模型）</strong>来兜底。</li>
+        </ol>
+      </li>
+    </ul>
+
+    <h3>4. 卡尔曼滤波（KF）、扩展卡尔曼滤波（EKF）与 \(Q, R\) 工程调参诊断（P21–P28）</h3>
+    <ul>
+      <li><strong>为什么线性高斯 KF 拥有精确闭式解？（P21–P23, P35）</strong>：初始信念为高斯分布 \(\mathcal{N}(\hat{\mathbf{x}}_0, P_0)\) \(\to\) 经线性变换加高斯过程噪声后，预测分布<strong>严格保持高斯</strong> \(\to\) 再与线性高斯观测似然相乘归一化，两个高斯的归一化乘积<strong>依然严格是高斯分布</strong>，其均值与协方差的解析代数更新恰好就是 KF 五步方程（KF 对线性高斯系统是<strong>精确贝叶斯最优解</strong>，而非近似！）。注意 P22 严谨表述：<em>观测更新在所假设的模型下减小估计协方差 \(P\)，但并不保证每一次随机抽样的实际瞬时误差都单调减小</em>；P23 工程实现常采用<strong>约瑟夫形式（Joseph form）</strong> \(P = (I-KH)P^-(I-KH)^\top + KRK^\top\) 保证浮点运算下协方差矩阵严格对称半正定。</li>
+      <li><strong>卡尔曼增益 \(K\) 的两端物理极限（P23, P36 Q3）</strong>：对于标量直接观测 \(H=1, P^- \gt 0\)，\(K = P^-/(P^- + R)\)：
+        <ul>
+          <li>当 \(R \to 0\)（传感器极其精确无噪）时，<strong>\(K \to 1\)</strong>，后验 \(\hat{x} \to z\)，完全相信传感器读数；</li>
+          <li>当 \(R \to \infty\)（传感器完全失灵/噪声无穷大）时，<strong>\(K \to 0\)</strong>，后验 \(\hat{x} \to \hat{x}^-,\; P \to P^-\)，完全忽略传感器，保持纯运动预测（注：矩阵观测 \(H \neq I\) 时 \(R \to 0\) 极限为 \(KH \to I\) 在可观子空间投影，并非简单标量 \(1\)）。</li>
+        </ul>
+      </li>
+      <li><strong>★ \(Q\) 与 \(R\) 失配症状与工程师调参诊断法（P26 &amp; P36 Q5 必考简答！）</strong>：
+        <table>
+          <thead>
+            <tr>
+              <th>参数失配方向</th>
+              <th>主导权偏向</th>
+              <th>典型输出曲线症状（Symptoms）</th>
+              <th>工程隐患</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>\(R\) 设太小 / \(Q\) 设太大</strong></td>
+              <td>过度信任传感器观测（\(K\) 偏大）</td>
+              <td>滤波曲线几乎与原始带噪测量一样毛刺抖动（noisy as raw measurements）</td>
+              <td>对传感器野值（outliers）极度敏感，易引发剧烈跳变</td>
+            </tr>
+            <tr>
+              <td><strong>\(R\) 设太大 / \(Q\) 设太小</strong></td>
+              <td>过度迷信运动模型预测（\(K\) 偏小）</td>
+              <td>平滑但<strong>在急转弯/机动时响应严重滞后（lags during turns）</strong>，甚至曲线逐渐偏离真实轨迹（diverges）</td>
+              <td>低估过程不确定度 \(Q\) 会导致滤波器<strong>盲目自信（overconfident：协方差 \(P\) 很小但真实误差很大！）</strong></td>
+            </tr>
+          </tbody>
+        </table>
+        <ul>
+          <li><strong>工程师诊断工具——新息检验（Innovation Consistency Check · P26, P36 Q5, P39）</strong>：检查新息序列 \(\boldsymbol{\nu}_k = \mathbf{z}_k - H\hat{\mathbf{x}}_k^-\) 及其新息协方差 \(S_k = H P_k^- H^\top + R\)。健康调参下，新息应为<strong>零均值、时间不相关白噪声</strong>，且标量归一化新息 \(\nu_k / \sqrt{S_k}\) 约 \(95\%\) 落在 \([-2, +2]\) 内（多维则检查马氏距离平方 \(d^2 = \boldsymbol{\nu}_k^\top S_k^{-1}\boldsymbol{\nu}_k\) 是否服从 \(\chi^2\) 分布；这也正是 P39 面对“\(50\,\text{m}\) 巨大测量残差”时判定接收还是作为野值剔除的核心统计门限依据！）。</li>
+        </ul>
+      </li>
+      <li><strong>扩展卡尔曼滤波（EKF）原理、局限与可观性洞察（P27–P28, P39）</strong>：
+        <ul>
+          <li><strong>核心机制（P27）</strong>：真实差速底盘运动含 \(\sin\theta, \cos\theta\)，地标测距含平方根，均为非线性；EKF 用<strong>原始非线性函数 \(f(\hat{\mathbf{x}}_{k-1}, \mathbf{u}_k)\) 和 \(h(\hat{\mathbf{x}}_k^-)\) 精确传播均值</strong>，并在<strong>当前均值估计点处做一阶泰勒展开求局部雅可比矩阵 \(A_k = \left.\frac{\partial f}{\partial\mathbf{x}}\right|_{\hat{\mathbf{x}}_{k-1},\mathbf{u}_k}\) 与 \(H_k = \left.\frac{\partial h}{\partial\mathbf{x}}\right|_{\hat{\mathbf{x}}_k^-}\)</strong> 来近似传播协方差。</li>
+          <li><strong>三大固有缺陷（P27）</strong>：① 局部线性化仅在当前估计点附近有效，<strong>强非线性或初始位姿不确定度过大（如航向角误差很大）会导致线性化严重失真甚至滤波器发散（divergence）</strong>；② 雅可比推导与求值增加计算负担且易写错；③ 本质仍维持<strong>单一高斯分布（single Gaussian）</strong>，无法表达对称走廊中分离的多位置假设。</li>
+          <li><strong>单地标仅测距的可观性（P28 &amp; P39 Reflection）</strong>：观测单个已知地标的距离 \(\rho = \sqrt{(x-\ell_x)^2 + (y-\ell_y)^2}\)，其雅可比 \(J_H = [(x-\ell_x)/\rho,\; (y-\ell_y)/\rho,\; 0]\) 第 3 列为 \(0\)——<strong>单次纯距离测量仅能立即约束机器人沿“机器人—地标连线（径向）”方向的位置分量</strong>（机器人落在以地标为圆心、\(\rho\) 为半径的圆周上，切向位置与航向角 \(\theta\) 单拍不可观）；唯有结合里程计连续运动从不同方位多次测距（triangulation through motion），完整位姿 \((x, y, \theta)\) 才变得可观！</li>
+        </ul>
+      </li>
+    </ul>
+
+    <h3>5. 粒子滤波（PF / 蒙特卡洛定位 MCL）、绑架恢复与三大滤波器选型总表（P29–P39）</h3>
+    <ul>
+      <li><strong>粒子滤波核心机制与优势（P30–P32）</strong>：用一组带归一化权重的离散状态样本 \(\{(x^{(i)}, w^{(i)})\}_{i=1}^N\) 近似任意概率分布：<code>① 运动采样预测（Sample motion model + noise） → ② 按观测似然重加权并归一化（Weight &amp; normalise，代码中用对数权重 log-weights 防止数值下溢 underflow，P32） → ③ 按需重采样（Resample when N_eff &lt; threshold，如系统重采样 Systematic resampling 并重置权重为 1/N） → ④ 状态输出（单峰取加权均值，多峰报告主导簇及概率）</code>。<strong>无需任何雅可比线性化，天然支持非高斯与多模态分离假设</strong>（避免像单高斯那样把“走廊 A”和“走廊 B”两个有效位姿平均到中间一堵穿墙的非法位置上，P30！）。</li>
+      <li><strong>粒子退化、样本贫化与机器人绑架问题（Kidnapped Robot Problem · P31–P33 必考小字！）</strong>：
+        <ul>
+          <li><strong>按需重采样原因</strong>：频繁无条件重采样会导致粒子多样性迅速丧失（样本贫化 sample impoverishment），因此仅当 \(N_{\text{eff}} = 1/\sum (w^{(i)})^2\) 跌破阈值（如 \(N/2\)）时才重采样；当跳过重采样时，下一步必须<strong>累乘保留上一拍旧权重</strong> \(\tilde{w}_k^{(i)} = w_{k-1}^{(i)} p(z_k\mid x_k^{(i)})\)（P31–P32）！注意：<em>高 \(N_{\text{eff}}\) 仅代表权重均匀，并不自动保证粒子覆盖了正确的真实状态空间（P31）</em>。</li>
+          <li><strong>绑架恢复铁律（P33）</strong>：当粒子群已收敛到某处后机器人被突然搬走（sudden relocation / kidnapped），真实新位置附近已无任何存活粒子；<strong>单靠重采样绝不可能凭空恢复已丢失的位置假设（Resampling alone does NOT reliably restore lost hypotheses，因为重采样只能复制现有粒子！）</strong>，必须通过监测平均观测似然骤降，<strong>主动向全局注入随机粒子（random-particle injection）或触发全局重初始化（reinitialisation）</strong>。</li>
+        </ul>
+      </li>
+      <li><strong>KF vs EKF vs 粒子滤波（PF）官方终极选型对比表（完整还原 P34 &amp; P35 家族谱系）</strong>：
+        <table>
+          <thead>
+            <tr>
+              <th>选型维度（Criterion）</th>
+              <th>标准卡尔曼滤波（KF）</th>
+              <th>扩展卡尔曼滤波（EKF）</th>
+              <th>粒子滤波（Particle Filter / MCL）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>模型处理方式</strong></td>
+              <td>严格线性模型 + 高斯噪声（精确闭式解）</td>
+              <td>非线性模型，且在当前均值处局部一阶雅可比线性化足够准确</td>
+              <td>任意非线性 / 非高斯模型（只要能正向采样运动模型并计算观测似然，无需雅可比）</td>
+            </tr>
+            <tr>
+              <td><strong>信念分布形状</strong></td>
+              <td>单峰高斯分布（Exact Gaussian）</td>
+              <td>单峰高斯近似（Local Gaussian approximation）</td>
+              <td>加权样本近似，<strong>支持任意非对称及多模态（Multimodal）分离假设</strong></td>
+            </tr>
+            <tr>
+              <td><strong>典型机器人应用</strong></td>
+              <td>线性目标跟踪、直接线性多传感器融合</td>
+              <td>已知初值的非线性局部位姿跟踪（IMU+里程计融合、小规模 EKF-SLAM）</td>
+              <td><strong>未知初始位姿的全局定位（Global localisation，尤其对称建筑）</strong>、绑架恢复</td>
+            </tr>
+            <tr>
+              <td><strong>计算开销决定因素</strong></td>
+              <td>取决于状态与观测矩阵维度（小状态极快）</td>
+              <td>矩阵运算 + 非线性函数与雅可比矩阵求值</td>
+              <td>强烈依赖粒子总数 \(N\)（高维状态空间面临粒子数指数爆炸 Curse of dimensionality）</td>
+            </tr>
+          </tbody>
+        </table>
+        <em>（P35 贝叶斯滤波家族拓展速记：<strong>Information Filter 信息滤波器</strong>用精度矩阵 \(\Omega = P^{-1}\) 与信息向量表征；<strong>UKF 无迹卡尔曼滤波</strong>用确定性 Sigma 点传播均值与协方差，免求导且二阶精度优于 EKF；<strong>Rao-Blackwellised PF</strong> 对部分变量采样、其余变量条件解析滤波，如 FastSLAM；<strong>Histogram Filter 直方图滤波</strong>在离散网格上精确维护概率。）</em>
+      </li>
+      <li><strong>P36 随堂 Formative Quiz Q1–Q5 官方标准速答核对</strong>：
+        <ul>
+          <li><strong>Q1（静止陀螺平均读数 \(+0.4^\circ/\text{s}\)）</strong>：属于<strong>系统零偏（Bias / systematic offset）</strong>；应在静止标定期估计该偏置并从后续读数中扣除（若随温漂慢变则在滤波器状态向量中在线跟踪估计陀螺零偏）。</li>
+          <li><strong>Q2（融合 \(z_1=5, \sigma_1^2=1\) 与 \(z_2=6, \sigma_2^2=4\)）</strong>：\(\hat{x} = \frac{5/1 + 6/4}{1/1 + 1/4} = \frac{6.5}{1.25} = \mathbf{5.2}\)，融合方差 \(\sigma_f^2 = \frac{1\times 4}{1+4} = \mathbf{0.8}\)。</li>
+          <li><strong>Q3（\(H=1, P^-\gt 0\)，当 \(R\to 0\) 时 \(K\) 如何变化）</strong>：\(K = \frac{P^-}{P^- + R} \to \mathbf{1}\)，后验完全信任并贴合当前测量 \(z\)。</li>
+          <li><strong>Q4（对称建筑内任意未知起点出发选 KF、EKF 还是 PF）</strong>：必选<strong>粒子滤波（PF）</strong>！因为对称走廊未知起点会产生<strong>多模态（multimodal）分离位姿假设</strong>，KF/EKF 的单峰高斯无法表达多个分离峰值（均值甚至会落在非法区域），而 PF 可同时在各对称位置维持粒子簇并随运动观测逐步消歧收敛。</li>
+          <li><strong>Q5（滤波曲线很平滑但转弯响应迟钝滞后：2 个可能原因 + 1 个诊断检查）</strong>：原因 ① <strong>\(R\) 设得过大或 \(Q\) 设得过小</strong>（卡尔曼增益 \(K\) 过小，滤波器过度迷信直线/慢变预测模型，把真实转弯机动当成测量噪声滤掉）；原因 ② <strong>传感器时间戳延迟未对齐或前端低通滤波截止频率过低</strong>引入相位滞后。诊断检查：<strong>绘制并检查转弯期间的新息序列 \(\nu_k = z_k - H\hat{x}_k^-\)（及归一化新息 \(\nu_k/\sqrt{S_k}\)）</strong>——若转弯时新息不再是零均值白噪声，而是出现<strong>持续单侧偏置（systematic non-zero mean / strong temporal autocorrelation）且幅值显著超出 \(\pm 2\sqrt{S_k}\)</strong>，即确证模型滞后或 \(Q/R\) 失调！</li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+
+  <div class="review-stem-block">
+    <h2>🧮 理科核心公式大全 &amp; 阶梯式预测题库</h2>
+
+    <h3>一、本讲出现与必用的全部理科公式速查总表</h3>
+    <p>以下公式卡片无遗漏收录了 Lecture 9 PPT（P06–P33）及官方练习卷（Topics 9.1–9.5）与 22 级真题涉及的<strong>全部标定、融合、贝叶斯、KF/EKF 与粒子滤波数学公式</strong>，背熟即可直接应对所有手算大题：</p>
+
+    <div class="notebook-summary">
+      <div class="notebook-summary-head">
+        <span class="nb-title">✍️ L09 概率状态估计、多传感器融合、KF/EKF 与粒子滤波公式全集</span>
+        <span class="nb-tag">COMPLETE FORMULA SHEET · P06–P33 &amp; Topics 9.1–9.5</span>
+      </div>
+      <div class="notebook-summary-body">
+        <ul>
+          <li><strong>模块 ① 传感器数据手册换算、量化、混叠与线性标定（P08–P12 · Topic 9.1）</strong>：
+            <ul>
+              <li><strong>灵敏度、量化步长与白噪声密度转滤波器方差 \(R\)（P08–P09）</strong>：
+                \[q = \frac{1}{\text{Sensitivity}}, \qquad \sigma_{\text{quant}}^2 = \frac{\Delta^2}{12}\;\text{（均匀量化 }[-\Delta/2,\Delta/2]\text{）}, \qquad \sigma_\omega \approx n_d\sqrt{B_{\text{eq}}}, \qquad R = \sigma_\omega^2\]
+                <em>（角度转弧度方差须乘平方因子：\(R_{\text{rad}} = R_{\text{deg}}\times\left(\dfrac{\pi}{180}\right)^2\)！）</em>
+              </li>
+              <li><strong>奈奎斯特采样与混叠频率（P10）</strong>：不失真条件 \(f_s \gt 2 f_{\max}\)；当 \(f \gt f_s/2\) 时混叠表观频率 \(f_{\text{alias}} = \bigl|f - k f_s\bigr|\)（\(k = \operatorname{round}(f/f_s)\)）。</li>
+              <li><strong>线性标定与单次测量方差 vs 样本均值方差（P11 · Topic 9.1）</strong>：
+                \[z = a x + b + \epsilon \implies a = \frac{\bar{z}_2 - \bar{z}_1}{x_2 - x_1}, \quad b = \bar{z}_1 - a x_1, \quad \hat{x}_{\text{corr}} = \frac{z - b}{a}, \qquad R_{\text{single}} = s^2, \quad \operatorname{Var}(\bar{z}_N) = \frac{s^2}{N}\]
+              </li>
+            </ul>
+          </li>
+
+          <li><strong>模块 ② 逆方差加权融合 &amp; 一阶互补倾角滤波器（P14 · Topic 9.2）</strong>：
+            <ul>
+              <li><strong>\(M\) 个独立无偏高斯传感器融合（⚠️ 若题给标准差 \(\sigma_i\)，必须先平方为方差 \(\sigma_i^2\)！）</strong>：
+                \[\hat{x} = \frac{\sum_{i=1}^M \frac{z_i}{\sigma_i^2}}{\sum_{i=1}^M \frac{1}{\sigma_i^2}}, \qquad \sigma_f^2 = \left(\sum_{i=1}^M \frac{1}{\sigma_i^2}\right)^{-1}\]
+                双传感器闭式特例（\(M=2\)）：
+                \[w_1 = \frac{\sigma_2^2}{\sigma_1^2 + \sigma_2^2}, \quad w_2 = \frac{\sigma_1^2}{\sigma_1^2 + \sigma_2^2}, \quad \hat{x} = w_1 z_1 + w_2 z_2, \quad \sigma_f^2 = \frac{\sigma_1^2\sigma_2^2}{\sigma_1^2 + \sigma_2^2} \lt \min(\sigma_1^2, \sigma_2^2)\]
+              </li>
+              <li><strong>互补倾角滤波（Complementary Tilt Filter · P14）</strong>：
+                \[\hat{\theta}_k = \alpha\bigl(\hat{\theta}_{k-1} + \omega_{g,k}\Delta t\bigr) + (1-\alpha)\theta_{a,k}, \qquad \alpha = \frac{\tau}{\tau + \Delta t} \in (0,1)\]
+              </li>
+            </ul>
+          </li>
+
+          <li><strong>模块 ③ 离散 / 连续贝叶斯滤波两步循环（P17–P19 · Topic 9.3）</strong>：
+            \[\text{Predict: }\;\overline{\text{bel}}(x_t) = \sum_{x_{t-1}} P(x_t \mid x_{t-1}, u_t)\,\text{bel}(x_{t-1}), \qquad \text{Correct: }\;\text{bel}(x_t) = \eta\,P(z_t \mid x_t)\,\overline{\text{bel}}(x_t), \quad \eta = \frac{1}{\sum_{x'} P(z_t \mid x')\,\overline{\text{bel}}(x')}\]
+          </li>
+
+          <li><strong>模块 ④ ★ 线性卡尔曼滤波（KF）五步方程 &amp; 非线性扩展卡尔曼滤波（EKF）（P22–P28 · Topic 9.4）</strong>：
+            <ul>
+              <li><strong>标准线性高斯 KF（含直接馈通项 \(D\mathbf{u}_k\)，通常 \(D=0\)）</strong>：
+                \[\begin{aligned}
+                \text{1. 状态预测：}\quad &amp; \hat{\mathbf{x}}_k^- = A\hat{\mathbf{x}}_{k-1} + B\mathbf{u}_k \\
+                \text{2. 协方差预测：}\quad &amp; P_k^- = A P_{k-1} A^\top + Q \\
+                \text{3. 新息与增益：}\quad &amp; \boldsymbol{\nu}_k = \mathbf{z}_k - H\hat{\mathbf{x}}_k^- - D\mathbf{u}_k, \quad S_k = H P_k^- H^\top + R, \quad K_k = P_k^- H^\top S_k^{-1} \\
+                \text{4. 状态修正：}\quad &amp; \hat{\mathbf{x}}_k = \hat{\mathbf{x}}_k^- + K_k\boldsymbol{\nu}_k \\
+                \text{5. 协方差修正：}\quad &amp; P_k = (I - K_k H)P_k^- = (I - K_k H)P_k^-(I - K_k H)^\top + K_k R K_k^\top\;\text{（Joseph form）}
+                \end{aligned}\]
+                <em>（1D 标量且 \(A=B=H=1, D=0\) 时：\(\hat{x}^- = \hat{x}+u,\; P^- = P+Q,\; K = \dfrac{P^-}{P^-+R},\; \hat{x} = \hat{x}^- + K(z-\hat{x}^-),\; P = (1-K)P^-\)。1D 匀加速位置-速度状态 \(\mathbf{x}=[p,v]^\top, u=a\) 时：\(A=\begin{bmatrix}1 &amp; \Delta t\\0 &amp; 1\end{bmatrix},\; B=\begin{bmatrix}\frac{1}{2}\Delta t^2\\\Delta t\end{bmatrix}\)。）</em>
+              </li>
+              <li><strong>差速驱动非线性 EKF 与地标纯测距雅可比（P27–P28）</strong>：
+                均值用非线性函数 \(\hat{\mathbf{x}}_k^- = f(\hat{\mathbf{x}}_{k-1}, \mathbf{u}_k),\; \boldsymbol{\nu}_k = \mathbf{z}_k - h(\hat{\mathbf{x}}_k^-)\)；协方差用局部雅可比 \(J_A = \left.\frac{\partial f}{\partial\mathbf{x}}\right|_{\hat{\mathbf{x}}_{k-1},\mathbf{u}_k},\; J_u = \left.\frac{\partial f}{\partial\mathbf{u}}\right|_{\hat{\mathbf{x}}_{k-1},\mathbf{u}_k}\)（预测 \(P_k^- = J_A P_{k-1} J_A^\top + J_u M J_u^\top\)）与 \(J_H = \left.\frac{\partial h}{\partial\mathbf{x}}\right|_{\hat{\mathbf{x}}_k^-}\)。对地标 \((\ell_x, \ell_y)\) 的距离观测 \(h(\mathbf{x}) = \sqrt{(x-\ell_x)^2 + (y-\ell_y)^2} = \rho\)（\(\rho \gt 0\)）：
+                \[J_H = \frac{\partial h}{\partial (x,y,\theta)} = \begin{bmatrix} \dfrac{x - \ell_x}{\rho} &amp; \dfrac{y - \ell_y}{\rho} &amp; 0 \end{bmatrix}\]
+              </li>
+            </ul>
+          </li>
+
+          <li><strong>模块 ⑤ 粒子滤波（PF）递推权重、对数防下溢与有效粒子数 \(N_{\text{eff}}\)（P30–P32 · Topic 9.5）</strong>：
+            \[\text{bel}(\mathbf{x}) \approx \sum_{i=1}^N w^{(i)}\delta(\mathbf{x}-\mathbf{x}^{(i)}), \qquad \tilde{w}_k^{(i)} = w_{k-1}^{(i)}\,p(\mathbf{z}_k \mid \mathbf{x}_k^{(i)}), \qquad w_k^{(i)} = \frac{\tilde{w}_k^{(i)}}{\sum_{j=1}^N \tilde{w}_k^{(j)}}\]
+            \[N_{\text{eff}} = \frac{1}{\sum_{i=1}^N \bigl(w_k^{(i)}\bigr)^2} \in [1, N] \quad \Longrightarrow \quad \text{若 } N_{\text{eff}} \lt N_{\text{th}}\;\text{（常取 }N/2\text{）则按权重有放回重采样，并重置 } w_k^{(i)} \leftarrow \frac{1}{N}\]
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>二、全流程融合大母题 &amp; 进阶/押题预测题库（点击展开零跳步解答）</h3>
+    <p>以下 <strong>5 道可折叠代表题</strong>按“官方全考点母题 → 22 级矩阵 KF 真题 → 非线性 EKF 地标测距手算 → 数据手册/混叠/三传感器融合陷阱 → 多模态走廊两步消歧”层层递进，覆盖本讲全部可能出大题的计算角度：</p>
+
+    <div class="quiz-wrap">
+      <!-- Problem 1 -->
+      <details class="quiz-item">
+        <summary>🏆 【全流程五合一通关大母题】官方 Practice Questions Topics 9.1–9.5 全五道计算原题 + PPT P24/P31 课堂数值一卷打穿</summary>
+        <div class="quiz-ans">
+          <p><strong>【题目设定（完整串联官方复习卷 P12–P15 五大计算题）】</strong></p>
+          <ul>
+            <li><strong>(Q1 · Topic 9.1 传感器线性标定)</strong>：测距传感器服从 \(z = a x + b + \epsilon\)。两次均值参考测试在真值 \(x=0\,\text{m}\) 处测得 \(\bar{z}=0.2\,\text{m}\)，在 \(x=2\,\text{m}\) 处测得 \(\bar{z}=2.4\,\text{m}\)。求比例因子 \(a\) 与零偏 \(b\)，写出纠偏公式并修正读数 \(z=1.3\,\text{m}\)，解释为何仅在一个参考距离反复测无法同时求出 \(a\) 和 \(b\)。</li>
+            <li><strong>(Q2 · Topic 9.2 双传感器逆方差融合)</strong>：两独立无偏传感器方差为 \(\sigma_1^2 = 4,\; \sigma_2^2 = 12\)。推导并计算融合方差 \(\sigma_f^2\) 与 \(z_1\) 的权重 \(w_1\)，证明 \(\sigma_f^2 \lt \min(\sigma_1^2,\sigma_2^2)\)，并给出 \(\sigma_2^2 \to \infty\) 时的极限。</li>
+            <li><strong>(Q3 · Topic 9.3 环形轨道离散贝叶斯递推)</strong>：机器人在 5 格环形轨道上（格 5 前进 1 格回到格 1），初始信念 \(\text{bel}(x_0) = [0.1,\; 0.2,\; 0.4,\; 0.2,\; 0.1]^\top\)。执行“前进 1 格”指令：以 \(0.7\) 概率走 1 格、\(0.2\) 概率留原地、\(0.1\) 概率走 2 格。<strong>(a)</strong> 求预测信念 \(\overline{\text{bel}}(x_1)\)；<strong>(b)</strong> 随后观测似然为 \(P(z\mid x) = [0.1,\; 0.1,\; 0.7,\; 0.7,\; 0.1]^\top\)，求后验信念 \(\text{bel}(x_1)\) 及最可能所在格子。</li>
+            <li><strong>(Q4 · Topic 9.4 &amp; PPT P24 标量卡尔曼滤波完整一步)</strong>：<strong>(a)</strong> 官方卷：\(A=B=H=1,\; Q=1,\; R=1,\; \hat{x}_0=0,\; P_0=2,\; u=1,\; z=2\)，求精确分数与小数形式的 \(\hat{x}_1^-, P_1^-, K_1, \hat{x}_1, P_1\)；<strong>(b)</strong> 顺带快检 PPT P24 例题（\(\hat{x}_0=0, P_0=1, u=1, z=1.2, Q=R=0.25\)）为何说方差缩小为原来的 \(1/6\)。</li>
+            <li><strong>(Q5 · Topic 9.5 &amp; PPT P31 粒子滤波与 \(N_{\text{eff}}\) 门限)</strong>：<strong>(a)</strong> 官方卷：\(N=3\) 个等权粒子观测似然为 \(0.1, 0.2, 0.1\)，求更新后归一化权重、\(N_{\text{eff}}\)，并按 \(N_{\text{eff}} \lt N/2\) 判断是否重采样；<strong>(b)</strong> 快检 PPT P31 权重 \((0.7, 0.1, 0.1, 0.1)\) 的 \(N_{\text{eff}}\) 及是否重采样。</li>
+          </ul>
+
+          <hr style="border:none;border-top:1px dashed var(--line);margin:14px 0"/>
+
+          <p><strong>✅ 【零跳步满分标准解答】</strong></p>
+
+          <p><strong>(Q1 · 线性标定)</strong>：取均值后 \(\mathbb{E}[\epsilon]=0\)，代入两点 \((0, 0.2)\) 与 \((2, 2.4)\)：</p>
+          <div class="formula">\[
+          b = \mathbf{0.2\,\text{m}}, \qquad a = \frac{2.4 - 0.2}{2 - 0} = \frac{2.2}{2} = \mathbf{1.1}, \qquad \hat{x}_{\text{corr}} = \frac{z - 0.2}{1.1}
+          \]</div>
+          <p>代入 \(z = 1.3\,\text{m}\) 得 \(\hat{x}_{\text{corr}} = \dfrac{1.3 - 0.2}{1.1} = \mathbf{1.0\,\text{m}}\)。若只在一个参考距离 \(x_0\) 反复测量，即使做无穷多次平均也只能得到单个方程 \(a x_0 + b = \bar{z}_0\)，一个方程无法唯一确定两个未知数 \((a, b)\)（无穷多条不同斜率的直线都穿过该单点）。</p>
+
+          <p><strong>(Q2 · 逆方差融合)</strong>：</p>
+          <div class="formula">\[
+          \sigma_f^2 = \frac{1}{\frac{1}{\sigma_1^2} + \frac{1}{\sigma_2^2}} = \frac{\sigma_1^2\sigma_2^2}{\sigma_1^2 + \sigma_2^2} = \frac{4\times 12}{4 + 12} = \frac{48}{16} = \mathbf{3}, \qquad w_1 = \frac{1/\sigma_1^2}{1/\sigma_1^2 + 1/\sigma_2^2} = \frac{\sigma_2^2}{\sigma_1^2 + \sigma_2^2} = \frac{12}{16} = \mathbf{0.75}\;\;(w_2 = 0.25)
+          \]</div>
+          <p>证明：因 \(\sigma_1^2, \sigma_2^2 \gt 0\)，故信息度满足 \(\frac{1}{\sigma_f^2} = \frac{1}{\sigma_1^2} + \frac{1}{\sigma_2^2} \gt \max\!\left(\frac{1}{\sigma_1^2}, \frac{1}{\sigma_2^2}\right)\)，两边取倒数即得 \(\sigma_f^2 \lt \min(\sigma_1^2, \sigma_2^2)\)。当 \(\sigma_2^2 \to \infty\) 时，\(1/\sigma_2^2 \to 0\)，故 \(w_1 \to 1,\; w_2 \to 0,\; \hat{x} \to z_1,\; \sigma_f^2 \to \sigma_1^2 = 4\)。</p>
+
+          <p><strong>(Q3 · 5 格环形轨道离散贝叶斯递推）</strong>：<br/>
+          <strong>(a) 预测步</strong>（环形轨道上到达格 \(i\) 可来自：原格 \(i\) 留原地 \(\times 0.2\)、后退 1 格走 1 步 \(\times 0.7\)、后退 2 格走 2 步 \(\times 0.1\)）：</p>
+          <ul>
+            <li>\(\overline{\text{bel}}(1) = 0.2\,\text{bel}(1) + 0.7\,\text{bel}(5) + 0.1\,\text{bel}(4) = 0.2(0.1) + 0.7(0.1) + 0.1(0.2) = \mathbf{0.11}\)</li>
+            <li>\(\overline{\text{bel}}(2) = 0.2\,\text{bel}(2) + 0.7\,\text{bel}(1) + 0.1\,\text{bel}(5) = 0.2(0.2) + 0.7(0.1) + 0.1(0.1) = \mathbf{0.12}\)</li>
+            <li>\(\overline{\text{bel}}(3) = 0.2\,\text{bel}(3) + 0.7\,\text{bel}(2) + 0.1\,\text{bel}(1) = 0.2(0.4) + 0.7(0.2) + 0.1(0.1) = \mathbf{0.23}\)</li>
+            <li>\(\overline{\text{bel}}(4) = 0.2\,\text{bel}(4) + 0.7\,\text{bel}(3) + 0.1\,\text{bel}(2) = 0.2(0.2) + 0.7(0.4) + 0.1(0.2) = \mathbf{0.34}\)</li>
+            <li>\(\overline{\text{bel}}(5) = 0.2\,\text{bel}(5) + 0.7\,\text{bel}(4) + 0.1\,\text{bel}(3) = 0.2(0.1) + 0.7(0.2) + 0.1(0.4) = \mathbf{0.20}\)（总和 \(= 1.00\) ✓）</li>
+          </ul>
+          <p><strong>(b) 修正步</strong>：逐格乘似然 \([0.1,\; 0.1,\; 0.7,\; 0.7,\; 0.1]^\top\) 得未归一化向量：</p>
+          <div class="formula">\[
+          \tilde{b} = [0.011,\; 0.012,\; 0.161,\; 0.238,\; 0.020]^\top, \qquad \eta^{-1} = \sum_{i=1}^5 \tilde{b}_i = \mathbf{0.442}
+          \]</div>
+          <p>除以 \(0.442\) 得后验信念：\(\text{bel}(x_1) = \left[\frac{11}{442},\; \frac{12}{442},\; \frac{161}{442},\; \frac{238}{442},\; \frac{20}{442}\right]^\top \approx [\mathbf{0.0249,\; 0.0271,\; 0.3643,\; 0.5385,\; 0.0452}]^\top\)，最可能位于 <strong>Cell 4（概率 \(53.85\%\)）</strong>。</p>
+
+          <p><strong>(Q4 · 标量卡尔曼滤波一步递推）</strong>：<br/>
+          <strong>(a) 官方卷数据</strong>：\(\hat{x}_1^- = 0 + 1 = \mathbf{1}\)，\(P_1^- = 2 + 1 = \mathbf{3}\)；\(K_1 = \dfrac{3}{3+1} = \mathbf{\dfrac{3}{4}} = 0.75\)，\(\hat{x}_1 = 1 + \dfrac{3}{4}(2-1) = \mathbf{\dfrac{7}{4}} = 1.75\)，\(P_1 = \left(1 - \dfrac{3}{4}\right)\times 3 = \mathbf{\dfrac{3}{4}} = 0.75\)。<br/>
+          <strong>(b) P24 课堂例题核验</strong>：\(\hat{x}^- = 1,\; P^- = 1 + 0.25 = 1.25 = \frac{5}{4}\)；\(K = \frac{1.25}{1.25+0.25} = \mathbf{\frac{5}{6}}\)；\(\hat{x} = 1 + \frac{5}{6}(1.2-1) = \frac{7}{6} \approx \mathbf{1.1667\,\text{m}}\)；\(P = \left(1 - \frac{5}{6}\right)\times 1.25 = \frac{1}{6} P^- = \frac{5}{24} \approx \mathbf{0.2083\,\text{m}^2}\)（后验方差恰为预测方差的 \(1/6\)，标准差缩小为 \(1/\sqrt{6}\)！）。</p>
+
+          <p><strong>(Q5 · 粒子滤波与 \(N_{\text{eff}}\)）</strong>：<br/>
+          <strong>(a) 官方卷（\(N=3\)）</strong>：等权乘似然归一化后 \(\mathbf{w} = [0.25,\; 0.50,\; 0.25]\)，\(N_{\text{eff}} = \dfrac{1}{0.25^2 + 0.50^2 + 0.25^2} = \dfrac{1}{0.375} = \mathbf{\dfrac{8}{3} \approx 2.67} \ge \dfrac{3}{2} = 1.5\)，<strong>不触发重采样</strong>。<br/>
+          <strong>(b) P31 例题（\(N=4\)，\(\mathbf{w}=(0.7,0.1,0.1,0.1)\)）</strong>：\(N_{\text{eff}} = \dfrac{1}{0.49 + 0.01 + 0.01 + 0.01} = \dfrac{1}{0.52} = \mathbf{\dfrac{25}{13} \approx 1.92} \lt \dfrac{4}{2} = 2.0\)，<strong>触发重采样</strong>并将 4 个新粒子权重重置为 \(1/4 = 0.25\)。</p>
+        </div>
+      </details>
+
+      <!-- Problem 2 -->
+      <details class="quiz-item">
+        <summary>🔥 【22 级期末压轴真题母题】\(2\times 2\) 位置-速度矩阵卡尔曼滤波五步完整手算（从牛顿运动学建 \(A,B,H\) 到隐状态速度跨耦合修正）</summary>
+        <div class="quiz-ans">
+          <p><strong>【真题设定】</strong><br/>
+          移动小车沿直线运动，采样周期 \(\Delta t = 1\,\text{s}\)，状态向量为 \(\mathbf{x}_k = [p_k,\; v_k]^\top\)（位置与速度），控制输入为恒定加速度 \(u_1 = a = 2\,\text{m/s}^2\)，外部测距传感器仅直接观测位置 \(z_k = p_k + v_{\text{noise},k}\)。已知 \(k=0\) 时 \(\hat{\mathbf{x}}_0 = [0,\; 1]^\top\)，\(P_0 = \begin{bmatrix}2 &amp; 0\\0 &amp; 1\end{bmatrix}\)，过程噪声 \(Q = \begin{bmatrix}1 &amp; 0\\0 &amp; 1\end{bmatrix}\)，观测噪声方差 \(R = 2\)。当 \(k=1\) 测得位置 \(z_1 = 3.5\,\text{m}\) 时：<br/>
+          <strong>(a)</strong> 写出状态空间矩阵 \(A, B, H\)；<strong>(b)</strong> 完整手算 \(k=1\) 的五步矩阵 KF 更新，并解释为何只测位置却能同时修正速度。</p>
+
+          <hr style="border:none;border-top:1px dashed var(--line);margin:14px 0"/>
+
+          <p><strong>✅ 【五步满分标准解答】</strong><br/>
+          <strong>(a) 物理建模</strong>：由 \(p_1 = p_0 + v_0\Delta t + \frac{1}{2}a\Delta t^2,\; v_1 = v_0 + a\Delta t\) 及 \(\Delta t = 1\,\text{s}\)：</p>
+          <div class="formula">\[
+          A = \begin{bmatrix}1 &amp; \Delta t\\0 &amp; 1\end{bmatrix} = \begin{bmatrix}1 &amp; 1\\0 &amp; 1\end{bmatrix}, \qquad
+          B = \begin{bmatrix}\frac{1}{2}\Delta t^2\\\Delta t\end{bmatrix} = \begin{bmatrix}0.5\\1\end{bmatrix}, \qquad
+          H = \begin{bmatrix}1 &amp; 0\end{bmatrix}
+          \]</div>
+
+          <p><strong>(b) 五步矩阵递推</strong>：</p>
+          <div class="formula">\[
+          \hat{\mathbf{x}}_1^- = A\hat{\mathbf{x}}_0 + B u_1 = \begin{bmatrix}1 &amp; 1\\0 &amp; 1\end{bmatrix}\begin{bmatrix}0\\1\end{bmatrix} + \begin{bmatrix}0.5\\1\end{bmatrix}\times 2 = \begin{bmatrix}1\\1\end{bmatrix} + \begin{bmatrix}1\\2\end{bmatrix} = \begin{bmatrix}\mathbf{2} \\ \mathbf{3}\end{bmatrix}
+          \]</div>
+          <div class="formula">\[
+          P_1^- = A P_0 A^\top + Q = \begin{bmatrix}1 &amp; 1\\0 &amp; 1\end{bmatrix}\begin{bmatrix}2 &amp; 0\\0 &amp; 1\end{bmatrix}\begin{bmatrix}1 &amp; 0\\1 &amp; 1\end{bmatrix} + \begin{bmatrix}1 &amp; 0\\0 &amp; 1\end{bmatrix} = \begin{bmatrix}3 &amp; 1\\1 &amp; 1\end{bmatrix} + \begin{bmatrix}1 &amp; 0\\0 &amp; 1\end{bmatrix} = \begin{bmatrix}\mathbf{4} &amp; \mathbf{1} \\ \mathbf{1} &amp; \mathbf{2}\end{bmatrix}
+          \]</div>
+          <div class="formula">\[
+          S_1 = H P_1^- H^\top + R = 4 + 2 = 6, \qquad
+          K_1 = P_1^- H^\top S_1^{-1} = \frac{1}{6}\begin{bmatrix}4\\1\end{bmatrix} = \begin{bmatrix}\mathbf{2/3} \\ \mathbf{1/6}\end{bmatrix}
+          \]</div>
+          <p>计算位置新息 \(\nu_1 = z_1 - H\hat{\mathbf{x}}_1^- = 3.5 - 2 = \mathbf{1.5} = \dfrac{3}{2}\)：</p>
+          <div class="formula">\[
+          \hat{\mathbf{x}}_1 = \begin{bmatrix}2\\3\end{bmatrix} + \begin{bmatrix}2/3\\1/6\end{bmatrix}\times\frac{3}{2} = \begin{bmatrix}\mathbf{3.00\,\text{m}} \\ \mathbf{3.25\,\text{m/s}}\end{bmatrix}, \qquad
+          P_1 = (I - K_1 H)P_1^- = \begin{bmatrix}1/3 &amp; 0\\-1/6 &amp; 1\end{bmatrix}\begin{bmatrix}4 &amp; 1\\1 &amp; 2\end{bmatrix} = \begin{bmatrix}\mathbf{4/3} &amp; \mathbf{1/3} \\ \mathbf{1/3} &amp; \mathbf{11/6}\end{bmatrix}
+          \]</div>
+          <p><strong>物理洞察</strong>：预测协方差 \(P_1^-\) 出现了非零互协方差项 \(P_{pv}^- = 1\)（速度越快，下一拍位置也越靠前）；因此位置正新息 \(\nu_1 = +1.5\,\text{m}\) 通过 \(K_{1,v} = 1/6 \gt 0\) 自动将隐藏的速度估计从 \(3.00\,\text{m/s}\) 向上修正为 \(3.25\,\text{m/s}\)，其方差也从 \(2\) 降至 \(11/6 \approx 1.833\)！</p>
+        </div>
+      </details>
+
+      <!-- Problem 3 -->
+      <details class="quiz-item">
+        <summary>🚀 【高分进阶押题 · 非线性 EKF 地标测距更新 + 新息野值门控 + 可观性证明】对标 P26、P28 与 P39 Reflection 核心大题</summary>
+        <div class="quiz-ans">
+          <p><strong>【题目设定】</strong><br/>
+          差速移动机器人在平面运动，预测步给出当前位姿均值 \(\hat{\mathbf{x}}^- = [3.0\,\text{m},\; 4.0\,\text{m},\; \frac{\pi}{2}\,\text{rad}]^\top\)，预测协方差 \(P^- = \operatorname{diag}(0.25,\; 0.25,\; 0.04)\)（单位 \(\text{m}^2, \text{m}^2, \text{rad}^2\)）。原点处有一已知静态地标 \((\ell_x, \ell_y) = (0,\; 0)\)，测距传感器观测模型为 \(h(\mathbf{x}) = \sqrt{(x-\ell_x)^2 + (y-\ell_y)^2}\)，测距标准差 \(\sigma_r = 0.5\,\text{m}\)。<br/>
+          <strong>(a)</strong> 计算预测距离 \(\hat{\rho} = h(\hat{\mathbf{x}}^-)\)、当前估计点处的观测雅可比矩阵 \(J_H = \left.\frac{\partial h}{\partial\mathbf{x}}\right|_{\hat{\mathbf{x}}^-}\) 及新息方差 \(S\)；<br/>
+          <strong>(b)</strong> 若传感器先蹦出一个多径反射读数 \(z_{\text{bad}} = 10.0\,\text{m}\)，用 \(95\%\) 归一化新息门限（\(|\nu|/\sqrt{S} \le 2\)）判断是否应剔除；<br/>
+          <strong>(c)</strong> 剔除野值后下一正常读数为 \(z = 4.5\,\text{m}\)，求 EKF 增益 \(K\)、更新后位姿 \(\hat{\mathbf{x}}\) 与后验协方差 \(P\)，并从 \(P\) 定量说明<strong>哪个方向不确定度减小了、哪些状态分量单拍完全未被约束</strong>（对应 P39 Reflection 第 4 问）。</p>
+
+          <hr style="border:none;border-top:1px dashed var(--line);margin:14px 0"/>
+
+          <p><strong>✅ 【零跳步标准解答】</strong><br/>
+          <strong>(a) 预测距离、观测雅可比 \(J_H\) 与新息方差 \(S\)</strong>：<br/>
+          测距方差 \(R = \sigma_r^2 = 0.5^2 = 0.25\,\text{m}^2\)。由 \(3\text{-}4\text{-}5\) 直角三角形：</p>
+          <div class="formula">\[
+          \hat{\rho} = \sqrt{3.0^2 + 4.0^2} = \mathbf{5.0\,\text{m}}, \qquad
+          J_H = \begin{bmatrix}\dfrac{3.0 - 0}{5.0} &amp; \dfrac{4.0 - 0}{5.0} &amp; 0\end{bmatrix} = \begin{bmatrix}\mathbf{0.6} &amp; \mathbf{0.8} &amp; \mathbf{0}\end{bmatrix}
+          \]</div>
+          <div class="formula">\[
+          S = J_H P^- J_H^\top + R = \bigl(0.6^2\times 0.25 + 0.8^2\times 0.25 + 0\bigr) + 0.25 = 0.25(0.36 + 0.64) + 0.25 = \mathbf{0.50\,\text{m}^2}
+          \]</div>
+
+          <p><strong>(b) 野值门控检验（Outlier Gating · P26 &amp; P39）</strong>：<br/>
+          对 \(z_{\text{bad}} = 10.0\,\text{m}\)，新息 \(\nu_{\text{bad}} = 10.0 - 5.0 = +5.0\,\text{m}\)，归一化新息幅值为：</p>
+          <div class="formula">\[
+          \frac{|\nu_{\text{bad}}|}{\sqrt{S}} = \frac{5.0}{\sqrt{0.50}} = 5\sqrt{2} \approx \mathbf{7.07 \;\gg\; 2.0}
+          \]</div>
+          <p>远超 \(7\sigma\)，属于统计极不可能事件，<strong>门控器立即将其判定为异常野值予以拒绝（Reject）</strong>，防止高置信野值劫持位姿信念！</p>
+
+          <p><strong>(c) EKF 状态与协方差修正及可观性几何解析</strong>：<br/>
+          对正常读数 \(z = 4.5\,\text{m}\)，\(\nu = 4.5 - 5.0 = -0.5\,\text{m}\)（归一化新息 \(|-0.5|/\sqrt{0.5} \approx 0.707 \le 2\)，通过门限）：</p>
+          <div class="formula">\[
+          K = P^- J_H^\top S^{-1} = \frac{1}{0.50}\begin{bmatrix}0.25\times 0.6 \\ 0.25\times 0.8 \\ 0.04\times 0\end{bmatrix} = 2\begin{bmatrix}0.15\\0.20\\0\end{bmatrix} = \begin{bmatrix}\mathbf{0.30} \\ \mathbf{0.40} \\ \mathbf{0}\end{bmatrix}
+          \]</div>
+          <div class="formula">\[
+          \hat{\mathbf{x}} = \hat{\mathbf{x}}^- + K\nu = \begin{bmatrix}3.0\\4.0\\\pi/2\end{bmatrix} + \begin{bmatrix}0.30\\0.40\\0\end{bmatrix}(-0.5) = \begin{bmatrix}\mathbf{2.85\,\text{m}} \\ \mathbf{3.80\,\text{m}} \\ \mathbf{\pi/2\,\text{rad}}\end{bmatrix}
+          \]</div>
+          <div class="formula">\[
+          P = (I - K J_H)P^- = \left(I - \begin{bmatrix}0.18 &amp; 0.24 &amp; 0\\0.24 &amp; 0.32 &amp; 0\\0 &amp; 0 &amp; 0\end{bmatrix}\right)\begin{bmatrix}0.25 &amp; 0 &amp; 0\\0 &amp; 0.25 &amp; 0\\0 &amp; 0 &amp; 0.04\end{bmatrix} = \begin{bmatrix}\mathbf{0.205} &amp; \mathbf{-0.060} &amp; \mathbf{0} \\ \mathbf{-0.060} &amp; \mathbf{0.170} &amp; \mathbf{0} \\ \mathbf{0} &amp; \mathbf{0} &amp; \mathbf{0.040}\end{bmatrix}
+          \]</div>
+          <p><strong>可观性结论（P28 &amp; P39 满分踩分点）</strong>：沿径向单位向量 \(\mathbf{u}_r = [0.6, 0.8, 0]^\top\) 的后验方差 \(\mathbf{u}_r^\top P \mathbf{u}_r = 0.125\,\text{m}^2\)（从 \(0.25\) 砍半！）；但沿垂直圆弧切向 \(\mathbf{u}_t = [-0.8, 0.6, 0]^\top\) 的方差 \(\mathbf{u}_t^\top P \mathbf{u}_t = 0.250\,\text{m}^2\) <strong>丝毫未变</strong>，且航向角方差 \(P_{\theta\theta} = 0.040\,\text{rad}^2\) 也<strong>丝毫未变</strong>！即单次纯测距仅立即约束连线径向距离，切向位置与航向角必须依靠里程计运动改变观测视角后才逐步可观。</p>
+        </div>
+      </details>
+
+      <!-- Problem 4 -->
+      <details class="quiz-item">
+        <summary>⚡ 【高频易错陷阱综合题】IMU 数据手册噪声密度换算 + 混叠频率 + 三传感器“给标准差”融合陷阱 + 互补滤波 \(\alpha\) 计算（P08–P14）</summary>
+        <div class="quiz-ans">
+          <p><strong>【题目设定】</strong><br/>
+          <strong>(a)</strong> 某陀螺仪白噪声谱密度 \(n_d = 0.005\,^\circ/\text{s}/\sqrt{\text{Hz}}\)，低通滤波等效噪声带宽 \(B_{\text{eq}} = 100\,\text{Hz}\)，ADC 量化步长 \(\Delta = 0.01\,^\circ/\text{s}\)。求热噪声标准差 \(\sigma_\omega\)、对应的滤波器方差 \(R\)（分别以 \((^\circ/\text{s})^2\) 与 \((\text{rad/s})^2\) 表示），并与均匀量化方差 \(\Delta^2/12\) 比较谁占主导。<br/>
+          <strong>(b)</strong> 机架存在 \(60\,\text{Hz}\) 电机高频振动，若未加模拟抗混叠滤波器直接以 \(f_s = 50\,\text{Hz}\) 数字采样，混叠进估计器的假频率是多少？满足奈奎斯特条件的最小采样率是多少？<br/>
+          <strong>(c)（⚠️ 标准差陷阱）</strong> 三个相互独立的无偏距离传感器同时测同一目标：\(z_1 = 10.0\,\text{m}\)（<strong>标准差</strong> \(\sigma_1 = 2.0\,\text{m}\)），\(z_2 = 10.6\,\text{m}\)（<strong>标准差</strong> \(\sigma_2 = 1.0\,\text{m}\)），\(z_3 = 10.8\,\text{m}\)（<strong>标准差</strong> \(\sigma_3 = 1.0\,\text{m}\)）。求三传感器最优融合估计 \(\hat{x}\) 与融合标准差 \(\sigma_f\)。<br/>
+          <strong>(d)</strong> 互补倾角滤波器采样间隔 \(\Delta t = 0.02\,\text{s}\)，设计时间常数 \(\tau = 0.98\,\text{s}\)。求系数 \(\alpha\)；若上一拍倾角 \(\hat{\theta}_{k-1} = 5.0^\circ\)，本拍陀螺角速度 \(\omega_{g,k} = 10.0\,^\circ/\text{s}\)、加速度计倾角 \(\theta_{a,k} = 4.2^\circ\)，求当前输出 \(\hat{\theta}_k\)。</p>
+
+          <hr style="border:none;border-top:1px dashed var(--line);margin:14px 0"/>
+
+          <p><strong>✅ 【零跳步标准解答】</strong><br/>
+          <strong>(a) 数据手册转 \(R\)（P08–P09）</strong>：</p>
+          <div class="formula">\[
+          \sigma_\omega \approx n_d\sqrt{B_{\text{eq}}} = 0.005\times\sqrt{100} = \mathbf{0.05\,^\circ/\text{s}}, \qquad R_{\text{deg}} = \sigma_\omega^2 = \mathbf{0.0025\,(^\circ/\text{s})^2}
+          \]</div>
+          <div class="formula">\[
+          R_{\text{rad}} = 0.0025\times\left(\frac{\pi}{180}\right)^2 \approx \mathbf{7.62\times 10^{-7}\,(\text{rad/s})^2}, \qquad \sigma_{\text{quant}}^2 = \frac{0.01^2}{12} \approx 8.33\times 10^{-6}\,(^\circ/\text{s})^2 \ll 0.0025
+          \]</div>
+          <p>可见白噪声方差比量化方差大 300 倍，白噪声占绝对主导。</p>
+
+          <p><strong>(b) 采样混叠（P10）</strong>：\(f_{\text{alias}} = |60 - 1\times 50| = \mathbf{10\,\text{Hz}}\)；奈奎斯特最低要求 \(f_s \gt 2\times 60 = \mathbf{120\,\text{Hz}}\)（且采样前须加模拟低通抗混叠滤波）。</p>
+
+          <p><strong>(c) 三传感器融合（先平方成方差！）</strong>：\(\sigma_1^2 = 4.0\,\text{m}^2,\; \sigma_2^2 = 1.0\,\text{m}^2,\; \sigma_3^2 = 1.0\,\text{m}^2\)：</p>
+          <div class="formula">\[
+          \frac{1}{\sigma_f^2} = \frac{1}{4} + \frac{1}{1} + \frac{1}{1} = \frac{9}{4} = 2.25\,\text{m}^{-2} \implies \sigma_f^2 = \frac{4}{9}\,\text{m}^2 \approx 0.444\,\text{m}^2, \quad \sigma_f = \mathbf{\frac{2}{3}\,\text{m} \approx 0.667\,\text{m}}
+          \]</div>
+          <div class="formula">\[
+          \hat{x} = \sigma_f^2\left(\frac{10.0}{4} + \frac{10.6}{1} + \frac{10.8}{1}\right) = \frac{4}{9}\times(2.5 + 10.6 + 10.8) = \frac{4}{9}\times 23.9 = \frac{95.6}{9} \approx \mathbf{10.622\,\text{m}}
+          \]</div>
+
+          <p><strong>(d) 互补倾角滤波（P14）</strong>：\(\alpha = \dfrac{\tau}{\tau + \Delta t} = \dfrac{0.98}{0.98 + 0.02} = \mathbf{0.98}\)；\(\hat{\theta}_k = 0.98\times(5.0 + 10.0\times 0.02) + 0.02\times 4.2 = 0.98\times 5.2 + 0.084 = 5.096 + 0.084 = \mathbf{5.18^\circ}\)。</p>
+        </div>
+      </details>
+
+      <!-- Problem 5 -->
+      <details class="quiz-item">
+        <summary>🧭 【P19 课堂三门走廊拓展押题】多模态信念生成与两步“运动 + 再观测”对称消歧完整推演</summary>
+        <div class="quiz-ans">
+          <p><strong>【题目设定】</strong><br/>
+          一条 10 格环形走廊（格 \(1\sim 10\)，格 10 右移 1 格为格 1）中，<strong>格 2、格 4、格 7</strong> 是三扇外观完全相同的门（其余 7 格为墙）。机器人完全不知起点（均匀先验 \(\text{bel}_0(i) = 0.1\)）。门传感器特性为 \(P(z=\text{door}\mid\text{door}) = 0.6\)，\(P(z=\text{door}\mid\text{wall}) = 0.2\)。<br/>
+          <strong>(a)</strong> \(t=1\) 时原地观测到 \(z_1 = \text{door}\)，求所有门格与墙格的后验概率（核验 P19 原例），并解释为何此时不能用单高斯 KF 表示信念；<br/>
+          <strong>(b)</strong> \(t=2\) 时机器人精确向右移动 \(+2\) 格（确定性转移 \(x_2 = ((x_1 + 1)\bmod 10) + 1\)），随后再次测得 \(z_2 = \text{door}\)。求 \(t=2\) 的归一化后验分布，指出机器人当前最可能在哪一格、最初从哪扇门出发！</p>
+
+          <hr style="border:none;border-top:1px dashed var(--line);margin:14px 0"/>
+
+          <p><strong>✅ 【零跳步标准解答】</strong><br/>
+          <strong>(a) 第一拍观测更新（还原 P19）</strong>：</p>
+          <div class="formula">\[
+          P(z_1 = \text{door}) = 3\times(0.6\times 0.1) + 7\times(0.2\times 0.1) = 0.18 + 0.14 = \mathbf{0.32}
+          \]</div>
+          <p>故三扇门格 \(\{2, 4, 7\}\) 后验概率均为 \(\frac{0.06}{0.32} = \frac{3}{16} = \mathbf{0.1875}\)，其余 7 个墙格均为 \(\frac{0.02}{0.32} = \frac{1}{16} = \mathbf{0.0625}\)。此时信念呈现<strong>三个相等高度的分离峰值（三模态分布）</strong>；若强行拟合成单峰高斯，均值会落在走廊中部墙体上，彻底丢失“必在某扇门前”的几何结构。</p>
+
+          <p><strong>(b) 第二拍“右移 2 格 + 再看到门”打破对称性</strong>：<br/>
+          右移 \(+2\) 格后，原三个高概率峰 \(\{2, 4, 7\}\)（概率 \(3/16\)）整体平移到 \(\{4, 6, 9\}\)（其余 7 格预测先验为 \(1/16\)）。注意：在 \(\{4, 6, 9\}\) 中，<strong>只有格 4 恰好仍是门（因为门 2 与门 4 间距恰好为 2 格！），而格 6、格 9 都是墙</strong>！逐类乘第二次“看到门”似然：</p>
+          <ul>
+            <li><strong>格 4（由门 2 移来，且当前本身是门！）</strong>：\(\tilde{b}(4) = \frac{3}{16}\times 0.6 = \frac{1.8}{16}\)（全场唯一双倍高似然峰！）</li>
+            <li><strong>格 2、格 7（共 2 格：当前是门，但由墙格移来）</strong>：每格 \(\tilde{b} = \frac{1}{16}\times 0.6 = \frac{0.6}{16}\)（合计 \(\frac{1.2}{16}\)）</li>
+            <li><strong>格 6、格 9（共 2 格：由门 4、门 7 移来，但当前是墙）</strong>：每格 \(\tilde{b} = \frac{3}{16}\times 0.2 = \frac{0.6}{16}\)（合计 \(\frac{1.2}{16}\)）</li>
+            <li><strong>其余 5 个墙格（由墙移到墙）</strong>：每格 \(\tilde{b} = \frac{1}{16}\times 0.2 = \frac{0.2}{16}\)（合计 \(\frac{1.0}{16}\)）</li>
+          </ul>
+          <p>归一化分母 \(\sum \tilde{b} = \dfrac{1.8 + 1.2 + 1.2 + 1.0}{16} = \dfrac{5.2}{16} = \mathbf{0.325}\)。因此格 4 后验概率一举跃升至：</p>
+          <div class="formula">\[
+          \text{bel}_2(x_2 = 4) = \frac{1.8/16}{5.2/16} = \frac{1.8}{5.2} = \mathbf{\frac{9}{26} \approx 34.62\%}
+          \]</div>
+          <p>（而格 2, 6, 7, 9 各占 \(0.6/5.2 \approx 11.54\%\)，其余 5 墙格各占 \(0.2/5.2 \approx 3.85\%\)）。对称歧义被成功打破：机器人<strong>当前最可能位于格 4（第 2 扇门），且最初是从格 2（第 1 扇门）出发的</strong>！</p>
+        </div>
+      </details>
+    </div>
+  </div>
+</div>
       </article>
       <div class="chapter-actions">
         <button class="mark-read">✓ 标记本讲已读</button>
@@ -12831,7 +13339,17 @@ return Failure                             # 队列耗尽仍未弹出 goal，说
       </div>
       <article class="paper">
         <h1>Lecture 11｜同步定位与建图（SLAM）：占据栅格、EKF-SLAM 与位姿图优化</h1>
-        <blockquote>
+        <div class="lec-tab-bar" role="tablist" aria-label="本讲学习模式切换">
+          <button class="lec-tab-btn active" data-lec-tab="slides" type="button">
+            <span>📖 PPT 逐页精讲</span>
+          </button>
+          <button class="lec-tab-btn" data-lec-tab="review" type="button">
+            <span>🎯 文理科考点总结 &amp; 预测题库</span>
+            <span class="lt-badge">PPT提炼 + 进阶母题</span>
+          </button>
+        </div>
+        <div class="lec-tab-pane active" data-lec-pane="slides">
+<blockquote>
           <p><strong>全讲核心主线（Module 3 大合龙！）</strong>：前面 L8 里程计会累积漂移，L9 定位假设“已有地图”，L10 路径规划假设“已知地图”，而建图算法往往假设“已知精确位姿”。但当扫地机器人或 AR 头显第一次进入陌生空间时，它面临经典的“鸡生蛋、蛋生鸡”死循环——<em>“要建好地图必须知道自己在哪；要知道自己在哪又必须有一张地图”</em>！<br/>
           <strong>SLAM（Simultaneous Localisation and Mapping，同步定位与建图）</strong>通过显式维护位姿与地图的<strong>联合概率相关性（Coupled Joint Uncertainty）</strong>，并利用重访旧地时的<strong>回环检测与闭合（Loop Closure）</strong>一举打破累积漂移。本讲按官方 42 页 PPT 顺序逐页拆解两大必考手算（<strong>占据栅格对数几率 Log-Odds 更新与限幅</strong>、<strong>马氏距离卡方数据关联门限 \(d^2 = \boldsymbol{\nu}^\top S^{-1}\boldsymbol{\nu} \le 5.99\)</strong>）、三大主流范式对比（<strong>EKF-SLAM vs FastSLAM vs Graph-Based SLAM</strong>）以及 ROS <code>map → odom → base_link</code> 工程架构与五大建图故障诊断。</p>
         </blockquote>
@@ -13801,6 +14319,499 @@ return Failure                             # 队列耗尽仍未弹出 goal，说
           <div class="source-list-title">SLIDE MAP / 本讲已完整收录全部 19 页核心 PPT 原图（100% 覆盖 42 页讲义考点）</div>
           <div class="source-item">Part 1 形式化：P02, P06, P07, P08（串联 P01–P10 循环依赖、Full vs Online 后验、误差耦合与 2D \(1\sigma\) 防坑） · Part 2 栅格与配准：P12, P13, P14, P16, P18（串联 P11–P19 占据栅格三态、逆激光模型、Log-Odds 加法与限幅、Deskewing 及长走廊几何退化） · Part 3 滤波 SLAM：P21, P22, P23, P24, P25（EKF-SLAM \(O(n^2)\)、马氏门限 \(5.99\)、FastSLAM RBPF 分解与五维对比表） · Part 4 图优化：P27, P29, P30（串联 P26–P33 位姿图、\(E_{ij}\) 残差、回环五步曲、鲁棒核 \(\rho\)、双产物同步与五传感器对比） · Part 5–6 评估与伦理：P35, P37（串联 P34–P42 ROS <code>map→odom→base_link</code>、ATE/RPE、五大故障签名与建图隐私合规）</div>
         </div>
+        </div>
+        <div class="lec-tab-pane" data-lec-pane="review">
+  <div class="review-filter-bar">
+    <span class="rf-label">🎯 复习视图切换：</span>
+    <button class="rf-btn active" data-rf="all" type="button">全部内容（文科 + 理科）</button>
+    <button class="rf-btn" data-rf="arts" type="button">📝 仅看文科必记考点</button>
+    <button class="rf-btn" data-rf="stem" type="button">🧮 仅看理科公式与题库</button>
+  </div>
+
+  <div class="review-arts-block">
+    <h2>📝 文科必记考点总结（重读原始 PPT 全 42 页逐点提炼）</h2>
+    <p class="review-intro">本模块严格对照 <code>Lecture_11_SLAM.pdf</code> 全部 42 页原始幻灯片与小字注解逐点精炼，覆盖 SLAM 循环依赖本质、联合相关性原理、占据栅格与 Log-Odds 限幅、EKF-SLAM vs FastSLAM 复杂度博弈、图优化前后端与抗差回环、ROS 三坐标系树解耦哲学及五大故障诊断指纹。</p>
+
+    <h3>1. SLAM「先有鸡还是先有蛋」循环困境与 Online vs Full SLAM（P01–P07）</h3>
+    <ul>
+      <li><strong>课程知识链交汇与循环依赖（Circular Dependency, P01–P02）</strong>：移动机器人里程计会持续累积漂移（L8），传统概率定位假设地图已知（L9），全局路径规划依赖现成地图（L10）。而在未知环境中，<em>“要建好地图，机器人必须知道自己在哪；要知道自己在哪，机器人又需要一张地图”</em>（P02）。SLAM 的核心突破在于：利用运动模型与传感器观测提供的相对几何约束，<strong>在统一概率框架下联合估计位姿（或完整轨迹）与环境地图及其耦合不确定度</strong>，并通过正确识别重访地点（Loop Closure 回环闭合）消除累积漂移。</li>
+      <li><strong>三大经典问题严格区分（P06 对比表必考）</strong>：
+        <table>
+          <thead>
+            <tr>
+              <th>问题类型</th>
+              <th>环境地图（Map）</th>
+              <th>机器人位姿（Pose）</th>
+              <th>核心估计目标</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>定位（Localisation）</td>
+              <td>已知（Known）</td>
+              <td>未知（Unknown）</td>
+              <td>机器人当前位姿 \(\mathbf{x}_t\)</td>
+            </tr>
+            <tr>
+              <td>已知位姿建图（Mapping）</td>
+              <td>未知（Unknown）</td>
+              <td>已知外部提供（Known poses supplied）</td>
+              <td>环境地图 \(\mathbf{m}\)</td>
+            </tr>
+            <tr>
+              <td>同时定位与建图（SLAM）</td>
+              <td>未知（Unknown）</td>
+              <td>未知（Unknown）</td>
+              <td>位姿/历史轨迹与地图<strong>联合估计</strong>（统计耦合不可拆分）</td>
+            </tr>
+          </tbody>
+        </table>
+      </li>
+      <li><strong>Full SLAM 与 Online SLAM 的概率形式分野（P07）</strong>：
+        <ul>
+          <li><strong>Full SLAM（全轨迹 SLAM）</strong>：求解从起点 \(0\) 到当前时刻 \(t\) 的<strong>全部历史轨迹 \(\mathbf{x}_{0:t}\) 与地图 \(\mathbf{m}\)</strong> 的联合后验 \(p(\mathbf{x}_{0:t}, \mathbf{m} \mid \mathbf{z}_{1:t}, \mathbf{u}_{1:t})\)。现代图优化（Graph-based SLAM）求解的就是 Full SLAM，注意 <strong>P07 小字考点</strong>：图优化通常寻找的是<strong>最大后验点估计（MAP, Maximum A Posteriori）</strong>，而不是显式表征完整的连续后验概率分布。</li>
+          <li><strong>Online SLAM（在线滤波 SLAM）</strong>：通过对过去所有历史位姿 \(\mathbf{x}_{0:t-1}\) 做边缘化积分（Marginalisation），仅递归维护<strong>当前时刻位姿 \(\mathbf{x}_t\) 与地图 \(\mathbf{m}\)</strong> 的联合后验 \(p(\mathbf{x}_t, \mathbf{m} \mid \mathbf{z}_{1:t}, \mathbf{u}_{1:t}) = \int p(\mathbf{x}_{0:t}, \mathbf{m} \mid \mathbf{z}_{1:t}, \mathbf{u}_{1:t})\,d\mathbf{x}_{0:t-1}\)，典型代表是 EKF-SLAM。</li>
+        </ul>
+      </li>
+    </ul>
+
+    <h3>2. 为什么绝不能忽略「位姿—地图」联合相关性？（P06, P08–P10）</h3>
+    <ul>
+      <li><strong>共同位姿误差诱导路标间强相关（Shared Pose Uncertainty, P08）</strong>：当机器人在自身位姿存在不确定度（例如里程计漂移了 \(\Delta x\)）时观测多个新路标，所有被记录进地图的路标都会<strong>共享同一份机器人位姿偏差</strong>。因此机器人位姿与各路标之间、以及不同路标彼此之间会产生强烈的统计相关性（反映在协方差矩阵的非对角互协方差块 \(P_{rm}\) 与 \(P_{mm}\) 中）。</li>
+      <li><strong>重观测的“牵一发而动全身”修正效应（P08）</strong>：当机器人绕行一圈回到起点再次认出入口处的旧路标（Loop Closure）时，新息（Innovation = 实测值 \(-\) 预测值）不仅修正机器人当前位姿，还会顺着联合协方差的相关链条，<strong>自动把沿途建歪的其他相关路标同步拉回正确位置</strong>！</li>
+      <li><strong>忽略相关性的致命后果（P08 简答必背）</strong>：如果人为抹掉协方差非对角项，把位姿与每个路标当作统计独立变量分开更新，就等于把带有同一系统性漂移的观测当作全新的独立证据反复喂给滤波器（重复计算信息），必然产生<strong>严重过度自信且不一致的估计（Overconfident / inconsistent estimates）</strong>，最终导致滤波发散。</li>
+      <li><strong>二维高斯椭圆与数据关联防坑细节（P08–P10）</strong>：
+        <ul>
+          <li><strong>P08 小字陷阱</strong>：切勿把二维平面上的“\(1\sigma\) 误差椭圆”当成包含 \(68\%\) 概率！\(68.3\%\) 仅适用于<strong>一维高斯区间</strong>；二维高斯遵循自由度为 2 的卡方分布 \(\chi^2_2\)（二维 \(1\sigma\) 仅含约 \(39.3\%\) 概率，\(95\%\) 置信门限对应马氏距离平方 \(d^2 \le 5.99\)）。</li>
+          <li><strong>重复环境中的数据关联歧义（Data Association in Repeated Environments, P09–P10）</strong>：在对称走廊、相似隔间中，局部几何观测可同时匹配多个路标。工程对策是结合里程计位姿先验与更宽视场上下文消歧；<strong>当证据不足以唯一区分时应保留多假设模糊性或拒识（Retain ambiguity）</strong>，绝不可强行硬匹配，否则一次错误关联就会扭曲整个联合估计。</li>
+        </ul>
+      </li>
+    </ul>
+
+    <h3>3. 占据栅格假设、逆传感器模型与 Log-Odds 限幅防过信机制（P11–P19）</h3>
+    <ul>
+      <li><strong>占据栅格三大核心假设与规划红线（P11–P12）</strong>：
+        <ul>
+          <li><strong>二值、静态、栅格条件独立近似</strong>：每个栅格独立存储被障碍物占据的后验概率 \(p(m_i = 1)\)。注意 <strong>P11 注解</strong>：占据度只描述该空间区域是否含有物理障碍物，<strong>不包含语义类别（不区分是墙壁、家具还是行人）</strong>。</li>
+          <li><strong>未知（Unknown）\(\neq\) 空闲（Free）（P12 必考红线）</strong>：在中性先验下，未观测栅格初始化为 \(p_0 = 0.5\)（\(\ell_0 = 0\)）。<strong>\(p = 0.5\) 代表完全缺乏信息，绝不是“无障碍通行”的证据</strong>，路径规划器必须严格区分 Unknown 与 Free，并对已知障碍物做机器人轮廓膨胀（Footprint inflation）。</li>
+          <li><strong>分辨率权衡（Resolution Trade-off, P12）</strong>：栅格尺寸越小，几何细节越精细，但二维地图内存占用与单帧射线更新开销均按边长倒数的平方暴增。</li>
+        </ul>
+      </li>
+      <li><strong>逆传感器模型：单束测距射线的三段裁决（Inverse Sensor Model, P13）</strong>：
+        <ul>
+          <li><strong>命中点之前（Before the hit）</strong>：射线顺利穿过，提供<strong>空闲空间证据（Free-space evidence）</strong>，赋负向增量（如 \(-0.85\)）。</li>
+          <li><strong>命中端点所在格（Near the endpoint）</strong>：射线被反射截停，提供<strong>障碍占据证据（Occupancy evidence）</strong>，赋正向增量（如 \(+0.85\)）。</li>
+          <li><strong>命中点之后（Beyond the hit）</strong>：视线被前方障碍物遮挡，<strong>本束射线不提供任何信息，保持原值不变（No update / Unchanged）</strong>！无回波（No return / max-range）则须严格按该传感器的量程策略文档处理。</li>
+        </ul>
+      </li>
+      <li><strong>为什么采用 Log-Odds 加法更新 + 上下限幅（Clamping）？（P14–P15, P19）</strong>：
+        <ul>
+          <li><strong>化乘除为纯加减</strong>：对数几率 \(\ell = \ln\frac{p}{1-p}\) 将贝叶斯公式中的概率连乘与繁琐分母归一化转化为简单的线性加法 \(\ell_t = \ell_{t-1} + \ell_{\text{meas}} - \ell_0\)（\(\ell \gt 0\) 偏向占据，\(\ell \lt 0\) 偏向空闲，\(\ell = 0 \Leftrightarrow p = 0.5\)），彻底避免浮点数下溢且极大加速建图。</li>
+          <li><strong>限幅（Clamping，如 \(\pm 3.5\)，对应 \(0.029 \lesssim p \lesssim 0.971\)）抵抗动态世界过信（P14, P19）</strong>：若不设限幅，机器人对着一扇关闭的门静止扫描几分钟，该格 \(\ell\) 会累加到数百上千（\(p \to 1\) 极端过信）；之后即便门被打开，激光穿透也需要同样长的时间才能把 \(\ell\) 减回负数！<strong>施加上下限幅 \(\operatorname{clamp}(\ell, \ell_{\min}, \ell_{\max})\) 封顶了累积置信度上限</strong>，保证当环境发生动态变化（如开门、行人移开）出现反向证据时，地图只需寥寥数次扫描即可迅速翻转状态。<strong>P19 权衡考点</strong>：限幅设得越紧（如 \(\pm 2.0\)），对动态环境响应越灵敏，但更容易被单次传感器偶发噪点误翻转。</li>
+        </ul>
+      </li>
+      <li><strong>建图失真三大物理根源与扫描匹配几何退化（P16–P18）</strong>：
+        <ul>
+          <li><strong>三大失真源（P16）</strong>：① <strong>位姿漂移（Pose drift）</strong>导致同一面墙在两次经过时被画在不同位置（重影双墙）；② <strong>外参标定误差（Extrinsic calibration error）</strong>即传感器相对底盘的安装平移/偏角不准；③ <strong>时间戳与运动畸变（Timing &amp; motion distortion）</strong>——机械旋转激光雷达一帧内各束激光并非同一时刻采集，高速运动中必须做<strong>运动去畸变（Deskewing）</strong>。铁律：发现重影必须先修正位姿、标定与时序，再重绘地图。</li>
+          <li><strong>扫描匹配（Scan Matching）陷阱与三大几何盲区（P17–P18）</strong>：通过对齐相邻激光帧估计相对运动 \((\Delta x, \Delta y, \Delta\theta)\)。注意 <strong>P17 警句</strong>：<em>更小的点云对齐残差并不必然代表更准确的真实位姿</em>（可能陷入错误局部极值）！在 ① <strong>无特征长直走廊</strong>（沿走廊方向平移缺乏几何约束）、② <strong>高度重复几何结构</strong>（存在多个看似吻合的错位对齐）、③ <strong>帧间视野重叠率过低（Poor overlap）</strong>三类场景下纯几何匹配会失效，必须融合里程计/IMU 先验并保留轴向不确定度。</li>
+        </ul>
+      </li>
+    </ul>
+
+    <h3>4. 滤波派双雄：EKF-SLAM \(O(n^2)\) 瓶颈、马氏门限 vs FastSLAM 条件分解 \(O(M\log n)\)（P20–P25）</h3>
+    <ul>
+      <li><strong>EKF-SLAM 状态增广与协方差传播真相（P21）</strong>：将二维机器人位姿 \((x, y, \theta)\) 与 \(n\) 个静态点路标坐标拼成 \(3 + 2n\) 维增广状态向量 \(\mathbf{X}\)，维护 \((3+2n)\times(3+2n)\) 稠密联合协方差矩阵 \(P = \begin{bmatrix} P_{rr} &amp; P_{rm} \\ P_{mr} &amp; P_{mm} \end{bmatrix}\)（\(P_{mr} = P_{rm}^\top\)）。<strong>P21 高频概念防坑</strong>：在运动预测步（Predict）中，状态转移不仅放大机器人自身不确定度块 \(P_{rr}\)，<strong>还会同步传播并更新机器人—地图互协方差块 \(P_{rm}\)</strong>！</li>
+      <li><strong>马氏距离门限检验（Mahalanobis Gating）与新路标确认（P22）</strong>：
+        <ul>
+          <li>计算新息 \(\boldsymbol{\nu} = \mathbf{z} - \hat{\mathbf{z}}\)（<strong>方位角新息必须先包裹 Wrap 到 \((-\pi, \pi]\)</strong>！）及新息协方差 \(S = H P^- H^\top + R\)，构造马氏距离平方 \(d^2 = \boldsymbol{\nu}^\top S^{-1}\boldsymbol{\nu}\)。对二维距离—方位角观测，\(d^2 \le 5.99\) 通过 \(95\%\) 统计相容性门限。</li>
+          <li><strong>P22 核心考点警示</strong>：\(d^2 \le 5.99\) <strong>仅仅是相容性筛选测试（Compatibility test），只说明该路标是候选匹配（Candidate），绝不等于“这次匹配有 \(95\%\) 的概率是正确路标”</strong>！若无任何已存路标通过门限，也不应立刻盲目建新路标，而要先排查是否为离群噪点并经多帧连续观测确认（Confirm before adding）后再利用雅可比矩阵初始化入库。</li>
+        </ul>
+      </li>
+      <li><strong>EKF-SLAM 的三大固有局限（P23）</strong>：① <strong>稠密协方差 \(O(n^2)\) 内存与算力灾难</strong>：存储整个 \(P\) 需 \(O(n^2)\) 空间，哪怕只观测到 <strong>1 个</strong>定长路标，由于要更新全图互协方差，标准稠密更新耗时依然高达 \(O(n^2)\)（例如 \(n=100\) 时状态维数 \(203\)，\(P \in \mathbb{R}^{203\times 203}\)）；② <strong>单高斯单模态限制</strong>：无法同时保留多个分离的数据关联假设，一旦错配一条路标，错误会顺着稠密协方差瞬间扩散污染全图；③ <strong>非线性线性化误差累积</strong>：一阶泰勒展开近似在航向角不确定度较大时破坏一致性，导致滤波器过度自信（后两条局限就算换超级计算机也无法消除！）。</li>
+      <li><strong>FastSLAM 的 Rao-Blackwellised 条件独立分解（P24–P25）</strong>：
+        <ul>
+          <li><strong>数学支点</strong>：在已知机器人完整历史轨迹 \(\mathbf{x}_{0:t}\) 与数据关联的前提下，原本耦合的 \(n\) 个路标误差瞬间解耦为<strong>条件独立（Conditionally independent，注意 P24 小字：绝非无条件独立！）</strong>：\(p(\mathbf{x}_{0:t}, \mathbf{m} \mid \mathbf{z}, \mathbf{u}) = p(\mathbf{x}_{0:t} \mid \mathbf{z}, \mathbf{u}) \prod_{j=1}^n p(\mathbf{m}_j \mid \mathbf{x}_{0:t}, \mathbf{z}, \mathbf{u})\)。</li>
+          <li><strong>混合架构优势</strong>：用 \(M\) 个粒子采样非线性非高斯轨迹假设 \(\mathbf{x}_{0:t}\)，每个粒子各自独立维护 \(n\) 个互不耦合的 \(2\times 2\) 路标微型 EKF（栅格版 FastSLAM / GMapping 则让每个粒子携带一张条件占据栅格地图）。利用平衡二叉树共享未修改路标节点，单次路标观测更新复杂度从 \(O(n^2)\) 骤降至 <strong>\(O(M \log n)\)</strong>，且<strong>不同粒子可以各自做出不同的数据关联决策</strong>，天然支持多模态消歧！</li>
+          <li><strong>核心软肋——粒子贫化（Particle Impoverishment, P24–P25）</strong>：每次重要性重采样（Resampling）都会淘汰低权重粒子、复制高权重粒子，导致历史轨迹多样性不断丧失；在大圈长距离探索后才触发的后期回环（Late loop closure）中，粒子群早已坍缩为单一错误历史轨迹，难以像图优化那样回溯修正早期位姿。</li>
+        </ul>
+      </li>
+      <li><strong>EKF-SLAM vs FastSLAM 五维权威对比表（完整还原 P25）</strong>：
+        <table>
+          <thead>
+            <tr>
+              <th>对比维度</th>
+              <th>EKF-SLAM</th>
+              <th>FastSLAM（Rao-Blackwellised PF）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>概率表征形式</td>
+              <td>单一高维联合高斯分布（Joint Gaussian）</td>
+              <td>带权重的轨迹粒子假设 + 条件独立路标滤波器</td>
+            </tr>
+            <tr>
+              <td>地图相关性刻画</td>
+              <td>单一稠密联合协方差，显式记录车—图与图—图互协方差</td>
+              <td>以各粒子自身历史轨迹为条件，拆分为 \(n\) 个独立小滤波器</td>
+            </tr>
+            <tr>
+              <td>数据关联机制</td>
+              <td>通常每步只能选定唯一关联假设（硬决策）</td>
+              <td><strong>不同粒子可各自保留不同的关联假设</strong>（多假设软保留）</td>
+            </tr>
+            <tr>
+              <td>主要性能瓶颈</td>
+              <td>一阶线性化误差不一致 + \(O(n^2)\) 稠密协方差开销</td>
+              <td>重采样导致的<strong>粒子贫化（Particle impoverishment）</strong></td>
+            </tr>
+            <tr>
+              <td>回环闭合表现</td>
+              <td>对大角度线性化误差与错误关联极度敏感</td>
+              <td>高度依赖重采样后幸存粒子的轨迹多样性（后期大回环困难）</td>
+            </tr>
+          </tbody>
+        </table>
+      </li>
+    </ul>
+
+    <h3>5. 现代图优化 SLAM（Graph-Based SLAM）：前后端分工、虚假回环灾难与鲁棒核（P26–P33）</h3>
+    <ul>
+      <li><strong>位姿图（Pose Graph）三要素与参考系锚定（P27, P29）</strong>：
+        <ul>
+          <li><strong>节点（Nodes）</strong>：机器人沿途选定的历史关键帧位姿 \(X_i\)（<strong>P27 概念区分</strong>：仅含位姿节点的图叫 Pose Graph；若把路标坐标也作为待优化变量节点放入图中，则统称为更一般的<strong>因子图 Factor Graph</strong>）。</li>
+          <li><strong>边（Edges）与信息矩阵（Information Matrix）</strong>：边表示两节点间的相对位姿观测约束 \(Z_{ij}\)，分为相邻帧间的<strong>顺序里程计/扫描匹配边</strong>和跨时段的<strong>回环闭合边</strong>；边的刚度权重由测量协方差的逆——信息矩阵 \(\Omega_{ij} = \Sigma_{ij}^{-1}\) 给出（测量越准，方差越小，信息权重 \(\Omega_{ij}\) 越大）。</li>
+          <li><strong>锚定首节点（Anchor / Fix First Pose, P27, P29）</strong>：所有相对边只约束节点间的相对几何关系，若不固定至少一个节点（通常令 \(X_0\) 固定为全局原点），整张图在空间中平移旋转都不会改变总残差（存在全局参考系自由度 Gauge ambiguity，海森矩阵奇异不可逆）。</li>
+        </ul>
+      </li>
+      <li><strong>前端（Front-End）与后端（Back-End）标准工程分工（P28–P29）</strong>：
+        <ul>
+          <li><strong>前端（构造可靠约束）</strong>：传感器滤波与时间同步、激光运动去畸变（Deskewing）、相邻帧相对运动估计、候选回环检测与几何一致性验证、以及测量不确定度 \(\Omega_{ij}\) 估计。<strong>P28 小字考点</strong>：由同一批共享传感器数据派生的多条约束并非统计独立，若全部作为独立边塞入图中会导致<strong>信息重复计入（Double-counting information）</strong>。</li>
+          <li><strong>后端（全局非线性平差求解）</strong>：固定 \(X_0\)，迭代计算每条边的非线性位姿残差 \(\mathbf{r}_{ij}\)（由相对变换误差矩阵 \(E_{ij} = Z_{ij}^{-1}(X_i)^{-1}X_j\) 提取平移与 \(\operatorname{atan2}\) 旋转角，P29），线性化求雅可比，组装<strong>高度稀疏</strong>的正规方程 \(H\Delta\mathbf{x} = -\mathbf{b}\)（利用稀疏矩阵分解高效求解），配合线搜索或阻尼（Gauss–Newton / Levenberg–Marquardt）更新位姿并包裹航向角直至收敛。</li>
+        </ul>
+      </li>
+      <li><strong>回环闭合五步曲与「虚假回环（False Loop Closure）」为何是毁灭性的？（P30–P31）</strong>：
+        <ul>
+          <li><strong>五步标准流程（P30）</strong>：① 检测候选重访地点 \(\to\) ② 估计当前帧与历史帧相对位姿 \(\to\) ③ 验证几何与多边拓扑一致性 \(\to\) ④ 将回环边写入位姿图 \(\to\) ⑤ 全局重优化连通轨迹。</li>
+          <li><strong>虚假回环灾难机理</strong>：真实回环能一举消除长距离累积漂移；但如果在两条外观相似的不同走廊间误触发了一条<strong>虚假回环（Outlier edge）</strong>，标准二次目标函数 \(\mathbf{r}_{ij}^\top \Omega_{ij}\mathbf{r}_{ij}\) 的梯度随误差线性增长、能量随误差平方暴增，优化器会为了迁就这条错误的高权重回环边，<strong>把原本正确的里程计骨架强行折弯拉扯到一起，令整张轨迹和地图瞬间坍缩报废</strong>！</li>
+          <li><strong>P31 最隐蔽陷阱（必考判断）</strong>：<em>“大残差只代表约束间彼此矛盾，不直接证明哪条边有错；反之，一条虚假回环边在把整张图严重拉歪扭曲之后，它自身的残差反而可能变得非常小！”</em>（A false edge can have a small residual after distorting the graph.）因此绝不能仅靠优化后的单边残差大小来洗白可疑回环！</li>
+          <li><strong>四层抗差防线（Robust Estimation, P31）</strong>：① 优化前严格几何对齐校验与多边一致性互验；② 优化中引入<strong>鲁棒代价核函数 \(\min \sum \rho(\mathbf{r}_{ij}^\top \Omega_{ij}\mathbf{r}_{ij})\)</strong>（如 Huber / Cauchy 核，削弱大残差离群边的拉扯权重）；③ 采用<strong>可开关约束（Switchable constraints）</strong>或<strong>延迟提交（Delayed commitment）</strong>；④ 牢记 <strong>P31 铁律</strong>：鲁棒核只能减轻坏边破坏，<strong>辅助而绝不替代前端验证（Supports validation; does not replace it）</strong>！</li>
+        </ul>
+      </li>
+      <li><strong>位姿图 vs 占据栅格分工 &amp; 五大传感器互补特性（P32–P33）</strong>：
+        <ul>
+          <li><strong>双产物协同（P32）</strong>：位姿图只存稀疏轨迹与相对约束，<strong>不直接表达哪里是自由通行空间</strong>；占据栅格才负责存储自由/障碍概率以供路径规划构造代价地图。<strong>回环优化改写历史位姿后，必须把历史激光帧按修正后的新位姿重新投影（或重排局部子图 Submaps）来同步刷新占据栅格地图</strong>！</li>
+          <li><strong>多传感器优缺点速查（P33）</strong>：<strong>2D LiDAR</strong>（直接测距、平面匹配快，但怕<strong>透明玻璃、镜面反射、无特征长走廊</strong>）；<strong>Camera</strong>（纹理外观丰富极利场景识别回环，但怕光照剧变/运动模糊/白墙弱纹理，且<strong>单目相机天然缺失绝对物理尺度 Metric scale</strong>）；<strong>RGB-D</strong>（稠密局部三维几何，但量程短、怕<strong>室外强阳光与高反光表面</strong>）；<strong>IMU</strong>（高频角速度与比力补齐帧间快速运动，但存在零偏与积分漂移）；<strong>Wheel Odometry</strong>（提供平滑相对位移先验，但怕车轮打滑与轮径轴距标定误差）。</li>
+        </ul>
+      </li>
+    </ul>
+
+    <h3>6. ROS 标准坐标系树 <code>map → odom → base_link</code> 解耦设计哲学（P34–P35）</h3>
+    <ul>
+      <li><strong>三大标准坐标系的职责边界（P35 必考论述题）</strong>：
+        <ul>
+          <li><code>base_link</code>（机体坐标系）：刚性固连在机器人底盘上，雷达、相机等传感器坐标系通过静态安装外参变换（Mounting transforms）关联到 <code>base_link</code>。</li>
+          <li><code>odom</code>（里程计坐标系）：由轮式编码器、IMU 或高频局部里程计递推积分得到。核心特征是<strong>局部平滑且在时间上严格连续、无任何瞬时跳变（Locally continuous）</strong>，但长期运行必然积累无界漂移。</li>
+          <li><code>map</code>（全局地图坐标系）：由 SLAM 或全局定位维护的长期无漂移全局参考系；每当回环闭合或重定位生效时，机器人在 <code>map</code> 系下的坐标估计会发生<strong>离散阶跃跳变（Discrete jumps）</strong>。</li>
+        </ul>
+      </li>
+      <li><strong>为什么不能直接连成 <code>map → base_link</code>，而必须串联为 <code>map → odom → base_link</code>？（P35 核心精髓）</strong>：
+        <ul>
+          <li><strong>隔离底层控制与全局跳变</strong>：底层高频速度/姿态反馈控制器（Local control）若直接追踪带离散跳变的 <code>map</code> 系位姿，回环修正瞬间产生的位置阶跃会被微分环节放大为剧烈控制尖峰，引发车轮猛冲震荡甚至撞墙！因此<strong>局部控制必须工作在平滑连续的 <code>odom</code> 系下，而全局路径规划工作在全局一致的 <code>map</code> 系下</strong>。</li>
+          <li><strong>TF 树单父节点拓扑约束与跳变吸收</strong>：在 ROS TF 树中每个子坐标系只能有唯一父节点，因此串联为 <code>map → odom → base_link</code>。里程计以高频平滑发布 <code>odom → base_link</code>；SLAM 回环闭合模块则低频异步修正 <strong><code>map → odom</code></strong> 这一节补偿变换——<strong>把所有离散回环跳变全部吸收在 <code>map → odom</code> 之中</strong>，完美兼顾了局部控制的连续丝滑与全局导航的无漂移一致性！</li>
+        </ul>
+      </li>
+    </ul>
+
+    <h3>7. SLAM 多维评估体系、五大故障诊断指纹与负责任建图（P35–P42）</h3>
+    <ul>
+      <li><strong>轨迹 + 地图 + 系统全维度评测指标（P36 &amp; Official Topic 11.5）</strong>：
+        <ul>
+          <li><strong>ATE（Absolute Trajectory Error，绝对轨迹误差）</strong>：按声明的全局刚体对齐方式（单目还须注明是否估计了尺度因子 Scale）对齐估计轨迹与独立真值轨迹后，统计全局位置/姿态偏差，衡量<strong>全局一致性</strong>。</li>
+          <li><strong>RPE（Relative Pose Error，相对位姿误差）</strong>：在固定时间间隔或距离窗口上比较相对运动增量误差（平移与旋转须分开报告），衡量<strong>局部里程计漂移率</strong>。牢记 <strong>P36 警句</strong>：<em>局部 RPE 很小绝不保证全局轨迹一致（Good local accuracy does not guarantee global consistency）</em>。</li>
+          <li><strong>地图与系统工程指标</strong>：地图几何精度与覆盖率（Coverage）、<strong>回环闭合精确率与召回率（Precision &amp; Recall：精确率低即假阳性导致地图坍缩，召回率低即漏检导致房间重影）</strong>、前后端实时运行耗时/延迟/CPU 占用率、地图内存开销、跟踪丢失次数及跨多次运行稳定性。</li>
+        </ul>
+      </li>
+      <li><strong>五大经典 SLAM 故障诊断指纹速查表（完整还原 P37）</strong>：
+        <table>
+          <thead>
+            <tr>
+              <th>故障视觉指纹（Signature）</th>
+              <th>核心诱因假设（Possible Causes）</th>
+              <th>首要排查动作（First Response）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>双层重影墙（Double walls）</td>
+              <td>位姿漂移、传感器外参标定错误、或时间戳不同步</td>
+              <td>检查多趟扫描点云对齐情况与传感器外参 TF 变换</td>
+            </tr>
+            <tr>
+              <td>走廊/地图弯曲（Bent map）</td>
+              <td>系统性运动偏置（如轮径不对称）或顺序扫描未去畸变</td>
+              <td>核查里程计标定参数、传感器时间戳与 Deskewing 去畸变</td>
+            </tr>
+            <tr>
+              <td>地图突然扭曲折叠（Sudden warp）</td>
+              <td>大漂移后的真实回环剧烈拉回、<strong>虚假回环闭合</strong>、或后端求解器发散</td>
+              <td>重点审查最近新增的回环约束边及优化器残差/阻尼输出</td>
+            </tr>
+            <tr>
+              <td>跟踪丢失（Lost tracking）</td>
+              <td>帧间重叠过低、弱纹理/弱几何特征、运动过快或运动模糊</td>
+              <td>检查原始传感器输入质量、帧率与前端配准初值</td>
+            </tr>
+            <tr>
+              <td>重复房间（Duplicated rooms）</td>
+              <td><strong>漏检回环（Missed loop closure）</strong>或跟丢后原地新建子图重启</td>
+              <td>检查场景识别召回率阈值与轨迹连续性断点</td>
+            </tr>
+          </tbody>
+        </table>
+      </li>
+      <li><strong>隐私保护伦理与 Webots 公平实验铁律（P35, P39–P42）</strong>：家庭/办公室内地图直接暴露私人住宅户型与安防布局，视觉与日志数据更会暴露住户身份与日常作息规律；负责任建图必须坚持<strong>数据最小化采集（Collect only data needed）</strong>，明确访问权限、留存期限与删除策略（P39, P42）。在 Webots 仿真评测中，<strong>严禁把 Supervisor 世界坐标系真值喂给 SLAM 算法作弊</strong>——估计器只能接收带噪仿真传感器数据，Supervisor 真值必须严格隔离仅作事后对齐打分，并完整记录噪声种子、外参、时序与超参数以确保实验可复现（P35, P39）。</li>
+    </ul>
+  </div>
+
+  <div class="review-stem-block">
+    <h2>🧮 理科核心公式大全 &amp; 阶梯式预测题库</h2>
+
+    <h3>一、本讲出现与必用的全部理科公式速查总表</h3>
+    <p>以下公式卡片完整收录了 Lecture 11 PPT（P07–P36）及官方期末练习卷（Topics 11.1–11.5 全五道计算题）涉及的<strong>每一个 SLAM 数学公式、复杂度标度律与系统资源核算式</strong>：</p>
+
+    <div class="notebook-summary">
+      <div class="notebook-summary-head">
+        <span class="nb-title">✍️ L11 SLAM 联合后验、Log-Odds 栅格、马氏门控、复杂度与位姿图优化公式全集</span>
+        <span class="nb-tag">COMPLETE FORMULA SHEET · P07–P36 &amp; Topics 11.1–11.5</span>
+      </div>
+      <div class="notebook-summary-body">
+        <ul>
+          <li><strong>模块 ① Full SLAM vs Online SLAM 后验与距离-方位角观测模型（P07–P08, P22 · Topic 11.1）</strong>：
+            <ul>
+              <li><strong>Full SLAM 联合后验与 Online SLAM 边缘化关系（P07）</strong>：
+                \[\text{Full SLAM: }\; p(\mathbf{x}_{0:t}, \mathbf{m} \mid \mathbf{z}_{1:t}, \mathbf{u}_{1:t}), \qquad \text{Online SLAM: }\; p(\mathbf{x}_t, \mathbf{m} \mid \mathbf{z}_{1:t}, \mathbf{u}_{1:t}) = \int p(\mathbf{x}_{0:t}, \mathbf{m} \mid \mathbf{z}_{1:t}, \mathbf{u}_{1:t})\,d\mathbf{x}_{0:t-1}\]
+              </li>
+              <li><strong>平面地标距离-方位角（Range-Bearing）预测观测与马氏距离门控（P22 · Topic 11.1）</strong>：
+                对机器人位姿 \((x, y, \theta)\) 与地标 \((m_x, m_y)\)：
+                \[\hat{r} = \sqrt{(m_x - x)^2 + (m_y - y)^2}, \qquad \hat{\varphi} = \operatorname{atan2}(m_y - y,\; m_x - x) - \theta \quad\text{（新息 }\Delta\varphi\text{ 须包裹至 }(-\pi,\pi]\text{）}\]
+                \[\boldsymbol{\nu} = \mathbf{z} - \hat{\mathbf{z}}, \qquad S = H P^- H^\top + R, \qquad d^2 = \boldsymbol{\nu}^\top S^{-1}\boldsymbol{\nu} \;\; \Bigl(\text{对角近似：}d^2 = \Bigl(\frac{\Delta r}{\sigma_r}\Bigr)^2 + \Bigl(\frac{\Delta\varphi}{\sigma_\varphi}\Bigr)^2\Bigr)\]
+                <em>（二维高斯新息 \(95\%\) 卡方兼容性门限：\(d^2 \le \chi^2_{2,0.95} = \mathbf{5.99}\)。）</em>
+              </li>
+            </ul>
+          </li>
+
+          <li><strong>模块 ② 占据栅格对数赔率（Log-Odds）递推、反解概率与饱和限幅（P12–P19 · Topic 11.2）</strong>：
+            \[\ell = \ln\frac{p}{1 - p}, \qquad p = \frac{1}{1 + e^{-\ell}}, \qquad \ell_t(i) = \operatorname{clamp}\Bigl(\ell_{t-1}(i) + \underbrace{\ln\frac{P(m_i=1\mid z_t, x_t)}{1 - P(m_i=1\mid z_t, x_t)}}_{\ell_{\text{inv}}(i)} - \ell_0,\; \ell_{\min},\; \ell_{\max}\Bigr)\]
+            <em>（当取中性均匀先验 \(p_0 = 0.5\) 时，\(\ell_0 = \ln(0.5/0.5) = \mathbf{0}\)，更新简化为直接累加 \(\Delta\ell_{\text{hit}} \gt 0\) 或 \(\Delta\ell_{\text{free}} \lt 0\)，射线命中格<strong>之后</strong>的被遮挡栅格保持不变 \(\Delta\ell = 0\)！注意：若先验 \(p_0 \neq 0.5\) 则 \(\ell_0 \neq 0\)，每步必须减去 \(\ell_0\) 防止先验被重复累加！）</em>
+          </li>
+
+          <li><strong>模块 ③ EKF-SLAM 状态维度/二次复杂度 vs FastSLAM Rao-Blackwell 因式分解（P21–P25 · Topic 11.3）</strong>：
+            <ul>
+              <li><strong>EKF-SLAM 增广状态与稠密协方差复杂度（\(n\) 个 2D 点地标）</strong>：
+                \[\mathbf{X} = [x, y, \theta, m_{1x}, m_{1y}, \dots, m_{nx}, m_{ny}]^\top \in \mathbb{R}^{3 + 2n}, \qquad P = \begin{bmatrix}P_{rr} &amp; P_{rm}\\P_{mr} &amp; P_{mm}\end{bmatrix} \in \mathbb{R}^{(3+2n)\times(3+2n)}\]
+                单次地标观测更新耗时与存储随总状态维度平方增长：\(T_{\text{EKF}}(n) \propto (3 + 2n)^2 = O(n^2)\)。
+              </li>
+              <li><strong>FastSLAM 条件独立分解与对数复杂度（\(M\) 个轨迹粒子，树结构维护 \(n\) 个独立 \(2\times 2\) 地标 EKF · P24–P25）</strong>：
+                \[p(\mathbf{x}_{0:t}, \mathbf{m} \mid \mathbf{z}_{1:t}, \mathbf{u}_{1:t}) = p(\mathbf{x}_{0:t} \mid \mathbf{z}_{1:t}, \mathbf{u}_{1:t}) \prod_{j=1}^n p(\mathbf{m}_j \mid \mathbf{x}_{0:t}, \mathbf{z}_{1:t}, \mathbf{u}_{1:t}), \qquad T_{\text{FastSLAM}} = O(M \log n)\]
+              </li>
+            </ul>
+          </li>
+
+          <li><strong>模块 ④ 图优化 SLAM（Pose-Graph）加权非线性最小二乘与高斯-牛顿正规方程（P27–P30 · Topic 11.4）</strong>：
+            <ul>
+              <li><strong>目标函数（信息矩阵 \(\Omega_{ij} = \Sigma_{ij}^{-1}\)，锚定首节点 \(\mathbf{x}_0\) 消除全局刚体自由度）</strong>：
+                \[\mathbf{X}^* = \arg\min_{\mathbf{X}} \sum_{(i,j)\in\mathcal{E}} \mathbf{r}_{ij}(\mathbf{X})^\top \Omega_{ij}\,\mathbf{r}_{ij}(\mathbf{X})\]
+                2D \(SE(2)\) 相对位姿残差（P29）：\(E_{ij} = Z_{ij}^{-1} X_i^{-1} X_j\)，\(\mathbf{r}_{ij} = \bigl[E_{ij}(1,3),\; E_{ij}(2,3),\; \operatorname{atan2}(E_{ij}(2,1), E_{ij}(1,1))\bigr]^\top\)；线性化稀疏正规方程：\(H_{\text{graph}}\,\Delta\mathbf{x} = -\mathbf{b}\)（其中 \(H_{\text{graph}} = \sum J_{ij}^\top \Omega_{ij} J_{ij}\)，\(\mathbf{b} = \sum J_{ij}^\top \Omega_{ij}\mathbf{r}_{ij}\)）。
+              </li>
+            </ul>
+          </li>
+
+          <li><strong>模块 ⑤ 系统前后端算力占比、扫描期间位移与栅格地图内存核算（P12, P36 · Topic 11.5）</strong>：
+            \[\text{CPU}_{\text{front}} = f_{\text{scan}}\cdot t_{\text{front}}, \qquad \text{CPU}_{\text{back}} = \frac{t_{\text{back}}}{T_{\text{back}}}, \qquad d_{\text{motion}} = v\cdot t_{\text{proc}}, \qquad \text{Mem}_{\text{grid}} = N_x \times N_y \times b_{\text{cell}}\]
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>二、全流程融合大母题 &amp; 进阶/押题预测题库（点击展开零跳步解答）</h3>
+    <p>以下 <strong>5 道可折叠大题</strong>完整覆盖官方练习卷 Topics 11.1–11.5 全五道原题、非等权多回环位姿图解析求解、马氏距离翻转欧氏直觉、动态门限幅响应速度与非零先验 \(\ell_0\) 陷阱以及 EKF-SLAM vs FastSLAM 算力交叉点分析：</p>
+
+    <div class="quiz-wrap">
+      <!-- Problem 1 -->
+      <details class="quiz-item">
+        <summary>🏆 【全流程五合一通关大母题】官方 Practice Questions Topics 11.1–11.5 全五道计算原题一卷打穿（数据关联 → 动态行人栅格 → EKF 50ms 算力上限 → 1D 回环图优化 → 系统 CPU/内存审计）</summary>
+        <div class="quiz-ans">
+          <p><strong>【题目设定（完整串联官方复习卷 P18–P20 全部 5 道 SLAM 原题）】</strong></p>
+          <ul>
+            <li><strong>(Q1 · Topic 11.1 数据关联)</strong>：机器人位于 \([0,\; 0,\; 0^\circ]^\top\)，地图中有两个地标 \(L_1 = [4.0,\; 1.0]^\top\,\text{m}\) 与 \(L_2 = [4.2,\; -0.8]^\top\,\text{m}\)。传感器测得距离 \(r = 4.25\,\text{m}\)、方位角 \(\varphi = -9.5^\circ\)（\(\sigma_r = 0.1\,\text{m},\; \sigma_\varphi = 2^\circ\)）。分别计算两地标的预测观测 \((\hat{r}_i, \hat{\varphi}_i)\)、归一化新息距离平方 \(d_i^2 = (\Delta r_i/\sigma_r)^2 + (\Delta\varphi_i/\sigma_\varphi)^2\)，并判定该观测关联哪个地标（顺带检验 P22 的 \(95\%\) 门限 \(5.99\)）。</li>
+            <li><strong>(Q2 · Topic 11.2 占据栅格与动态遮挡)</strong>：一排栅格分辨率 \(0.1\,\text{m}\)（格 \(k\) 覆盖 \([0.1k,\; 0.1(k+1))\,\text{m}\)，传感器位于格 0 起点），初值全部 \(\ell = 0\)；命中格 \(+0.85\)，命中前自由格 \(-0.85\)，命中后不变。<strong>(a)</strong> 第一束激光返回 \(0.45\,\text{m}\)，写出格 \(0\sim 6\) 的 \(\ell\)；<strong>(b)</strong> 行人走入光束，第二束返回 \(0.25\,\text{m}\)，写出更新后格 \(0\sim 6\) 的 \(\ell\)；<strong>(c)</strong> 指出哪一格出现证据冲突、哪些格在第二束中未更新及物理原因。</li>
+            <li><strong>(Q3 · Topic 11.3 EKF-SLAM 复杂度外推)</strong>：稠密 EKF-SLAM 单步更新耗时正比于状态维度 \((3+2n)^2\)。已知 \(n=100\) 个地标时耗时 \(2.0\,\text{ms}\)。<strong>(a)</strong> 估算 \(n=1000\) 时的单步耗时；<strong>(b)</strong> 若滤波器必须以 \(20\,\text{Hz}\) 实时运行（每步上限 \(50\,\text{ms}\)），求允许的最大状态维度与最多地标数 \(n_{\max}\)；<strong>(c)</strong> 指出一个换更快电脑也无法消除的 EKF-SLAM 固有局限。</li>
+            <li><strong>(Q4 · Topic 11.4 一维位姿图回环闭合)</strong>：直线上位姿图固定 \(x_0 = 0\)，两条里程计边测量 \(x_1 - x_0 = 1\) 与 \(x_2 - x_1 = 1\)，一条回环闭合边测量 \(x_2 - x_0 = 1.7\)，三条边信息权重均为 \(1\)，总代价 \(F(x_1, x_2) = (x_1 - 1)^2 + (x_2 - x_1 - 1)^2 + (x_2 - 1.7)^2\)。<strong>(a)</strong> 令偏导为零解出最优 \((x_1^*, x_2^*)\)；<strong>(b)</strong> 求三条边残差；<strong>(c)</strong> 说明优化如何分摊 \(0.3\) 的回环闭合矛盾。</li>
+            <li><strong>(Q5 · Topic 11.5 SLAM 实时算力与内存核算)</strong>：LiDAR 频率 \(10\,\text{Hz}\)，前端每帧耗时 \(35\,\text{ms}\)；后端每 \(5\,\text{s}\) 执行一次图优化耗时 \(420\,\text{ms}\)。<strong>(a, b)</strong> 求前端、后端及总平均 CPU 时间占比；<strong>(c)</strong> 车速 \(0.6\,\text{m/s}\) 时前端处理一帧期间车行进多远；<strong>(d)</strong> \(4000\times 4000\) 栅格（每格 \(1\,\text{byte}\)）占多少 \(\text{MB}\)（按 \(10^6\,\text{bytes}\)）；<strong>(e)</strong> 再列举两项 SLAM 必报评测指标。</li>
+          </ul>
+
+          <hr style="border:none;border-top:1px dashed var(--line);margin:14px 0"/>
+
+          <p><strong>✅ 【零跳步满分标准解答】</strong></p>
+
+          <p><strong>(Q1 · 数据关联 · Topic 11.1)</strong>：</p>
+          <ul>
+            <li><strong>地标 \(L_1(4.0, 1.0)\)</strong>：\(\hat{r}_1 = \sqrt{4.0^2 + 1.0^2} = \sqrt{17} \approx \mathbf{4.123\,\text{m}}\)，\(\hat{\varphi}_1 = \operatorname{atan2}(1.0, 4.0) \approx \mathbf{+14.04^\circ}\)。新息 \(\Delta r_1 = 4.25 - 4.123 = +0.127\,\text{m}\)，\(\Delta\varphi_1 = -9.5^\circ - 14.04^\circ = -23.54^\circ\)：
+              \[d_1^2 = \left(\frac{0.1269}{0.1}\right)^2 + \left(\frac{-23.536}{2}\right)^2 \approx 1.61 + 138.49 = \mathbf{140.10} \;\gg\; 5.99\]</li>
+            <li><strong>地标 \(L_2(4.2, -0.8)\)</strong>：\(\hat{r}_2 = \sqrt{4.2^2 + (-0.8)^2} = \sqrt{18.28} \approx \mathbf{4.276\,\text{m}}\)，\(\hat{\varphi}_2 = \operatorname{atan2}(-0.8, 4.2) \approx \mathbf{-10.78^\circ}\)。新息 \(\Delta r_2 = 4.25 - 4.2755 = -0.0255\,\text{m}\)，\(\Delta\varphi_2 = -9.5^\circ - (-10.784^\circ) = +1.284^\circ\)：
+              \[d_2^2 = \left(\frac{-0.0255}{0.1}\right)^2 + \left(\frac{1.284}{2}\right)^2 \approx 0.065 + 0.412 = \mathbf{0.477} \;\le\; 5.99\]</li>
+          </ul>
+          <p>故该观测顺利通过 \(95\%\) 门限并关联至<strong>地标 \(L_2\)</strong>。</p>
+
+          <p><strong>(Q2 · 占据栅格 · Topic 11.2)</strong>：<br/>
+          <strong>(a) 第一束 \(0.45\,\text{m}\)</strong>（落在格 4：\([0.4, 0.5)\,\text{m}\)）：格 \(0\sim 3\) 自由（\(-0.85\)），格 4 命中（\(+0.85\)），格 \(5, 6\) 超出落点不变：<br/>
+          \(\ell^{(1)}_{0..6} = [\mathbf{-0.85,\; -0.85,\; -0.85,\; -0.85,\; +0.85,\; 0,\; 0}]\)。<br/>
+          <strong>(b) 第二束 \(0.25\,\text{m}\)</strong>（落在格 2：\([0.2, 0.3)\,\text{m}\)）：格 \(0, 1\) 再减 \(0.85\)，格 2 加 \(0.85\)，格 \(3\sim 6\) 不变：<br/>
+          \(\ell^{(2)}_{0..6} = [\mathbf{-1.70,\; -1.70,\; 0.00,\; -0.85,\; +0.85,\; 0,\; 0}]\)。<br/>
+          <strong>(c)</strong> <strong>格 2（Cell 2）</strong>出现证据冲突（先自由 \(-0.85\) 后命中 \(+0.85\)，抵消回 \(\ell=0, p=0.5\)）；<strong>格 3、4、5、6</strong> 在第二束中未获任何更新，因为激光束被格 2 处的行人阻挡截断，无法观测障碍物背后的遮挡区域。</p>
+
+          <p><strong>(Q3 · EKF-SLAM 算力 · Topic 11.3)</strong>：<br/>
+          <strong>(a)</strong> \(n=100 \implies D_{100} = 3 + 200 = 203\)；\(n=1000 \implies D_{1000} = 2003\)。耗时 \(t_{1000} = 2.0\times\left(\dfrac{2003}{203}\right)^2 \approx 2.0\times 97.356 \approx \mathbf{194.7\,\text{ms}}\)。<br/>
+          <strong>(b)</strong> \(20\,\text{Hz} \implies t_{\max} = 50\,\text{ms}\)：由 \(2.0\times\left(\dfrac{D_{\max}}{203}\right)^2 \le 50 \implies \dfrac{D_{\max}}{203} \le 5 \implies D_{\max} = \mathbf{1015}\)，最多地标数 \(n_{\max} = \dfrac{1015 - 3}{2} = \mathbf{506\text{ 个地标}}\)。<br/>
+          <strong>(c)</strong> 更快 CPU 无法消除的局限：<strong>单一高斯分布假设无法表示多模态假设</strong>，且<strong>大航向误差下的雅可比局部线性化误差会导致滤波器过自信并发散（inconsistency / divergence）</strong>（同时对错误数据关联极其脆弱）。</p>
+
+          <p><strong>(Q4 · 一维位姿图优化 · Topic 11.4)</strong>：</p>
+          <div class="formula">\[
+          \begin{cases}
+          \dfrac{\partial F}{\partial x_1} = 2(x_1 - 1) - 2(x_2 - x_1 - 1) = 0 \implies 2x_1 - x_2 = 0 \implies x_2 = 2x_1 \\[6pt]
+          \dfrac{\partial F}{\partial x_2} = 2(x_2 - x_1 - 1) + 2(x_2 - 1.7) = 0 \implies -x_1 + 2x_2 = 2.7
+          \end{cases}
+          \implies 3x_1 = 2.7 \implies x_1^* = \mathbf{0.9\,\text{m}}, \;\; x_2^* = \mathbf{1.8\,\text{m}}
+          \]</div>
+          <p>三条边残差（估计增量减测量值）：\(r_{01} = (0.9 - 0) - 1.0 = \mathbf{-0.1\,\text{m}}\)，\(r_{12} = (1.8 - 0.9) - 1.0 = \mathbf{-0.1\,\text{m}}\)，\(r_{02} = (1.8 - 0) - 1.7 = \mathbf{+0.1\,\text{m}}\)（最小总代价 \(F^* = 0.01+0.01+0.01 = 0.03\)）。因三条边信息权重相等（均为 1），最小二乘优化像串联等刚度弹簧一样，将里程计总长 \(2.0\,\text{m}\) 与回环测量 \(1.7\,\text{m}\) 之间的 <strong>\(0.3\,\text{m}\) 闭合差均分为三份（每条边各承担 \(0.1\,\text{m}\) 形变）</strong>！</p>
+
+          <p><strong>(Q5 · 系统资源核算 · Topic 11.5)</strong>：<br/>
+          <strong>(a)</strong> 前端平均 CPU 占比 \(= 10\,\text{Hz}\times 0.035\,\text{s} = \mathbf{0.35\;(35\%)}\)；<br/>
+          <strong>(b)</strong> 后端平均 CPU 占比 \(= \dfrac{0.420\,\text{s}}{5.0\,\text{s}} = \mathbf{0.084\;(8.4\%)}\)，总平均占比 \(= 35\% + 8.4\% = \mathbf{43.4\%}\)；<br/>
+          <strong>(c)</strong> 单帧前端处理期间行驶距离 \(d = 0.6\,\text{m/s}\times 0.035\,\text{s} = \mathbf{0.021\,\text{m} = 2.1\,\text{cm}}\)；<br/>
+          <strong>(d)</strong> 地图内存 \(= 4000\times 4000\times 1\,\text{B} = 16\times 10^6\,\text{B} = \mathbf{16\,\text{MB}}\)；<br/>
+          <strong>(e)</strong> 其他必报指标：<strong>ATE（绝对轨迹误差）与 RPE（相对位姿误差，平移/旋转分报）</strong>、<strong>回环闭合精确率与召回率（Loop-closure precision &amp; recall）</strong>（或跟踪丢失次数、地图覆盖率）。</p>
+        </div>
+      </details>
+
+      <!-- Problem 2 -->
+      <details class="quiz-item">
+        <summary>🔥 【高区分度进阶题 · 非等权信息矩阵 \(\Omega_{ij}\) 位姿图优化与虚假回环灾难定量对比】深入理解刚度加权与鲁棒核（P27–P31）</summary>
+        <div class="quiz-ans">
+          <p><strong>【题目设定】</strong><br/>
+          承接 1D 位姿图 \(x_0 = 0\)（锚定），里程计边 \(z_{01} = 1.0\,\text{m},\; z_{12} = 1.0\,\text{m}\) 的测量方差均为 \(\sigma_{\text{odom}}^2 = 0.05\,\text{m}^2\)。<br/>
+          <strong>(a)</strong> 若激光扫描匹配回环边 \(z_{02} = 1.7\,\text{m}\) 精度极高，方差为 \(\sigma_{\text{loop}}^2 = 0.025\,\text{m}^2\)。求三条边的信息权重 \(\Omega_{01}, \Omega_{12}, \Omega_{02}\)，列出加权最小二乘正规方程 \(H_{\text{graph}}\mathbf{x} = \mathbf{b}\) 并解出 \((x_1^*, x_2^*)\)；<br/>
+          <strong>(b)（虚假回环灾难）</strong> 若机器人在对称走廊中把实际位于 \(2.0\,\text{m}\) 的另一扇门误认成起点（虚假回环测量 \(z_{02,\text{false}} = 0.0\,\text{m}\)，且信息权重仍设为高置信 \(\Omega_{02} = 40\)），求未加鲁棒核时被拽歪的 \((x_1^*, x_2^*)\)，并说明 Huber / Switchable 鲁棒核如何挽救地图。</p>
+
+          <hr style="border:none;border-top:1px dashed var(--line);margin:14px 0"/>
+
+          <p><strong>✅ 【零跳步标准解答】</strong><br/>
+          <strong>(a) 非等权信息矩阵正规方程求解</strong>：<br/>
+          信息权重为方差倒数：\(\Omega_{01} = \Omega_{12} = \dfrac{1}{0.05} = \mathbf{20}\)，\(\Omega_{02} = \dfrac{1}{0.025} = \mathbf{40}\)。加权代价为：</p>
+          <div class="formula">\[
+          F(x_1, x_2) = 20(x_1 - 1)^2 + 20(x_2 - x_1 - 1)^2 + 40(x_2 - 1.7)^2
+          \]</div>
+          <p>求偏导令为 \(0\)（两边同除以 \(40\)）：</p>
+          <div class="formula">\[
+          \begin{cases}
+          (x_1 - 1) - (x_2 - x_1 - 1) = 0 \implies 2x_1 - x_2 = 0 \implies x_2 = 2x_1 \\[4pt]
+          (x_2 - x_1 - 1) + 2(x_2 - 1.7) = 0 \implies -x_1 + 3x_2 = 4.4
+          \end{cases}
+          \implies 5x_1 = 4.4 \implies x_1^* = \mathbf{0.88\,\text{m}}, \;\; x_2^* = \mathbf{1.76\,\text{m}}
+          \]</div>
+          <p>（正规方程矩阵形式为 \(\begin{bmatrix}40 &amp; -20\\-20 &amp; 60\end{bmatrix}\begin{bmatrix}x_1\\x_2\end{bmatrix} = \begin{bmatrix}0\\176\end{bmatrix}\)）。可见高信息权重的回环边（\(\Omega_{02}=40\)）残差仅为 \(1.76 - 1.70 = +0.06\,\text{m}\)，而两条低权重里程计边各退让 \(-0.12\,\text{m}\)，完美体现“方差越小、信息刚度越硬、话语权越大”！</p>
+
+          <p><strong>(b) 虚假回环塌缩与鲁棒核防护</strong>：<br/>
+          将 \(z_{02} = 0.0\) 代入 \(-x_1 + 3x_2 = 1 + 2(0.0) = 1.0\)（仍满足 \(x_2 = 2x_1\)），得 \(5x_1 = 1.0 \implies x_1^* = \mathbf{0.20\,\text{m}},\; x_2^* = \mathbf{0.40\,\text{m}}\)！原本 \(2.0\,\text{m}\) 长的真实走廊瞬间被一条错误的高置信回环边<strong>暴力折叠压缩了 \(80\%\)（P37 的 Sudden warp 故障指纹！）</strong>。若引入 Huber / Cauchy 鲁棒损失或动态协方差缩放（Dynamic Covariance Scaling），当回环边初始残差 \(|2.0 - 0.0| = 2.0\,\text{m}\) 远超阈值时，优化器将其二次惩罚降级为线性/次线性（等效大幅压低 \(\Omega_{02} \to 0\)），从而自动屏蔽假回环！</p>
+        </div>
+      </details>
+
+      <!-- Problem 3 -->
+      <details class="quiz-item">
+        <summary>🎯 【易错必刷押题 · 欧氏距离 vs 马氏距离反转 + 对称环境歧义拒识准则】为什么不能按“几何距离最近”做数据关联？（P09–P10, P22）</summary>
+        <div class="quiz-ans">
+          <p><strong>【题目设定】</strong><br/>
+          机器人在走廊中测得一个特征点新息：相对候选地标 A 的距离/方位新息为 \(\boldsymbol{\nu}_A = [\Delta r_A,\; \Delta\varphi_A]^\top = [0.24\,\text{m},\; 0.5^\circ]^\top\)；相对候选地标 B 的新息为 \(\boldsymbol{\nu}_B = [0.05\,\text{m},\; 3.6^\circ]^\top\)。激光雷达测距极准而测角较粗，结合机器人位姿不确定度后两候选的新息协方差同为 \(S = \operatorname{diag}(0.08^2\,\text{m}^2,\; 2.0^2\,\text{deg}^2)\)。<br/>
+          <strong>(a)</strong> 计算两候选的马氏距离平方 \(d_A^2, d_B^2\) 并与 \(\chi^2_{2,0.95} = 5.99\) 比较，指出看似“距离差仅 \(5\,\text{cm}\)”還是“角度差仅 \(0.5^\circ\)”的哪个才应通过门控；<br/>
+          <strong>(b)</strong> 若另一时刻两扇对称门柱 C、D 的马氏距离平方分别为 \(d_C^2 = 1.45\) 与 \(d_D^2 = 1.62\)（均小于 \(5.99\)），按照 P10 与 P22 原则，前端能否直接挑较小的 C 硬写入 EKF-SLAM？应如何处理？</p>
+
+          <hr style="border:none;border-top:1px dashed var(--line);margin:14px 0"/>
+
+          <p><strong>✅ 【零跳步标准解答】</strong><br/>
+          <strong>(a) 马氏距离定量翻转直觉</strong>：</p>
+          <div class="formula">\[
+          d_A^2 = \left(\frac{0.24}{0.08}\right)^2 + \left(\frac{0.5}{2.0}\right)^2 = 3.0^2 + 0.25^2 = 9.00 + 0.0625 = \mathbf{9.0625 \;\gt\; 5.99}\;\text{（拒绝！）}
+          \]</div>
+          <div class="formula">\[
+          d_B^2 = \left(\frac{0.05}{0.08}\right)^2 + \left(\frac{3.6}{2.0}\right)^2 = 0.625^2 + 1.8^2 = 0.3906 + 3.24 = \mathbf{3.6306 \;\le\; 5.99}\;\text{（通过门控！）}
+          \]</div>
+          <p>尽管 A 角度仅差 \(0.5^\circ\)，但其 \(0.24\,\text{m}\) 的测距偏差在高精度激光测距轴上高达 \(3\sigma\)，统计上不兼容；而 B 在各轴均在 \(1.8\sigma\) 以内，因此<strong>B 才是统计兼容候选</strong>。</p>
+
+          <p><strong>(b) 对称环境多候选歧义处理（P10 &amp; P22 核心警句）</strong>：<br/>
+          <strong>绝不能盲目单选 C 硬更新 EKF！</strong>P22 明确强调：<em>“通过 \(5.99\) 门限仅代表统计兼容候选（identifies a candidate, not a confirmed match）”</em>。当 \(d_C^2 = 1.45\) 与 \(d_D^2 = 1.62\) 几乎难分伯仲时，单选错误率接近 \(50\%\)，一旦选错会通过稠密互协方差 \(P_{rm}, P_{mm}\) 污染整张地图。正确策略是：<strong>暂缓单假设融合、保留歧义（retain ambiguity when evidence is insufficient，P10）</strong>——等待机器人继续运动扩大观测上下文或采用联合兼容性分支定界（JCBB）/ 多假设粒子（FastSLAM）直至单一假设显著胜出后再更新。</p>
+        </div>
+      </details>
+
+      <!-- Problem 4 -->
+      <details class="quiz-item">
+        <summary>🚪 【P14 &amp; P19 Activity 1 深度拓展】Log-Odds 饱和限幅（Clamping）在动态开关门下的恢复步数 &amp; 非均匀先验 \(p_0 \neq 0.5\) 漏减 \(\ell_0\) 陷阱</summary>
+        <div class="quiz-ans">
+          <p><strong>【题目设定】</strong><br/>
+          占据栅格参数同 P14/P19：命中增量 \(+0.85\)，自由穿越增量 \(-0.85\)，初始 \(\ell_0 = 0\)，饱和限幅为 \(\ell \in [-3.5,\; +3.5]\)。<br/>
+          <strong>(a)</strong> 一扇关闭的门被激光连续命中 \(20\) 次。若<strong>有</strong> \(\pm 3.5\) 限幅，第几次命中开始触发限幅？第 20 次后的 \(\ell\) 与占据概率 \(p\) 是多少？随后门被打开，激光连续自由穿过该格，至少需要<strong>几次</strong>自由扫描才能使该格概率降回自由状态（\(p \lt 0.5\)）？若<strong>没有</strong>限幅，则需要几次？<br/>
+          <strong>(b)（非均匀先验陷阱）</strong> 若某特定先验地图规定未观测格初始占据先验为 \(p_0 = 0.2\)（而非 \(0.5\)），逆传感器模型在某次观测下给出 \(P(m_i=1\mid z_t, x_t) = 0.5\)（即本次传感器未提供任何倾向性新信息）。用完整更新公式 \(\ell_t = \ell_{t-1} + \operatorname{logit}(P(m_i=1\mid z_t, x_t)) - \ell_0\) 验证 \(\ell_t\) 是否保持不变，并指出漏减 \(-\ell_0\) 会导致什么荒谬后果。</p>
+
+          <hr style="border:none;border-top:1px dashed var(--line);margin:14px 0"/>
+
+          <p><strong>✅ 【零跳步标准解答】</strong><br/>
+          <strong>(a) 饱和限幅与动态环境恢复步数</strong>：<br/>
+          前 4 次命中：\(4\times 0.85 = 3.40 \le 3.5\)；<strong>第 5 次命中</strong>时 \(3.40 + 0.85 = 4.25 \gt 3.5\)，被截断在 \(\ell = \mathbf{+3.5}\)！此后直到第 20 次命中，始终保持：</p>
+          <div class="formula">\[
+          \ell_{20} = \mathbf{+3.5}, \qquad p_{20} = \frac{1}{1 + e^{-3.5}} \approx \mathbf{0.9707\;(97.1\%)}
+          \]</div>
+          <p>门打开后每次自由扫描减 \(0.85\)，要令 \(p \lt 0.5 \iff \ell \lt 0\)，需 \(3.5 - k\times 0.85 \lt 0 \implies k \gt \dfrac{3.5}{0.85} \approx 4.12\)，即<strong>仅需 \(k = 5\) 次自由扫描</strong>（\(0.5\,\text{s}\)，按 \(10\,\text{Hz}\) 计）即可翻转为空闲（此时 \(\ell = 3.5 - 4.25 = -0.75 \implies p \approx 0.321\)）！反之，<strong>若不设限幅</strong>，20 次命中累积到 \(\ell = 17.0\)，门打开后需要 \(k = 21\) 次（若停在门前 10 分钟 = 6000 次命中，就得等 10 分钟才能把门从地图上擦掉！）。（注：若限幅夹得太紧如 \(\pm 1.0\)，虽响应更快但单次传感器噪点就能轻易把实心墙刷穿，即 P19 Activity 1 第 3 问的“响应速度 vs 抗噪稳定性权衡”！）</p>
+
+          <p><strong>(b) 非零先验 \(-\ell_0\) 项的关键作用</strong>：<br/>
+          当 \(p_0 = 0.2\) 时，先验对数赔率 \(\ell_0 = \ln\frac{0.2}{0.8} = -\ln 4 \approx -1.386 \neq 0\)。初值 \(\ell_0 = -1.386\)，当传感器给出无信息输出 \(P(m_i=1\mid z_t, x_t) = 0.5 \implies \operatorname{logit}(0.5) = 0\) 时，完整公式给出：</p>
+          <div class="formula">\[
+          \ell_1 = \ell_0 + 0 - \ell_0 = 0\text{？不对！注意：}P(m_i=1\mid z_t,x_t)\text{ 本身已包含先验 }p_0\text{！}
+          \]</div>
+          <p>严格贝叶斯推导告诉我们：若传感器完全无新信息（似然比 \(p(z_t\mid m_i=1)/p(z_t\mid m_i=0) = 1\)），则逆传感器模型后验应等于先验 \(P(m_i=1\mid z_t, x_t) = p_0 = 0.2\)，其 logit 恰为 \(\ell_0 = -1.386\)！代入完整公式：\(\ell_1 = \ell_0 + \ell_0 - \ell_0 = \mathbf{\ell_0}\)（完美保持不变！）。<strong>若漏掉 \(-\ell_0\)</strong>，每次无信息扫描都会白白多加一次 \(-1.386\)，几秒钟内就把全图先验无限放大推向极端 \(p \to 0\)！</p>
+        </div>
+      </details>
+
+      <!-- Problem 5 -->
+      <details class="quiz-item">
+        <summary>🌲 【算法架构定量对比押题】大尺度室外建图（\(n = 10{,}000\) 个地标）：EKF-SLAM 内存/算力崩溃核算 vs FastSLAM 粒子-平衡树内存对比（P21–P25）</summary>
+        <div class="quiz-ans">
+          <p><strong>【题目设定】</strong><br/>
+          某园区自主巡检机器人需维护 \(n = 10{,}000\) 个二维地标（双精度浮点数 `float64` 每个元素占 \(8\,\text{bytes}\)）。<br/>
+          <strong>(a)</strong> 若采用标准稠密 EKF-SLAM：求总状态向量维度 \(D\)、联合协方差矩阵 \(P\) 的元素总数与内存占用（\(\text{GB}\)，按 \(10^9\,\text{bytes}\)），并根据 Topic 11.3 的基准（\(n=100\) 时单步更新 \(2.0\,\text{ms}\)）外推单步更新耗时（秒）；<br/>
+          <strong>(b)</strong> 若改用带平衡二叉树地图的 FastSLAM，粒子数取 \(M = 200\)（每个粒子存 3 维位姿 + \(n\) 个互不耦合的独立 \(2\times 2\) 地标协方差与 2 维地标均值）：计算全部 \(200\) 个粒子占用的总状态与协方差内存（\(\text{MB}\)），并与 EKF-SLAM 对比说明 FastSLAM 为何能省内存且更新仅需 \(O(M\log_2 n)\)！</p>
+
+          <hr style="border:none;border-top:1px dashed var(--line);margin:14px 0"/>
+
+          <p><strong>✅ 【零跳步标准解答】</strong><br/>
+          <strong>(a) EKF-SLAM 在万级地标下的平方爆炸</strong>：<br/>
+          状态维度 \(D = 3 + 2\times 10{,}000 = \mathbf{20{,}003}\)。协方差矩阵元素数 \(D^2 = 20{,}003^2 \approx 4.0012\times 10^8\) 个 `float64`：</p>
+          <div class="formula">\[
+          \text{Mem}_{\text{EKF}} \approx 4.0012\times 10^8 \times 8\,\text{B} \approx \mathbf{3.20\,\text{GB}}, \qquad
+          t_{\text{EKF}} \approx 2.0\,\text{ms}\times\left(\frac{20{,}003}{203}\right)^2 \approx 2.0\,\text{ms}\times 9709.5 \approx \mathbf{19.42\,\text{s / 步}}
+          \]</div>
+          <p>单次观测更新就要近 20 秒、单张协方差表吃掉 \(3.2\,\text{GB}\) 内存，机载实时运行彻底崩溃！</p>
+
+          <p><strong>(b) FastSLAM 条件独立因式分解的线性存储与对数更新</strong>：<br/>
+          给定每个粒子自身的确定轨迹 \(\mathbf{x}_{0:t}^{(m)}\) 后，\(n\) 个地标误差彼此条件独立（无需存储跨地标非对角块 \(P_{m_i m_j}\)！）。每个地标仅需存均值（2 个数）+ \(2\times 2\) 协方差（4 个数，对称甚至只需 3 个数，按完整 4 个计共 6 个 `float64` \(= 48\,\text{B}\)）：</p>
+          <div class="formula">\[
+          \text{单粒子内存} = (3 + 6\times 10{,}000)\times 8\,\text{B} \approx 0.48\,\text{MB} \implies M = 200\text{ 个粒子总内存} \approx 200\times 0.48\,\text{MB} = \mathbf{96.0\,\text{MB}}
+          \]</div>
+          <p>（若采用共享平衡二叉树持久化结构，未观测分支更在粒子间共享指针，内存进一步降至十余 MB！）。每次观测仅更新 \(M=200\) 个粒子中各自树路径上的 \(\log_2(10{,}000) \approx 13.3\) 个树节点及一个 \(2\times 2\) 微型 EKF（约 \(200\times 14 = 2800\) 次轻量操作，毫秒级完成），存储从 \(3.20\,\text{GB}\) 降至 \(\lt 96\,\text{MB}\)，时间从 \(19.4\,\text{s}\) 降至毫秒级！</p>
+        </div>
+      </details>
+    </div>
+  </div>
+</div>
       </article>
       <div class="chapter-actions">
         <button class="mark-read">✓ 标记本讲已读</button>
@@ -13821,7 +14832,17 @@ return Failure                             # 队列耗尽仍未弹出 goal，说
       </div>
       <article class="paper">
         <h1>Lecture 12｜Module 3 综合习题总括、Webots 轮速-陀螺仪打滑融合实验与机电欧拉动力学</h1>
-        <blockquote>
+        <div class="lec-tab-bar" role="tablist" aria-label="本讲学习模式切换">
+          <button class="lec-tab-btn active" data-lec-tab="slides" type="button">
+            <span>📖 PPT 逐页精讲</span>
+          </button>
+          <button class="lec-tab-btn" data-lec-tab="review" type="button">
+            <span>🎯 文理科考点总结 &amp; 预测题库</span>
+            <span class="lt-badge">PPT提炼 + 进阶母题</span>
+          </button>
+        </div>
+        <div class="lec-tab-pane active" data-lec-pane="slides">
+<blockquote>
           <p><strong>全讲核心主线</strong>：本讲是 Module 3（移动机器人感知、估计、规划与 SLAM，对应 Lectures 8–11）的收官综合实战课，分为三大核心板块：<strong>① 八大计算母题逐页拆解与四步标准化解题范式</strong>（串联 L08 差速里程计、L09 逆方差与卡尔曼滤波、L10 A*/RRT 规划、L11 占据栅格与关联门限所有定量计算，建立防丢分检查单）；<strong>② Webots Coding Exercise 3（CE3）编码器-陀螺仪航向融合与受控打滑（Controlled-Slip）实验机理</strong>（透彻回答为什么陀螺仪能救“单轮差速打滑”却救不了“双轮对称打滑”，以及打滑结束后为何位置误差永不自动清零）；<strong>③ 理工高频计算专题加餐——机电微分方程（并联/耦合弹簧质量系统、电机齿轮减速箱折算惯量）与一阶/二阶显式欧拉（Euler）数值积分递推</strong>。</p>
         </blockquote>
 
@@ -14524,6 +15545,611 @@ while robot.step(TIME_STEP) != -1:
           <div class="source-list-title">SLIDE MAP / 本讲已收录全部原页（13 张 JPG 原图 + 全 17 页文本精解）+ 动力学欧拉专题</div>
           <div class="source-item">P01–04 (Title, Two Halves Tutorial + Webots Lab &amp; Six-Topic Agenda [p02.jpg, p03.jpg]) · P05–12 (Eight Worked Examples across L08–L11 [p05.jpg–p12.jpg]: Diff-Drive ICC, Encoder Midpoint Odometry, Inverse-Variance BLUE, Scalar Kalman Step, Grid A* Tie-Breaking, Hand RRT Extension, Asymmetric Clamped Log-Odds, Chi-Square Association Gate) · P13 (Four-Point Engineering Calculation Pattern [p13.jpg]) · P14 (Controlled-Slip Exit Check Q1–Q5 [p14.jpg]) · P15–17 (Key Takeaways, Reflection, Connected AI Topics &amp; Webots/UMBmark References [p15.jpg]) · Bonus Mechanics Module (1st/2nd-Order Explicit Euler ODE Discretisation, Parallel &amp; Coupled 2-DOF Spring-Mass Systems, Motor-Gear Reflected Inertia Derivation)</div>
         </div>
+        </div>
+        <div class="lec-tab-pane" data-lec-pane="review">
+  <div class="review-filter-bar">
+    <span class="rf-label">快速筛选：</span>
+    <button class="rf-btn active" data-rf="all" type="button">全部（文科 + 理科）</button>
+    <button class="rf-btn" data-rf="arts" type="button">📝 仅看文科必记（PPT 全页提炼）</button>
+    <button class="rf-btn" data-rf="stem" type="button">🧮 仅看理科公式 &amp; 题库</button>
+  </div>
+
+  <div class="review-arts-block">
+    <h2>📝 文科必记考点总结（重读原始 PPT 全 17 页 + 机电动力学要点提炼）</h2>
+    <p class="review-intro">以下核心文字考点完整提炼自 Lecture 12 原始英文 PPT 全 17 页（P01–P17：Module 3 八大综合计算母题反思、四步工程作答铁律、Webots CE3 编码器-陀螺仪融合与受控打滑实验）以及往届期末高频加考的<strong>机电动力学与显式欧拉离散化</strong>专题，保留全部英文术语、物理因果链与模型适用边界，可直接作为期末简答题、辨析题与实验分析题的标准答案：</p>
+
+    <h3>1. 考场四步满分作答范式与课程双半场闭环（The Four-Point Exam Answering Pattern · P01–P04, P13, P15）</h3>
+    <ul>
+      <li><strong>双半场教学设计（Two Halves: Tutorial + Webots Lab · P01–P04）</strong>：
+        <ul>
+          <li><strong>Part A · Tutorial（P04–P13）</strong>：横跨 Lectures 8–11 四大模块共 8 道手算定量母题（每讲 2 题），强调<strong>先独立推算、再结合物理假设解读计算结果</strong>。</li>
+          <li><strong>Part B · Webots Lab（P02–P03, P14–P17）</strong>：将运动学与逆方差融合方程转化为可复现的机载控制器代码（<em>Models become code</em>，P15），通过静止陀螺标定与正常/受控打滑（normal vs controlled-slip）对照实验检验理论预测（<em>Predictions, measurements and analysis</em>，P01）。</li>
+        </ul>
+      </li>
+      <li><strong>定量大题四步防扣分铁律（Four Key Points to Remember · P13 必背考场执行链：<code>Model → Formula → Units/Signs → Physical Sanity Check</code>）</strong>：
+        <ol>
+          <li><strong>Predict first（动笔前先做物理方向、符号与量级预判 · P13 Point 1）</strong>：算三角函数或矩阵前先判断物理趋势（<em>Check direction, sign and approximate magnitude</em>）——例如差速底盘 \(\omega_R \gt \omega_L \gt 0\) 必向左（逆时针）画弧，\(\Delta\theta \gt 0\)，从 \(+x\) 轴出发单步终点必满足 \(y_1 \gt 0\)（P05–P06）；卡尔曼测量更新后的后验方差 \(P_k\) 必严格小于先验方差 \(P_k^-\) 与测量方差 \(R\)（P08）。</li>
+          <li><strong>Represent uncertainty correctly（严格区分标准差、方差与协方差 · P13 Point 2）</strong>：仔细甄别题干给的是<strong>标准差 \(\sigma\)（单位 \(\text{m}\) 或 \(\text{rad}\)）</strong>、<strong>方差 \(\sigma^2 / P / Q / R\)（单位 \(\text{m}^2\) 或 \(\text{rad}^2\)）</strong>还是<strong>协方差矩阵 \(S\)</strong>！逆方差融合权重与卡尔曼增益公式中一律代入<strong>方差</strong>；若求融合后的标准差，最后必须开平方并附上一次量纲。</li>
+          <li><strong>State assumptions（显式声明几何模型、单位、坐标系与统计假设 · P13 Point 3）</strong>：落笔写明机身坐标系约定（\(+x\) forward, \(+y\) left, anticlockwise yaw positive，P05）、角度全转<strong>弧度（radians）</strong>、纯滚动无滑移（rolling without slip）、噪声零均值且相互独立（zero-mean, mutually independent errors，P07–P08）。</li>
+          <li><strong>Interpret results（做物理合理性核验并指出适用边界 · P13 Point 4）</strong>：算出数字绝非终点（<em>Explain what the calculation means and when it applies</em>）——必须核验量纲、正负号、极限特例，并说明当模型假设被打破（如车轮打滑、路标未建图、步长过大）时结论如何失效。</li>
+        </ol>
+      </li>
+    </ul>
+
+    <h3>2. Module 3（L08–L11）八大母题跨章失效模式与防错总纲（Cross-Topic Failure Modes Synthesis · P02–P12）</h3>
+    <p>P05–P12 的八道例题精确浓缩了移动机器人定位、滤波、规划与 SLAM 四大环节各自的<strong>核心假设、典型失效模式与考场头号陷阱</strong>：</p>
+    <div style="overflow-x:auto;margin:10px 0 14px;">
+      <table style="width:100%;border-collapse:collapse;font-size:0.92rem;">
+        <thead>
+          <tr style="background:rgba(99,102,241,0.12);text-align:left;">
+            <th style="padding:8px 10px;border:1px solid var(--line);">讲次 &amp; 例题（P05–P12）</th>
+            <th style="padding:8px 10px;border:1px solid var(--line);">底层物理/统计假设（Key Assumptions）</th>
+            <th style="padding:8px 10px;border:1px solid var(--line);">失效模式与头号考场陷阱（Failure Modes &amp; Exam Pitfalls）</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="padding:8px 10px;border:1px solid var(--line);"><strong>L08 差速运动学与里程计</strong><br/>（Ex 1 P05 · Ex 2 P06）</td>
+            <td style="padding:8px 10px;border:1px solid var(--line);">纯滚动无侧滑/纵滑；标称 \(r, L\) 准确；单步区间内轮速恒定</td>
+            <td style="padding:8px 10px;border:1px solid var(--line);">① 单步脉冲位姿更新<strong>不需要采样时长 \(\Delta t\)</strong>（P06）；② 若误用前向欧拉 \(\cos\theta_0, \sin\theta_0\) 代替<strong>中点积分 \(\theta_0 + \Delta\theta/2\)</strong>，在 \(\theta_0=0\) 起步转弯时算得 \(y_1=0\) 丢失横向弦偏；③ 地面打滑时轮转角与地面真实位移彻底脱钩。</td>
+          </tr>
+          <tr>
+            <td style="padding:8px 10px;border:1px solid var(--line);"><strong>L09 逆方差融合与卡尔曼</strong><br/>（Ex 3 P07 · Ex 4 P08）</td>
+            <td style="padding:8px 10px;border:1px solid var(--line);">误差<strong>零均值（unbiased）且相互独立</strong>；线性状态与观测模型</td>
+            <td style="padding:8px 10px;border:1px solid var(--line);">① <strong>BLUE 定理边界（P07 底部原话）</strong>：最小方差线性无偏估计<strong>不需要高斯分布假设（No Gaussian assumption is required）</strong>！等权平均仅在 \(\sigma_A^2 = \sigma_B^2\) 时最优；② 一旦某传感器出现系统零偏或打滑（非零均值），固定逆方差权重立刻丧失最优性；③ KF 中 \(P, Q, R\) 已是方差 \(\text{m}^2\)，严禁重复平方！</td>
+          </tr>
+          <tr>
+            <td style="padding:8px 10px;border:1px solid var(--line);"><strong>L10 A* 栅格搜索与 RRT</strong><br/>（Ex 5 P09 · Ex 6 P10）</td>
+            <td style="padding:8px 10px;border:1px solid var(--line);">A* 启发式可采纳（\(h \le h^*\)）；配置空间 \(\mathcal{C}_{\text{free}}\) 静态已知</td>
+            <td style="padding:8px 10px;border:1px solid var(--line);">① A* 必须在<strong>目标节点从优先队列弹出（removed from priority queue）</strong>时终止，入队即停会破坏最优性（P09）；② 等 \(f\) 平局用<strong>较大 \(g\) 优先（larger-\(g\) tie-breaking）</strong>可将本例弹出节点从 14 个锐减至 7 个；③ RRT 步长截断 \(\eta/d\) 后必须检验<strong>整条连线线段 \(\overline{q_{\text{near}}q_{\text{new}}}\) 无碰撞</strong>（P10），不能只查端点！</td>
+          </tr>
+          <tr>
+            <td style="padding:8px 10px;border:1px solid var(--line);"><strong>L11 占据栅格与关联门限</strong><br/>（Ex 7 P11 · Ex 8 P12）</td>
+            <td style="padding:8px 10px;border:1px solid var(--line);">栅格条件独立；二维高斯新息 \(\boldsymbol{\nu}\sim\mathcal{N}(\mathbf{0}, S)\) 模型准确（\(\chi^2_{0.95,2}\approx 5.99\)）</td>
+            <td style="padding:8px 10px;border:1px solid var(--line);">① 非对称增量（\(+0.9\) vs \(-0.7\)）是<strong>偏向保守避障的蓄意工程设计</strong>（<em>a decision, not an accident</em>，P11）；限幅 \([-2,2]\) 防止过度自信以适应动态环境（<em>limits certainty; does not permanently stop learning</em>），计算时必须<strong>按时间顺序逐步截断</strong>；② <strong>错误数据关联会灾难性摧毁 SLAM</strong>（P12）；未过 \(5.99\) 门限只能拒绝与该候选关联，<strong>绝不能武断判定为传感器杂波噪声</strong>（完全可能是<strong>未建图新路标</strong>、动态物体或 \(S\) 过分自信导致的 \(5\%\) 假阴性）！</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>3. 陀螺静止零偏标定、轮-陀螺互补机理与实验科学规范（Gyro Calibration, Complementary Fusion &amp; Lab Discipline · P02, P14, P15, P17）</h3>
+    <ul>
+      <li><strong>为什么车轮编码器（Encoder）与陀螺仪（Gyroscope）在航向估计上天然互补？（P02, P14–P15）</strong>：
+        <ul>
+          <li><strong>车轮编码器（<code>PositionSensor</code> · P17）</strong>通过测量左右轮转角差 \(\Delta\theta_w = r(\Delta\phi_R - \Delta\phi_L)/L\) 间接推算航向：优点是<strong>静止时零漂移（zero drift when stationary）</strong>且同时提供前向路程 \(\Delta s\)；致命弱点是高度依赖轮地纯滚动接触，一旦发生非对称打滑或轴距 \(L\) 标定失配，航向瞬间严重失真。</li>
+          <li><strong>三轴惯性陀螺仪（<code>Gyro</code> · P17）</strong>直接测量车体绕竖直轴的惯性偏航角速度 \(\omega_g\)：最大优势是<strong>完全独立于轮地接触摩擦（immune to wheel-ground slip）</strong>，即使车轮在冰面上剧烈空转也能真实反映车体旋转；致命弱点是存在<strong>常值/慢变零偏（bias \(b_g\)）</strong>与热白噪声，且完全不测量平动线速度。</li>
+        </ul>
+      </li>
+      <li><strong>静止零偏标定（Stationary Gyro Bias Calibration · P02–P03）的必要性</strong>：未扣除的角速度零偏 \(b_g\) 经时间积分会产生随时间线性发散的航向漂移 \(\delta\theta(t) = b_g t\)。因此在发车前必须令电机严格静止（真实角速度 \(\omega_{\text{true}} = 0\)），采集 \(M\) 个周期的陀螺读数求算术平均 \(\hat{b}_g = \frac{1}{M}\sum_{k=1}^M \omega_{g,k}\)，并在运动阶段每步先扣偏再积分：\(\Delta\theta_{g,k} = (\omega_{g,k} - \hat{b}_g)\Delta t\)。</li>
+      <li><strong>权重必须有方差证据支撑（Weighting Needs Evidence · P14 Q3, P15 Takeaway 2）</strong>：线性凸组合 \(\Delta\hat{\theta} = (1-\alpha)\Delta\theta_w + \alpha\Delta\theta_g\)（权重和为 \(1\) 保证无偏性）中，\(\alpha\) 绝不是随意凑的经验常数，而必须由两传感器无偏独立误差的方差比决定：\(\frac{\sigma_w^2}{\sigma_g^2} = \frac{\alpha}{1-\alpha}\)。例如当取 \(\alpha = 0.80\) 时（P14 Q3），明确隐含假设单步轮速航向误差方差是扣偏后陀螺仪的 \(0.80 / 0.20 = \mathbf{4}\) 倍（标准差为 \(2\) 倍）。</li>
+      <li><strong>两条刚性实验方法论考点（P14 Q2 &amp; Q4, P15 Takeaway 3, P17）</strong>：
+        <ul>
+          <li><strong>为何必须在运行实验前先书面记录预测假设？（Why record hypotheses before testing? · P14 Q2）</strong>：遵循科学可证伪原则，预先基于模型写出预期误差行为，才能客观检验模型并暴露代码符号/单位 bug；事后看图编理由（post-hoc rationalisation）会掩盖模型失效与程序错误。</li>
+          <li><strong>为何 `Supervisor` 真值必须严格隔离在估计器之外？（Why must ground truth remain outside the estimator? · P14 Q4）</strong>：物理世界中不存在仿真器的上帝真值！若让估计器读取真值去扣零偏、切权重或修位姿，即构成<strong>数据泄漏（data leakage）</strong>，使评估指标失去一切真实工程部署参考价值。真值仅允许用于<strong>事后离线误差计算与对比绘图</strong>。</li>
+          <li><strong>系统误差 vs 非系统误差（P17 Borenstein &amp; Feng UMBmark）</strong>：轮径不等、轴距偏差属于<strong>系统性误差</strong>，可用双向方形轨迹（UMBmark）离线标定消除；地面突发打滑属于<strong>非系统性误差</strong>，无法靠几何标定消除，必须在线多传感器融合。</li>
+        </ul>
+      </li>
+    </ul>
+
+    <h3>4. 非对称转弯/单侧打滑 vs 对称直线打滑：残差可观性与航位推算极限（Asymmetric vs Symmetric Slip · P14–P16）</h3>
+    <p>定义单步<strong>轮-陀螺航向残差（wheel–gyro heading residual）</strong>为 \(r_\theta = \Delta\theta_w - \Delta\theta_g\)。P14 Exit Check Q1 &amp; Q5 与 P15–P16 重点考查两种打滑截然不同的可观性与残余误差规律：</p>
+    <ul>
+      <li><strong>非对称/单侧转弯打滑（Asymmetric / Differential Slip，如单轮压冰或急转弯侧滑 · P14 Q1）——航向残差能敏锐捕获！</strong>：
+        <ul>
+          <li><strong>残差特征</strong>：左右轮滑移虚假弧长不等（\(\delta s_R \neq \delta s_L\)），导致编码器算出的 \(\Delta\theta_w = (\Delta s_R - \Delta s_L)/L\) 出现剧烈虚假跳变，而陀螺仪测得的真实车体转角 \(\Delta\theta_g\) 不受车轮空转影响，因此<strong>航向残差 \(|r_\theta| = |\Delta\theta_w - \Delta\theta_g| \gg 0\) 出现显著尖峰</strong>！</li>
+          <li><strong>融合效果与局限</strong>：高陀螺权重（如 \(\alpha = 0.8\)，或基于残差门限自适应令 \(\alpha \to 1\)）能强力锁住真实航向角 \(\hat{\theta}\)，避免纯轮速计因航向歪斜而在出冰面后产生随路程线性放大的横向误差 \(D\sin\delta\theta\)。<strong>注意</strong>：打滑期间 \(\Delta\theta_w\) 带有巨大非零均值偏置，违反了固定逆方差权重的无偏前提，故固定 \(\alpha = 0.8\) 仍会混入 \(20\%\) 的轮速航向偏差；且单轮空转虚增的半程线位移 \(\frac{1}{2}\delta s\) 已写入位置估计。</li>
+        </ul>
+      </li>
+      <li><strong>对称直线空转/抱死滑行（Symmetric Straight-Line Wheel Spin / Skid · P14 Q1 &amp; P15 Takeaway 4）——航向残差彻底失明（静默失效）！</strong>：
+        <ul>
+          <li><strong>为什么残差抓不到对称打滑？</strong> 当机器人在低摩擦直道上急加速双轮同步空转（wheel spin）或急刹车双轮同步抱死滑移（skid）时，左右轮产生的滑移误差近似相等（\(\delta s_R \approx \delta s_L\)）。在轮速航向公式 \(\Delta\theta_w = \frac{(\Delta s_R^{\text{true}}+\delta s_R) - (\Delta s_L^{\text{true}}+\delta s_L)}{L}\) 中，<strong>左右对称滑移项完美相消</strong>，得出 \(\Delta\theta_w \approx 0\)；与此同时车体确实在走直线，陀螺仪也给出 \(\Delta\theta_g \approx 0\)。于是<strong>航向残差 \(r_\theta = \Delta\theta_w - \Delta\theta_g \approx 0\) 毫无报警迹象</strong>！</li>
+          <li><strong>灾难性后果</strong>：陀螺仪只测角速度、不测前进线速度；融合估计器的前向步长 \(\Delta s = \frac{\Delta s_R + \Delta s_L}{2}\) 依然 \(100\%\) 依赖车轮编码器（<em>wheel-derived distance errors remain</em>，P15），导致纵向估计位置产生巨大超前（空转）或滞后（抱死滑行）！</li>
+        </ul>
+      </li>
+      <li><strong>为什么打滑结束后累积位置误差永久残留？用什么传感器能彻底修正？（P14 Q5, P15–P16）</strong>：
+        <ul>
+          <li><strong>永久记忆机理</strong>：编码器与陀螺仪均为本体相对增量传感器，航位推算（dead reckoning）是<strong>无全局恢复力的纯开环积分器</strong>。打滑结束只能停止<strong>新增</strong>滑移误差，但此前已积分进 \((\hat{x}, \hat{y})\) 的位移偏置（以及残留航向误差继续积分出的侧偏）绝不会自行归零（<em>The system still lacks an absolute pose reference</em>，P15）。</li>
+          <li><strong>工程根治方案（P14 Q5, P16）</strong>：必须引入与全局/环境地图绑定的<strong>外感受或绝对位姿观测（exteroceptive / absolute pose measurements）</strong>——如激光雷达（LiDAR）或视觉相机对已知地标做 EKF/粒子滤波定位、SLAM 回环检测（loop closure）、室内 UWB/动捕系统或室外 RTK-GNSS；也可在纵向融合加速度计/视觉里程计（VO）/光流计抑制瞬时纵向打滑，或结合机器学习（AI in Robotics / Bayesian networks，P16）在线学习路面摩擦与传感器可信度。</li>
+        </ul>
+      </li>
+    </ul>
+
+    <h3>5. 机电系统动力学建模三大基石：牛顿隔离体符号一致性、减速箱折算惯量 \((n_1/n_2)^2\) 与显式欧拉直觉</h3>
+    <ul>
+      <li><strong>牛顿隔离体受力图（Newton FBD）符号一致性铁律</strong>：
+        <ul>
+          <li><strong>先定唯一正方向</strong>：对所有质量块位移 \(x_i(t)\)（或转角 \(\theta_i(t)\)）明确定义正方向（通常统一向右或向上为正），所有速度 \(\dot{x}_i\)、加速度 \(\ddot{x}_i\) 及同向外力 \(F(t)\) 严格共用同一正方向，写出 \(\sum F_{\text{沿正方向}} = m_i \ddot{x}_i\)。</li>
+          <li><strong>耦合弹簧/阻尼防错口诀（「假想我独自走最远」）</strong>：隔离分析第 \(i\) 个质量块（位移 \(x_i\)）时，<strong>假想 \(x_i\) 比它所有相邻节点 \(x_j\) 都向正方向移动得更远（\(x_i \gt x_j\)）</strong>，则每一根连在它身上的弹簧 \(k\) 都被拉长 \((x_i - x_j)\) 并产生<strong>负向回拉力 \(-k(x_i - x_j)\)</strong>，每一个粘性阻尼器 \(c\) 产生<strong>负向阻尼力 \(-c(\dot{x}_i - \dot{x}_j)\)</strong>！列完所有方程后必做<strong>牛顿第三定律自检</strong>：任意内部弹簧/阻尼器在相邻两质量块方程中的内力项必须<strong>大小相等、符号相反（相加恒等于 0）</strong>，且无外力驱动的自由振动系统化成 \(M\ddot{\mathbf{x}} + C\dot{\mathbf{x}} + K\mathbf{x} = \mathbf{0}\) 后刚度矩阵 \(K\) 必<strong>实对称且主对角元全为正</strong>！</li>
+          <li><strong>并联 vs 串联弹簧物理区分</strong>：<strong>并联（parallel）</strong>弹簧共端点、<strong>同形变而力相加</strong>，等效刚度变硬 \(k_{\text{eq}} = k_1 + k_2\)；<strong>串联（series）</strong>弹簧头尾相接、<strong>同内力而伸长量相加</strong>，等效刚度变软 \(k_{\text{eq}} = \dfrac{k_1 k_2}{k_1 + k_2}\)。</li>
+        </ul>
+      </li>
+      <li><strong>为什么减速齿轮箱能把负载转动惯量按齿数比平方 \((n_1/n_2)^2\) 大幅缩小？（物理双重折算机理）</strong>：
+        <ul>
+          <li>设电机主动轮齿数 \(n_1\)、负载从动轮齿数 \(n_2\)（减速器满足 \(n_1 \lt n_2\)，减速比 \(N = n_2/n_1 \gt 1\)）。无滑移啮合迫使两齿轮节圆切向弧长相等 \(r_1\theta_1 = r_2\theta_2\)，产生<strong>第一次比例缩放（运动学降速）</strong>：电机转 \(1\,\text{rad}\) 时负载仅需转 \(\theta_2 = \frac{n_1}{n_2}\theta_1\)，故负载角加速度仅为电机轴的 \(\ddot{\theta}_2 = \frac{n_1}{n_2}\ddot{\theta}_1\)，加速负载所需的负载轴扭矩为 \(T_2 = I_2\ddot{\theta}_2 = \frac{n_1}{n_2}I_2\ddot{\theta}_1\)。</li>
+          <li>接着由啮合齿面切向力等大反向 \(F_c = T_1/r_1 = T_2/r_2\)（或理想齿轮虚功/功率守恒 \(T_1\dot{\theta}_1 = T_2\dot{\theta}_2\)），产生<strong>第二次比例缩放（杠杆省力增扭）</strong>：折算回电机轴需要克服的反力矩仅为 \(T_1 = \frac{n_1}{n_2}T_2 = \left(\frac{n_1}{n_2}\right)^2 I_2\ddot{\theta}_1\)！</li>
+          <li><strong>工程意义与动能秒验</strong>：两次 \(\frac{n_1}{n_2}\) 相乘使电机感受到的等效惯量 \(I_{\text{eq}} = I_1 + \left(\frac{n_1}{n_2}\right)^2 I_2\)（粘性阻尼同理按 \((n_1/n_2)^2\) 折算，而恒定重力/干摩擦负载力矩仅按一次方 \(\frac{n_1}{n_2}\) 折算）。例如 \(1:50\) 减速器把重型机械臂连杆惯量缩小 \(2500\) 倍，使小型高速伺服电机也能高带宽、低扰动地精准控位；考场上写总动能 \(E_k = \frac{1}{2}I_1\dot{\theta}_1^2 + \frac{1}{2}I_2\left(\frac{n_1}{n_2}\dot{\theta}_1\right)^2 = \frac{1}{2}I_{\text{eq}}\dot{\theta}_1^2\) 即可一秒防止分子分母写反！</li>
+        </ul>
+      </li>
+      <li><strong>显式前向欧拉法（Explicit Forward Euler）的相位滞后与数值稳定性物理直觉</strong>：
+        <ul>
+          <li><strong>第一步位置恒为零的“一拍延迟”现象</strong>：二阶系统降阶为 \(\dot{y}=v,\; \dot{v}=\ddot{y}\) 后，标准显式前向欧拉右端<strong>严格只用上一时刻 \(t_{n-1}\) 的旧斜率</strong>，即 \(v_n = v_{n-1} + h\ddot{y}_{n-1}\) 且 <strong>\(y_n = y_{n-1} + h v_{n-1}\)</strong>。若系统从静止（\(y_0=0, v_0=0\)）受阶跃力启动，第 1 步末速度 \(v_1 = h\ddot{y}_0 \gt 0\)，但第 1 步末位置必为 \(y_1 = 0 + h\times 0 = \mathbf{0}\)（明显落后于真实连续匀加速位移 \(\frac{1}{2}\ddot{y}_0 h^2\)），属于一阶全局截断误差 \(O(h)\)。</li>
+          <li><strong>切线外推与振荡发散（稳定性边界）</strong>：对弹簧-质量等二阶振荡系统，前向欧拉每步沿着相平面圆/椭圆轨迹的<strong>外切线方向</strong>迈步，每一步都会略微跨出真实能量等值面（虚假注入数值机械能）；若步长 \(h\) 相对于固有周期 \(2\pi/\omega_n\) 过大（无阻尼谐振子用显式前向欧拉特征根模长 \(\sqrt{1 + (h\omega_n)^2} \gt 1\) 会随步数振幅逐步发散，有阻尼系统也要求 \(h \lt \frac{2\zeta}{\omega_n}\) 或改用更小步长/半隐式辛欧拉/RK4），仿真就会失稳爆炸！</li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+
+  <div class="review-stem-block">
+    <h2>🧮 理科核心公式大全 &amp; 阶梯式预测题库</h2>
+    <p class="review-intro">本讲理科部分横跨两大期末高分命题板块：<strong>① Module 3 综合手算核心（误差传播、陀螺扣偏与轮-陀螺逆方差融合、里程计+KF+马氏门+Log-Odds 跨章联考）</strong>；<strong>② 往届必考机电动力学与显式欧拉离散化（一阶/二阶显式前向欧拉递推、1-DOF/2-DOF 弹簧-质量-阻尼系统微分方程与拉普拉斯传递函数、电机-齿轮减速箱折算转动惯量）</strong>。所有公式与四道阶梯预测大题均提供零跳步标准解答：</p>
+
+    <div class="notebook-summary">
+      <div class="notebook-summary-head">
+        <span class="nb-title">✍️ L12 误差传播、轮-陀螺航向融合、机电微分方程与显式欧拉积分公式全集</span>
+        <span class="nb-tag">COMPLETE FORMULA SHEET · P05–P15 &amp; Electromechanical Dynamics</span>
+      </div>
+      <div class="notebook-summary-body">
+        <ul>
+          <li><strong>模块 ① 测量不确定度与误差传播定律（Uncertainty Propagation Laws）</strong>：
+            <ul>
+              <li><strong>线性加减法 \(z = a x \pm b y\)</strong>（\(a, b\) 为精确常数；\(x, y\) 测量误差相互独立，标准差为 \(\sigma_x, \sigma_y\)，最坏绝对误差界为 \(\Delta x, \Delta y\)）：
+                \[\sigma_z^2 = a^2\sigma_x^2 + b^2\sigma_y^2 \implies \sigma_z = \sqrt{a^2\sigma_x^2 + b^2\sigma_y^2} \quad \Bigl(\text{特例 } z = x \pm y \implies \sigma_z = \sqrt{\sigma_x^2 + \sigma_y^2}\Bigr), \qquad \Delta z_{\max} = |a|\Delta x + |b|\Delta y\]
+              </li>
+              <li><strong>乘除法与幂函数 \(z = c\,x^p y^q\)</strong>（如 \(s = v t \Rightarrow p=1,q=1\)；\(v = s/t \Rightarrow p=1,q=-1\)；<strong>按相对不确定度正交合成</strong>）：
+                \[\left(\frac{\sigma_z}{|z|}\right)^2 = p^2\left(\frac{\sigma_x}{|x|}\right)^2 + q^2\left(\frac{\sigma_y}{|y|}\right)^2 \implies \frac{\sigma_z}{|z|} = \sqrt{\left(p\frac{\sigma_x}{x}\right)^2 + \left(q\frac{\sigma_y}{y}\right)^2}, \qquad \frac{\Delta z_{\max}}{|z|} = |p|\frac{\Delta x}{|x|} + |q|\frac{\Delta y}{|y|}\]
+              </li>
+              <li><strong>一般非线性函数一阶泰勒（雅可比）传播 \(z = f(x_1,\dots,x_m)\)</strong>（各变量独立时）：
+                \[\sigma_z^2 \approx \sum_{i=1}^{m}\left(\frac{\partial f}{\partial x_i}\right)^2 \sigma_{x_i}^2, \qquad \text{多维向量形式：}\;\Sigma_{\mathbf{z}} \approx J\,\Sigma_{\mathbf{x}}\,J^\top\]
+              </li>
+            </ul>
+          </li>
+
+          <li><strong>模块 ② 陀螺静止零偏标定与轮-陀螺逆方差航向融合（Webots CE3 · P05–P07, P14–P15）</strong>：
+            <ul>
+              <li><strong>静止零偏标定（采集前 \(M\) 个静止采样点的均值）与扣偏积分</strong>（采样步长 \(\Delta t\)）：
+                \[\hat{b}_g = \frac{1}{M}\sum_{k=1}^{M}\omega_{g,k}, \qquad \Delta\theta_{g,k} = \bigl(\omega_{g,k} - \hat{b}_g\bigr)\Delta t\]
+              </li>
+              <li><strong>编码器里程增量与轮-陀螺打滑诊断残差</strong>（车轮半径 \(r\)，轴距 \(L\)，每转有效计数 \(N\)）：
+                \[\Delta s_{L,R} = 2\pi r\frac{\Delta n_{L,R}}{N} = r\Delta\phi_{L,R}, \qquad \Delta s_k = \frac{\Delta s_{R,k} + \Delta s_{L,k}}{2}, \qquad \Delta\theta_{w,k} = \frac{\Delta s_{R,k} - \Delta s_{L,k}}{L}, \qquad r_{\theta,k} = \Delta\theta_{w,k} - \Delta\theta_{g,k}\]
+              </li>
+              <li><strong>线性无偏逆方差融合、方差比反推公式与中点位姿更新（P06, P07, P14 Q3）</strong>：
+                \[\Delta\hat{\theta}_k = (1 - \alpha)\Delta\theta_{w,k} + \alpha\Delta\theta_{g,k}, \qquad \alpha^* = \frac{1/\sigma_g^2}{1/\sigma_w^2 + 1/\sigma_g^2} = \frac{\sigma_w^2}{\sigma_w^2 + \sigma_g^2} \;\Longleftrightarrow\; \frac{\sigma_w^2}{\sigma_g^2} = \frac{\alpha^*}{1 - \alpha^*}\]
+                \[\sigma_{\Delta\hat{\theta}}^2 = (1-\alpha)^2\sigma_w^2 + \alpha^2\sigma_g^2 \;\Bigl(\text{取最优 }\alpha^*\text{ 时 }\sigma_{\Delta\hat{\theta}}^2 = \frac{\sigma_w^2\sigma_g^2}{\sigma_w^2 + \sigma_g^2} = (1-\alpha^*)\sigma_w^2 = \alpha^*\sigma_g^2\Bigr)\]
+                \[\bar{\theta}_k = \hat{\theta}_{k-1} + \frac{1}{2}\Delta\hat{\theta}_k, \qquad \hat{x}_k = \hat{x}_{k-1} + \Delta s_k\cos\bar{\theta}_k, \qquad \hat{y}_k = \hat{y}_{k-1} + \Delta s_k\sin\bar{\theta}_k, \qquad \hat{\theta}_k = \hat{\theta}_{k-1} + \Delta\hat{\theta}_k\]
+              </li>
+            </ul>
+          </li>
+
+          <li><strong>模块 ③ 一阶与二阶显式前向欧拉数值积分法（1st &amp; 2nd-Order Explicit Forward Euler）</strong>：
+            <ul>
+              <li><strong>一阶常微分方程 \(\dot{y} = f(t, y)\)</strong>（离散网格 \(t_n = t_0 + n h\)，步长 \(h\)）：
+                \[y_n = y_{n-1} + h\cdot f(t_{n-1},\, y_{n-1})\]
+              </li>
+              <li><strong>二阶常微分方程 \(\ddot{y} = g(t, y, \dot{y})\)（引入速度状态 \(v = \dot{y}\) 降阶为一阶方程组 \(\dot{y} = v,\; \dot{v} = g(t,y,v)\)）</strong>：
+                \[v_n = v_{n-1} + h\,\ddot{y}_{n-1} = v_{n-1} + h\cdot g(t_{n-1},\, y_{n-1},\, v_{n-1}), \qquad y_n = y_{n-1} + h\,v_{n-1}\]
+                <em>（★ 铁律：\(y_n\) 更新式中乘的一定是上一拍的<strong>旧速度 \(v_{n-1}\)</strong>！凡是从静止 \(y_0=0,\, v_0=0\) 起步的系统，第 1 步位置恒为 \(y_1 = 0\)！）</em>
+              </li>
+            </ul>
+          </li>
+
+          <li><strong>模块 ④ 1-DOF 与 2-DOF 弹簧-质量-阻尼平移系统动力学与传递函数</strong>：
+            <ul>
+              <li><strong>弹簧等效刚度</strong>：并联（同位移力相加）\(k_{\text{eq}} = k_1 + k_2\)；串联（同拉力位移相加）\(k_{\text{eq}} = \dfrac{k_1 k_2}{k_1 + k_2}\)。</li>
+              <li><strong>1-DOF 质量-弹簧-阻尼系统微分方程、拉普拉斯传递函数（零初值）与特征参数</strong>：
+                \[M\ddot{x} + c\dot{x} + k_{\text{eq}} x = F(t) \;\xrightarrow{\mathcal{L}}\; G(s) = \frac{X(s)}{F(s)} = \frac{1}{M s^2 + c s + k_{\text{eq}}}, \qquad \omega_n = \sqrt{\frac{k_{\text{eq}}}{M}}\;\text{[rad/s]}, \qquad \zeta = \frac{c}{2\sqrt{M k_{\text{eq}}}}\]
+              </li>
+              <li><strong>2-DOF 移动基座 \(x_1(t)\) + 双质量块 \(m_1(x_2), m_2(x_3)\) + 双弹簧 \(k_1, k_2\) 耦合微分方程</strong>：
+                \[\begin{cases}
+                m_1\ddot{x}_2 + (k_1 + k_2)x_2 - k_2 x_3 = k_1 x_1(t) \\
+                m_2\ddot{x}_3 - k_2 x_2 + k_2 x_3 = F(t)
+                \end{cases}
+                \quad\xrightarrow{\text{固定底座 } x_1(t)\equiv 0}\quad
+                \begin{bmatrix}m_1 &amp; 0 \\ 0 &amp; m_2\end{bmatrix}\begin{bmatrix}\ddot{x}_2 \\ \ddot{x}_3\end{bmatrix} + \begin{bmatrix}k_1+k_2 &amp; -k_2 \\ -k_2 &amp; k_2\end{bmatrix}\begin{bmatrix}x_2 \\ x_3\end{bmatrix} = \begin{bmatrix}0 \\ F(t)\end{bmatrix}\]
+              </li>
+            </ul>
+          </li>
+
+          <li><strong>模块 ⑤ 电机-减速齿轮箱运动学、扭矩比与折算转动惯量（Motor-Gearbox Reflected Inertia）</strong>：
+            <ul>
+              <li><strong>无滑移啮合转速/转角比与接触力矩比</strong>（电机主动轮齿数 \(n_1\)、半径 \(r_1\)、惯量 \(I_1\)；负载从动轮齿数 \(n_2\)、半径 \(r_2\)、惯量 \(I_2\)）：
+                \[\frac{\theta_2}{\theta_1} = \frac{\dot{\theta}_2}{\dot{\theta}_1} = \frac{\ddot{\theta}_2}{\ddot{\theta}_1} = \frac{r_1}{r_2} = \frac{n_1}{n_2}, \qquad \frac{T_1}{T_2} = \frac{r_1}{r_2} = \frac{n_1}{n_2} \implies T_1 = \frac{n_1}{n_2}T_2\]
+              </li>
+              <li><strong>电机输入轴等效折算惯量 \(I_{\text{eq}}\)、等效粘性阻尼 \(b_{\text{eq}}\) 与总动力学方程</strong>（电机驱动力矩 \(T\)，外部负载阻力矩 \(T_L\)）：
+                \[I_{\text{eq}} = I_1 + \left(\frac{n_1}{n_2}\right)^2 I_2, \qquad b_{\text{eq}} = b_1 + \left(\frac{n_1}{n_2}\right)^2 b_2, \qquad T - \frac{n_1}{n_2}T_L = I_{\text{eq}}\ddot{\theta}_1 + b_{\text{eq}}\dot{\theta}_1 \quad \Bigl(\text{无阻尼空载：}\ddot{\theta}_1 = \frac{T}{I_{\text{eq}}}\Bigr)\]
+              </li>
+            </ul>
+          </li>
+
+          <li><strong>模块 ⑥ Module 3 跨章联考速查三件套（标量 KF · 马氏卡方门 · 占据栅格 Log-Odds · P08, P11, P12）</strong>：
+            <ul>
+              <li><strong>标量 KF 五式</strong>：\(\hat{x}_k^- = A\hat{x}_{k-1} + B u_k\)，\(P_k^- = A^2 P_{k-1} + Q\)；\(K_k = \dfrac{P_k^- H}{H^2 P_k^- + R}\)，\(\hat{x}_k = \hat{x}_k^- + K_k(z_k - H\hat{x}_k^-)\)，\(P_k = (1 - K_k H)P_k^-\)。</li>
+              <li><strong>2D 关联马氏距离门限</strong>：\(d^2 = \boldsymbol{\nu}^\top S^{-1}\boldsymbol{\nu} \stackrel{S=\operatorname{diag}(S_{rr}, S_{\phi\phi})}{=\!=\!=\!=\!=\!=} \dfrac{\nu_r^2}{S_{rr}} + \dfrac{\nu_\phi^2}{S_{\phi\phi}} \le \chi^2_{0.95, 2} \approx 5.99\)（\(\nu_\phi\) 必用 \(\text{rad}\)！）。</li>
+              <li><strong>占据栅格对数赔率更新与概率反解</strong>：\(\ell_t = \operatorname{clamp}\bigl(\ell_{t-1} + \Delta\ell,\; \ell_{\min},\; \ell_{\max}\bigr)\)，\(p_t = \dfrac{1}{1 + e^{-\ell_t}}\)（先验 \(p_0=0.5 \iff \ell_0=0\)）。</li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>二、阶梯式实战预测题库（1 道全流程六连问大母题 + 3 道真题复刻/跨章压轴大题）</h3>
+    <p>以下 4 道综合大题严格覆盖 L12 Webots 航向融合实验、往届机电动力学+欧拉手算真题以及 Module 3 跨章串烧计算，点击每题标题即可展开零跳步推导与考场自检核验：</p>
+
+    <div class="quiz-wrap">
+      <!-- Problem 1 -->
+      <details class="quiz-item">
+        <summary>🏆 题 1【全流程六连问机电动力学 + 轮陀螺融合大母题】静止陀螺标定 → \(\alpha=0.80\) 方差比反推与融合 → 单侧/双轮打滑残差诊断 → 齿轮减速箱 \(n_1=10,n_2=20\) 折算惯量推导 → 显式二阶欧拉 \(t=0.1,0.2,0.3\,\text{s}\) 三拍全量手算 → 乘积相对不确定度传播</summary>
+        <div class="quiz-ans">
+          <p><strong>【题目设定】</strong><br/>
+          某 Webots 差速移动机器人的轴距 \(L = 0.160\,\text{m}\)，控制与积分采样周期均为 \(\Delta t = h = 0.10\,\text{s}\)。请按工程信号链依次完成以下 6 问：</p>
+          <ol>
+            <li><strong>(a) 静止采样标定陀螺零偏</strong>：发车前令左右轮电机严格静止，连续采集 \(M = 5\) 个周期的陀螺偏航角速度读数（单位 \(\text{rad/s}\)）：\(\{0.018,\; 0.022,\; 0.019,\; 0.021,\; 0.020\}\)。求陀螺常值零偏估计 \(\hat{b}_g\)；若发车后某控制步测得陀螺原始读数 \(\omega_{g,k} = 0.520\,\text{rad/s}\)，求扣偏后的单步陀螺航向增量 \(\Delta\theta_{g,k}\)。</li>
+            <li><strong>(b) 由融合权重反推方差比并计算融合航向更新</strong>：采用逆方差航向融合式 \(\Delta\hat{\theta}_k = (1-\alpha)\Delta\theta_{w,k} + \alpha\Delta\theta_{g,k}\)，设定固定权重 \(\alpha = 0.80\)。在零均值、相互独立误差假设下，推导并求出隐含的轮速与陀螺单步航向误差<strong>方差之比 \(\sigma_w^2 / \sigma_g^2\)</strong> 及<strong>标准差之比 \(\sigma_w / \sigma_g\)</strong>；若在 (a) 同一控制步内编码器算得 \(\Delta\theta_{w,k} = 0.045\,\text{rad}\)，且已知扣偏陀螺单步误差标准差 \(\sigma_g = 0.005\,\text{rad}\)，求融合航向增量 \(\Delta\hat{\theta}_k\) 及其标准差 \(\sigma_{\Delta\hat{\theta}}\)。</li>
+            <li><strong>(c) 非对称单侧打滑 vs 双轮对称空转残差定量诊断</strong>：机器人随后沿直线匀速穿过低摩擦冰面（真实偏航角速度为 \(0\)，扣偏陀螺测得 \(\Delta\theta_g = 0.000\,\text{rad}\)，单步真实前进路程 \(\Delta s^{\text{true}} = 0.040\,\text{m}\)）。设打滑报警门限为 \(|r_\theta| = |\Delta\theta_w - \Delta\theta_g| \gt 0.030\,\text{rad}\)，分别计算以下两种打滑工况的 \(\Delta\theta_w\)、航向残差 \(r_\theta\)、编码器中心位移 \(\Delta s\) 及单步纵向位移误差 \(\delta s = \Delta s - \Delta s^{\text{true}}\)，并解释为何该门限能捕获工况 I 却漏检工况 II：<br/>
+              • <strong>工况 I（右轮单侧打滑空转）</strong>：\(\Delta s_L = 0.040\,\text{m},\; \Delta s_R = 0.072\,\text{m}\)；<br/>
+              • <strong>工况 II（双轮对称直线空转）</strong>：\(\Delta s_L = 0.072\,\text{m},\; \Delta s_R = 0.072\,\text{m}\)。</li>
+            <li><strong>(d) 电机减速箱折算转动惯量与角加速度完整推导</strong>：该机器人单侧驱动模块中，电机转子惯量 \(I_1 = 0.20\,\text{kg}\cdot\text{m}^2\)、主动齿轮齿数 \(n_1 = 10\)，啮合驱动从动负载轴齿轮齿数 \(n_2 = 20\)、负载轴总转动惯量 \(I_2 = 0.80\,\text{kg}\cdot\text{m}^2\)（忽略轴系阻尼与外部阻力矩）。从两轴隔离体转动定律与齿轮啮合运动学/力矩关系出发，完整推导折算到电机轴的等效惯量 \(I_{\text{eq}}\)，并求电机输出恒定电磁力矩 \(T = 2.0\,\text{N}\cdot\text{m}\) 时的电机轴角加速度 \(\ddot{\theta}_1\) 与负载轴角加速度 \(\ddot{\theta}_2\)。</li>
+            <li><strong>(e) 显式二阶前向欧拉三拍全量手算（\(t = 0.1, 0.2, 0.3\,\text{s}\)）</strong>：接 (d) 问，设系统从静止初值 \(\theta_1(0) = 0,\; \dot{\theta}_1(0) = 0\) 启动，取步长 \(h = 0.10\,\text{s}\)，用<strong>显式前向欧拉法（Explicit Forward Euler）</strong>逐步算出 \(t = 0.1, 0.2, 0.3\,\text{s}\) 三拍的电机轴角速度 \(\dot{\theta}_{1,n}\)、电机轴转角 \(\theta_{1,n}\)、负载轴角速度 \(\dot{\theta}_{2,n}\) 与负载轴转角 \(\theta_{2,n}\)，并求出 \(t = 0.3\,\text{s}\) 时电机转角的欧拉截断滞后误差。</li>
+            <li><strong>(f) 速度与时间乘积的相对不确定度误差传播</strong>：在匀速直线测试段，独立测得平均车速 \(v = 0.50 \pm 0.02\,\text{m/s}\)（即 \(\sigma_v = 0.02\,\text{m/s}\)），行驶时间 \(t = 10.0 \pm 0.3\,\text{s}\)（即 \(\sigma_t = 0.3\,\text{s}\)）。求名义路程 \(s = v t\)、独立随机误差传播下的相对标准差 \(\sigma_s / s\) 与绝对标准差 \(\sigma_s\)（并对比最坏确定性绝对误差界 \(\Delta s_{\max}\)）。</li>
+          </ol>
+
+          <hr style="border:none;border-top:1px dashed var(--line);margin:14px 0"/>
+
+          <p><strong>✅ 【零跳步满分标准解答】</strong></p>
+
+          <p><strong>(a) 静止陀螺零偏标定与扣偏航向增量</strong>：<br/>
+          静止时真实角速度为 \(0\)，取 \(M=5\) 次采样算术平均估计常值零偏：</p>
+          <div class="formula">\[
+          \hat{b}_g = \frac{1}{5}(0.018 + 0.022 + 0.019 + 0.021 + 0.020) = \frac{0.100}{5} = \mathbf{0.020\,\text{rad/s}}
+          \]</div>
+          <p>运动中先扣零偏再乘采样周期 \(\Delta t = 0.10\,\text{s}\)：</p>
+          <div class="formula">\[
+          \Delta\theta_{g,k} = (\omega_{g,k} - \hat{b}_g)\Delta t = (0.520 - 0.020)\times 0.10 = 0.500 \times 0.10 = \mathbf{0.050\,\text{rad}}
+          \]</div>
+
+          <p><strong>(b) 由 \(\alpha = 0.80\) 反推方差比与融合航向计算</strong>：<br/>
+          当两传感器单步航向误差零均值且相互独立时，融合方差 \(\operatorname{Var}(\Delta\hat{\theta}) = (1-\alpha)^2\sigma_w^2 + \alpha^2\sigma_g^2\) 对 \(\alpha\) 求导令为 \(0\) 得 \(-2(1-\alpha)\sigma_w^2 + 2\alpha\sigma_g^2 = 0\)，故：</p>
+          <div class="formula">\[
+          \frac{\sigma_w^2}{\sigma_g^2} = \frac{\alpha}{1 - \alpha} = \frac{0.80}{1 - 0.80} = \frac{0.80}{0.20} = \mathbf{4}\;(\text{即 } 4:1), \qquad \frac{\sigma_w}{\sigma_g} = \sqrt{4} = \mathbf{2}\;(\text{即 } 2:1)
+          \]</div>
+          <p>代入 \(\Delta\theta_{w,k} = 0.045\,\text{rad}\)，\(\Delta\theta_{g,k} = 0.050\,\text{rad}\)：</p>
+          <div class="formula">\[
+          \Delta\hat{\theta}_k = (1 - 0.80)\times 0.045 + 0.80 \times 0.050 = 0.009 + 0.040 = \mathbf{0.049\,\text{rad}}
+          \]</div>
+          <p>由 \(\sigma_g = 0.005\,\text{rad}\) 知 \(\sigma_g^2 = 2.5\times 10^{-5}\,\text{rad}^2\)，\(\sigma_w = 2\sigma_g = 0.010\,\text{rad}\;(\sigma_w^2 = 1.0\times 10^{-4}\,\text{rad}^2)\)，融合方差与标准差为：</p>
+          <div class="formula">\[
+          \sigma_{\Delta\hat{\theta}}^2 = \frac{\sigma_w^2\sigma_g^2}{\sigma_w^2 + \sigma_g^2} = \alpha\sigma_g^2 = 0.80 \times 2.5\times 10^{-5} = 2.0\times 10^{-5}\,\text{rad}^2 \implies \sigma_{\Delta\hat{\theta}} = \sqrt{2.0\times 10^{-5}} \approx \mathbf{0.00447\,\text{rad}}
+          \]</div>
+          <p><em>合理性核验（P13 Sanity Check）</em>：\(\Delta\hat{\theta}_k = 0.049\,\text{rad}\) 贴近更准的陀螺读数 \(0.050\,\text{rad}\)，且 \(\sigma_{\Delta\hat{\theta}} \approx 0.00447\,\text{rad} \lt \sigma_g = 0.005\,\text{rad}\)。</p>
+
+          <p><strong>(c) 单侧非对称打滑 vs 双轮对称打滑残差对比</strong>（\(L = 0.160\,\text{m},\; \Delta\theta_g = 0.000\,\text{rad},\; \Delta s^{\text{true}} = 0.040\,\text{m}\)）：</p>
+          <ul>
+            <li><strong>工况 I（右轮单侧空转 \(\Delta s_L = 0.040,\; \Delta s_R = 0.072\,\text{m}\)）</strong>：
+              \[\Delta\theta_w = \frac{0.072 - 0.040}{0.160} = \frac{0.032}{0.160} = \mathbf{+0.200\,\text{rad}}, \qquad r_\theta = 0.200 - 0.000 = \mathbf{+0.200\,\text{rad}}\;\bigl(|r_\theta| = 0.200 \gt 0.030 \implies \text{触发打滑报警 ✓}\bigr)\]
+              \[\Delta s = \frac{0.072 + 0.040}{2} = \mathbf{0.056\,\text{m}}, \qquad \delta s = 0.056 - 0.040 = \mathbf{+0.016\,\text{m}}\]
+            </li>
+            <li><strong>工况 II（双轮对称空转 \(\Delta s_L = 0.072,\; \Delta s_R = 0.072\,\text{m}\)）</strong>：
+              \[\Delta\theta_w = \frac{0.072 - 0.072}{0.160} = \mathbf{0.000\,\text{rad}}, \qquad r_\theta = 0.000 - 0.000 = \mathbf{0.000\,\text{rad}}\;\bigl(|r_\theta| = 0 \le 0.030 \implies \text{完全漏检 / 静默失效 ✗}\bigr)\]
+              \[\Delta s = \frac{0.072 + 0.072}{2} = \mathbf{0.072\,\text{m}}, \qquad \delta s = 0.072 - 0.040 = \mathbf{+0.032\,\text{m}}\]
+            </li>
+          </ul>
+          <p><em>机理总结</em>：轮-陀螺残差只能观测<strong>左右轮滑移之差</strong> \((\delta s_R - \delta s_L)/L\)；对称纵向打滑满足 \(\delta s_R = \delta s_L\)，在作差求航向时完美抵消，而陀螺仪又不感知平动线速度，导致纵向位移产生翻倍过冲（\(+0.032\,\text{m}\)）却无任何残差报警！</p>
+
+          <p><strong>(d) 齿轮减速箱折算惯量四步推导与角加速度</strong>：<br/>
+          ① 啮合弧长无滑移：\(r_1\theta_1 = r_2\theta_2 \implies \dfrac{\theta_2}{\theta_1} = \dfrac{\dot{\theta}_2}{\dot{\theta}_1} = \dfrac{\ddot{\theta}_2}{\ddot{\theta}_1} = \dfrac{r_1}{r_2} = \dfrac{n_1}{n_2} = \dfrac{10}{20} = 0.5\)；<br/>
+          ② 啮合切向接触力 \(F_c\) 等大：\(T_1 = F_c r_1,\; T_2 = F_c r_2 \implies T_1 = \dfrac{n_1}{n_2}T_2 = 0.5\,T_2\)；<br/>
+          ③ 两轴隔离体牛顿转动方程：电机轴 \(T - T_1 = I_1\ddot{\theta}_1\)；负载轴 \(T_2 = I_2\ddot{\theta}_2\)；<br/>
+          ④ 消去 \(T_1, T_2, \ddot{\theta}_2\)：\(T_1 = \dfrac{n_1}{n_2}I_2\left(\dfrac{n_1}{n_2}\ddot{\theta}_1\right) = \left(\dfrac{n_1}{n_2}\right)^2 I_2\ddot{\theta}_1\)，代回电机轴方程得：</p>
+          <div class="formula">\[
+          I_{\text{eq}} = I_1 + \left(\frac{n_1}{n_2}\right)^2 I_2 = 0.20 + \left(\frac{10}{20}\right)^2 \times 0.80 = 0.20 + 0.25 \times 0.80 = \mathbf{0.40\,\text{kg}\cdot\text{m}^2}
+          \]</div>
+          <div class="formula">\[
+          \ddot{\theta}_1 = \frac{T}{I_{\text{eq}}} = \frac{2.0}{0.40} = \mathbf{5.0\,\text{rad/s}^2}, \qquad
+          \ddot{\theta}_2 = \frac{n_1}{n_2}\ddot{\theta}_1 = 0.5 \times 5.0 = \mathbf{2.5\,\text{rad/s}^2}
+          \]</div>
+
+          <p><strong>(e) 显式二阶前向欧拉三拍手算（\(h = 0.10\,\text{s}\)，令 \(\omega_{1,n} = \dot{\theta}_{1,n}\)）</strong>：<br/>
+          状态递推式为 \(\omega_{1,n} = \omega_{1,n-1} + h\ddot{\theta}_1 = \omega_{1,n-1} + 0.10 \times 5.0 = \omega_{1,n-1} + 0.50\)，且 <strong>\(\theta_{1,n} = \theta_{1,n-1} + 0.10\,\omega_{1,n-1}\)</strong>（严格乘旧角速度！）；从动负载轴满足 \(\omega_{2,n} = 0.5\,\omega_{1,n}\)，\(\theta_{2,n} = 0.5\,\theta_{1,n}\)：</p>
+          <div style="overflow-x:auto;margin:8px 0 12px;">
+            <table style="width:100%;border-collapse:collapse;font-size:0.92rem;">
+              <thead>
+                <tr style="background:rgba(99,102,241,0.12);text-align:left;">
+                  <th style="padding:7px 10px;border:1px solid var(--line);">步数 \(n\)（时刻 \(t_n\)）</th>
+                  <th style="padding:7px 10px;border:1px solid var(--line);">电机轴角速度 \(\omega_{1,n}\;[\text{rad/s}]\)</th>
+                  <th style="padding:7px 10px;border:1px solid var(--line);">电机轴转角 \(\theta_{1,n}\;[\text{rad}]\)</th>
+                  <th style="padding:7px 10px;border:1px solid var(--line);">负载轴角速度 \(\omega_{2,n}\;[\text{rad/s}]\)</th>
+                  <th style="padding:7px 10px;border:1px solid var(--line);">负载轴转角 \(\theta_{2,n}\;[\text{rad}]\)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="padding:7px 10px;border:1px solid var(--line);">\(n=0\;(t_0 = 0.0\,\text{s})\)</td>
+                  <td style="padding:7px 10px;border:1px solid var(--line);">\(0.00\)</td>
+                  <td style="padding:7px 10px;border:1px solid var(--line);">\(0.000\)</td>
+                  <td style="padding:7px 10px;border:1px solid var(--line);">\(0.00\)</td>
+                  <td style="padding:7px 10px;border:1px solid var(--line);">\(0.0000\)</td>
+                </tr>
+                <tr>
+                  <td style="padding:7px 10px;border:1px solid var(--line);">\(n=1\;(t_1 = 0.1\,\text{s})\)</td>
+                  <td style="padding:7px 10px;border:1px solid var(--line);">\(0 + 0.50 = \mathbf{0.50}\)</td>
+                  <td style="padding:7px 10px;border:1px solid var(--line);">\(0 + 0.10\times 0 = \mathbf{0.000}\)</td>
+                  <td style="padding:7px 10px;border:1px solid var(--line);">\(\mathbf{0.25}\)</td>
+                  <td style="padding:7px 10px;border:1px solid var(--line);">\(\mathbf{0.0000}\)</td>
+                </tr>
+                <tr>
+                  <td style="padding:7px 10px;border:1px solid var(--line);">\(n=2\;(t_2 = 0.2\,\text{s})\)</td>
+                  <td style="padding:7px 10px;border:1px solid var(--line);">\(0.50 + 0.50 = \mathbf{1.00}\)</td>
+                  <td style="padding:7px 10px;border:1px solid var(--line);">\(0 + 0.10\times 0.50 = \mathbf{0.050}\)</td>
+                  <td style="padding:7px 10px;border:1px solid var(--line);">\(\mathbf{0.50}\)</td>
+                  <td style="padding:7px 10px;border:1px solid var(--line);">\(\mathbf{0.0250}\)</td>
+                </tr>
+                <tr>
+                  <td style="padding:7px 10px;border:1px solid var(--line);">\(n=3\;(t_3 = 0.3\,\text{s})\)</td>
+                  <td style="padding:7px 10px;border:1px solid var(--line);">\(1.00 + 0.50 = \mathbf{1.50}\)</td>
+                  <td style="padding:7px 10px;border:1px solid var(--line);">\(0.050 + 0.10\times 1.00 = \mathbf{0.150}\)</td>
+                  <td style="padding:7px 10px;border:1px solid var(--line);">\(\mathbf{0.75}\)</td>
+                  <td style="padding:7px 10px;border:1px solid var(--line);">\(\mathbf{0.0750}\)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>在 \(t = 0.3\,\text{s}\) 时，匀角加速连续解析真值为 \(\theta_1^{\text{exact}}(0.3) = \frac{1}{2}\ddot{\theta}_1 t^2 = 0.5 \times 5.0 \times 0.09 = \mathbf{0.225\,\text{rad}}\)（角速度真值 \(\omega_1^{\text{exact}}(0.3) = 1.50\,\text{rad/s}\) 无误差），故显式欧拉转角滞后截断误差为 \(0.225 - 0.150 = \mathbf{0.075\,\text{rad}}\)。</p>
+
+          <p><strong>(f) 速度与时间乘积 \(s = v t\) 的相对不确定度传播</strong>：<br/>
+          名义路程 \(s = 0.50 \times 10.0 = \mathbf{5.00\,\text{m}}\)。各因子的相对标准差分别为：</p>
+          <div class="formula">\[
+          \frac{\sigma_v}{v} = \frac{0.02}{0.50} = 0.04 = 4.0\%, \qquad \frac{\sigma_t}{t} = \frac{0.3}{10.0} = 0.03 = 3.0\%
+          \]</div>
+          <p>独立测量误差下按平方和开根号（RSS）合成相对标准差（恰好构成 \(3\text{-}4\text{-}5\) 勾股数）：</p>
+          <div class="formula">\[
+          \frac{\sigma_s}{s} = \sqrt{\left(\frac{\sigma_v}{v}\right)^2 + \left(\frac{\sigma_t}{t}\right)^2} = \sqrt{0.04^2 + 0.03^2} = \sqrt{0.0016 + 0.0009} = \mathbf{0.05 = 5.0\%}
+          \]</div>
+          <div class="formula">\[
+          \sigma_s = s \times 0.05 = 5.00 \times 0.05 = \mathbf{0.25\,\text{m}} \implies s = \mathbf{5.00 \pm 0.25\,\text{m}}
+          \]</div>
+          <p>（<em>对比补充</em>：若题目问确定性最坏绝对误差上界，则相对误差直接相加：\(\Delta s_{\max}/s = 4.0\% + 3.0\% = 7.0\% \implies \Delta s_{\max} = 5.00 \times 0.07 = \mathbf{0.35\,\text{m}}\)。）</p>
+        </div>
+      </details>
+
+      <!-- Problem 2 -->
+      <details class="quiz-item">
+        <summary>🔥 题 2【22 级真题完整复刻】移动基座 \(x_1(t)\) + 双质量块 \(m_1, m_2\) + 双弹簧 \(k_1, k_2\) 耦合系统隔离体受力分析、微分方程推导、固定底座特例及一阶状态降阶欧拉递推通式</summary>
+        <div class="quiz-ans">
+          <p><strong>【题目设定】</strong><br/>
+          考虑一维无摩擦串联耦合弹簧-质量系统：移动基座具有已知受控位移 \(x_1(t)\)；第一根弹簧（刚度 \(k_1\)）连接移动基座与质量块 \(m_1\)（绝对位移记为 \(x_2(t)\)）；第二根弹簧（刚度 \(k_2\)）连接质量块 \(m_1\) 与质量块 \(m_2\)（绝对位移记为 \(x_3(t)\)）；外力 \(F(t)\) 沿位移正方向直接作用在质量块 \(m_2\) 上。规定 \(x_1, x_2, x_3\) 均从各自静平衡无形变参考点起算且取同一正方向（向右为正）：</p>
+          <ol>
+            <li><strong>(a)</strong> 分别对质量块 \(m_1\) 和 \(m_2\) 做隔离体受力分析（FBD），写出一般移动基座 \(x_1(t) \neq 0\) 下的耦合二阶常微分方程组，并验证内部弹簧力满足牛顿第三定律；</li>
+            <li><strong>(b)</strong> 写出<strong>基座固定（\(x_1(t) \equiv 0\)）</strong>时的矩阵微分方程 \(M\ddot{\mathbf{x}} + K\mathbf{x} = \mathbf{f}(t)\)，检验刚度矩阵 \(K\) 的对称性；</li>
+            <li><strong>(c)</strong> 引入四维一阶状态向量 \(\mathbf{z} = [x_2,\; v_2,\; x_3,\; v_3]^\top = [x_2,\; \dot{x}_2,\; x_3,\; \dot{x}_3]^\top\)，将一般移动基座系统降阶为一阶状态空间方程 \(\dot{\mathbf{z}} = \mathbf{g}(t, \mathbf{z})\)，并写出时间步长为 \(h\) 的<strong>显式前向欧拉递推通式</strong>；</li>
+            <li><strong>(d)</strong> 代入具体数值 \(m_1 = 1\,\text{kg},\; m_2 = 2\,\text{kg},\; k_1 = 10\,\text{N/m},\; k_2 = 20\,\text{N/m}\)，底座固定 \(x_1(t)\equiv 0\)，阶跃恒力 \(F(t) = 12\,\text{N}\; (t \ge 0)\)，零初始状态 \(\mathbf{z}(0) = \mathbf{0}\)，步长 \(h = 0.1\,\text{s}\)，手算 \(t = 0.1\,\text{s}\) 与 \(t = 0.2\,\text{s}\) 两拍的全部 4 个状态量以及 \(t = 0.2\,\text{s}\) 时的瞬时加速度 \(\ddot{x}_2(0.2), \ddot{x}_3(0.2)\)。</li>
+          </ol>
+
+          <hr style="border:none;border-top:1px dashed var(--line);margin:14px 0"/>
+
+          <p><strong>✅ 【零跳步满分标准解答】</strong></p>
+
+          <p><strong>(a) 隔离体受力分析（FBD）与一般移动基座耦合微分方程</strong>：<br/>
+          运用<strong>「假想当前隔离质量块独自向正方向走得比所有邻居都远」</strong>防错准则：</p>
+          <ul>
+            <li><strong>隔离质量块 \(m_1\)（绝对坐标 \(x_2\)）</strong>：假想 \(x_2 \gt x_1\) 且 \(x_2 \gt x_3\)。<br/>
+              • 左侧弹簧 \(k_1\) 被拉长 \((x_2 - x_1)\)，对 \(m_1\) 施加负向回拉力 \(F_{k1 \to m1} = -k_1(x_2 - x_1)\)；<br/>
+              • 右侧弹簧 \(k_2\) 被压缩 \((x_2 - x_3)\)，同样对 \(m_1\) 施加负向恢复推力 \(F_{k2 \to m1} = -k_2(x_2 - x_3) = +k_2(x_3 - x_2)\)。<br/>
+              由牛顿第二定律 \(\sum F_1 = m_1\ddot{x}_2\)：
+              <div class="formula">\[
+              m_1\ddot{x}_2 = -k_1(x_2 - x_1) + k_2(x_3 - x_2) \quad\Longleftrightarrow\quad m_1\ddot{x}_2 + (k_1 + k_2)x_2 - k_2 x_3 = k_1 x_1(t)
+              \]</div>
+            </li>
+            <li><strong>隔离质量块 \(m_2\)（绝对坐标 \(x_3\)）</strong>：假想 \(x_3 \gt x_2\)。<br/>
+              • 受正向外力 \(+F(t)\)；<br/>
+              • 中间弹簧 \(k_2\) 被拉长 \((x_3 - x_2)\)，对 \(m_2\) 施加负向回拉力 \(F_{k2 \to m2} = -k_2(x_3 - x_2)\)。<br/>
+              由牛顿第二定律 \(\sum F_2 = m_2\ddot{x}_3\)：
+              <div class="formula">\[
+              m_2\ddot{x}_3 = F(t) - k_2(x_3 - x_2) \quad\Longleftrightarrow\quad m_2\ddot{x}_3 - k_2 x_2 + k_2 x_3 = F(t)
+              \]</div>
+            </li>
+          </ul>
+          <p><em>牛顿第三定律自检</em>：中间耦合弹簧 \(k_2\) 对两块质量的内力之和为 \(F_{k2 \to m1} + F_{k2 \to m2} = +k_2(x_3 - x_2) - k_2(x_3 - x_2) \equiv 0\)，符号 \(100\%\) 严丝合缝！注意已知基座位移 \(x_1(t)\) 移到等式右端后，等效于作用在 \(m_1\) 上的弹簧激振力 \(k_1 x_1(t)\)。</p>
+
+          <p><strong>(b) 固定底座特例（\(x_1(t) \equiv 0\)）与对称矩阵形式</strong>：<br/>
+          令 \(x_1(t) = 0\)，记广义坐标向量 \(\mathbf{x} = [x_2,\; x_3]^\top\)：</p>
+          <div class="formula">\[
+          \underbrace{\begin{bmatrix} m_1 &amp; 0 \\ 0 &amp; m_2 \end{bmatrix}}_{M}
+          \begin{bmatrix} \ddot{x}_2 \\ \ddot{x}_3 \end{bmatrix}
+          +
+          \underbrace{\begin{bmatrix} k_1 + k_2 &amp; -k_2 \\ -k_2 &amp; k_2 \end{bmatrix}}_{K}
+          \begin{bmatrix} x_2 \\ x_3 \end{bmatrix}
+          =
+          \underbrace{\begin{bmatrix} 0 \\ F(t) \end{bmatrix}}_{\mathbf{f}(t)}
+          \]</div>
+          <p>核验：刚度矩阵 \(K = K^\top\) 严格实对称，主对角线元素 \(k_1+k_2 \gt 0,\; k_2 \gt 0\)，行列式 \(\det K = (k_1+k_2)k_2 - k_2^2 = k_1 k_2 \gt 0\)（正定，系统被弹簧 \(k_1\) 锚定在固定墙壁上无刚体零频漂移模态）。</p>
+
+          <p><strong>(c) 一阶状态空间降阶与显式前向欧拉递推通式</strong>：<br/>
+          定义速度状态 \(v_2 = \dot{x}_2,\; v_3 = \dot{x}_3\)，将最高阶导数 \(\ddot{x}_2, \ddot{x}_3\) 单独解出，得到一般移动基座下的 4 维一阶状态方程组：</p>
+          <div class="formula">\[
+          \begin{cases}
+          \dot{x}_2 = v_2 \\[4pt]
+          \dot{v}_2 = \dfrac{1}{m_1}\Bigl[k_1 x_1(t) - (k_1 + k_2)x_2 + k_2 x_3\Bigr] \\[6pt]
+          \dot{x}_3 = v_3 \\[4pt]
+          \dot{v}_3 = \dfrac{1}{m_2}\Bigl[F(t) + k_2 x_2 - k_2 x_3\Bigr]
+          \end{cases}
+          \]</div>
+          <p>在均匀时间网格 \(t_n = t_0 + n h\) 上，<strong>显式前向欧拉法</strong>右端全部取上一时刻 \(t_{n-1}\) 的旧状态（固定底座时直接令式中 \(x_1(t_{n-1}) = 0\)）：</p>
+          <div class="formula">\[
+          \begin{cases}
+          x_{2,n} = x_{2,n-1} + h\,v_{2,n-1} \\[4pt]
+          v_{2,n} = v_{2,n-1} + \dfrac{h}{m_1}\Bigl[k_1 x_1(t_{n-1}) - (k_1 + k_2)x_{2,n-1} + k_2 x_{3,n-1}\Bigr] \\[6pt]
+          x_{3,n} = x_{3,n-1} + h\,v_{3,n-1} \\[4pt]
+          v_{3,n} = v_{3,n-1} + \dfrac{h}{m_2}\Bigl[F(t_{n-1}) + k_2 x_2{}_{,n-1} - k_2 x_{3,n-1}\Bigr]
+          \end{cases}
+          \]</div>
+
+          <p><strong>(d) 数值代入两拍手算（\(m_1=1, m_2=2, k_1=10, k_2=20, x_1=0, F=12, h=0.1\)）</strong>：<br/>
+          加速度公式简化为 \(\ddot{x}_{2,k} = -30 x_{2,k} + 20 x_{3,k}\)，\(\ddot{x}_{3,k} = \frac{1}{2}(12 + 20 x_{2,k} - 20 x_{3,k}) = 6 + 10 x_{2,k} - 10 x_{3,k}\)：</p>
+          <ul>
+            <li><strong>初始拍 \(n=0\;(t_0 = 0\,\text{s})\)</strong>：\(x_{2,0}=0,\; v_{2,0}=0,\; x_{3,0}=0,\; v_{3,0}=0\)。此时 \(\ddot{x}_{2,0} = 0\)，\(\ddot{x}_{3,0} = 6\,\text{m/s}^2\)。</li>
+            <li><strong>第 1 拍 \(n=1\;(t_1 = 0.1\,\text{s})\)</strong>：<br/>
+              \(x_{2,1} = 0 + 0.1\times 0 = \mathbf{0\,\text{m}}\)，\(v_{2,1} = 0 + 0.1\times 0 = \mathbf{0\,\text{m/s}}\)；<br/>
+              \(x_{3,1} = 0 + 0.1\times 0 = \mathbf{0\,\text{m}}\)，\(v_{3,1} = 0 + 0.1\times 6 = \mathbf{0.60\,\text{m/s}}\)。<br/>
+              （此时 \(x_{2,1}=x_{3,1}=0\)，故弹簧 \(k_2\) 尚未产生显式形变，\(\ddot{x}_{2,1} = 0\)，\(\ddot{x}_{3,1} = 6\,\text{m/s}^2\)。）</li>
+            <li><strong>第 2 拍 \(n=2\;(t_2 = 0.2\,\text{s})\)</strong>：<br/>
+              \(x_{2,2} = 0 + 0.1\times 0 = \mathbf{0\,\text{m}}\)，\(v_{2,2} = 0 + 0.1\times 0 = \mathbf{0\,\text{m/s}}\)；<br/>
+              \(x_{3,2} = 0 + 0.1\times 0.60 = \mathbf{0.06\,\text{m}}\)，\(v_{3,2} = 0.60 + 0.1\times 6 = \mathbf{1.20\,\text{m/s}}\)。<br/>
+              在 \(t_2 = 0.2\,\text{s}\) 时刻，因 \(x_{3,2} = 0.06\,\text{m} \gt 0\) 拉长了耦合弹簧 \(k_2\)，瞬时加速度变为：<br/>
+              \(\ddot{x}_2(0.2) = -30(0) + 20(0.06) = \mathbf{+1.20\,\text{m/s}^2}\)（耦合拉力正式传导至 \(m_1\)，将在第 3 拍使 \(v_{2,3}\) 变为 \(0.12\,\text{m/s}\)！），<br/>
+              \(\ddot{x}_3(0.2) = 6 + 10(0) - 10(0.06) = \mathbf{+5.40\,\text{m/s}^2}\)（弹簧回拉使 \(m_2\) 加速度开始回落）。</li>
+          </ul>
+        </div>
+      </details>
+
+      <!-- Problem 3 -->
+      <details class="quiz-item">
+        <summary>🔥 题 3【进阶机电综合题】带粘性阻尼器 \(c\dot{x}\) 的并联弹簧-质量-阻尼系统微分方程、拉普拉斯传递函数 \(G(s)\)、无阻尼固有频率 \(\omega_n\) 与显式前向欧拉位置手算</summary>
+        <div class="quiz-ans">
+          <p><strong>【题目设定】</strong><br/>
+          水平导轨上质量为 \(M = 2.0\,\text{kg}\) 的移动台车通过<strong>两根并联弹簧</strong>（\(k_1 = 6.0\,\text{N/m},\; k_2 = 12.0\,\text{N/m}\)）以及一个<strong>并联粘性阻尼器</strong>（阻尼系数 \(c = 4.0\,\text{N}\cdot\text{s/m}\)，阻尼力与瞬时速度成正比）连接在左侧固定刚性墙面上。台车受向右水平驱动力 \(F(t)\) 作用，从静平衡位置起算向右位移为 \(x(t)\)，零初始条件 \(x(0) = 0,\; \dot{x}(0) = 0\)：</p>
+          <ol>
+            <li><strong>(a)</strong> 对台车做隔离体受力分析（FBD），推导系统二阶常微分方程；并对比说明若两根弹簧改为<strong>头尾串联（in series）</strong>连接，等效刚度 \(k_{\text{eq}}\) 会变为多少；</li>
+            <li><strong>(b)</strong> 在零初始条件下求位移对输入力的拉普拉斯传递函数 \(G(s) = \dfrac{X(s)}{F(s)}\)，计算系统<strong>无阻尼固有角频率 \(\omega_n\)</strong>、<strong>阻尼比 \(\zeta\)</strong>（判断欠阻尼/临界阻尼/过阻尼类型），以及在阶跃恒力 \(F(t) = 18.0\,\text{N}\;(t \ge 0)\) 下的终值稳态位移 \(x_{\text{ss}}\)；</li>
+            <li><strong>(c)</strong> 在阶跃恒力 \(F(t) = 18.0\,\text{N}\;(t \ge 0)\) 下，取时间步长 \(h = 0.10\,\text{s}\)，写出二阶显式前向欧拉递推公式，并完整手算 \(t = 0.10\,\text{s}\)、\(t = 0.20\,\text{s}\)（附 \(t = 0.30\,\text{s}\) 进阶核对）的速度与位移，指出阻尼力与弹簧恢复力分别从哪一拍开始在欧拉递推中显式生效。</li>
+          </ol>
+
+          <hr style="border:none;border-top:1px dashed var(--line);margin:14px 0"/>
+
+          <p><strong>✅ 【零跳步满分标准解答】</strong></p>
+
+          <p><strong>(a) 隔离体受力分析、微分方程与串并联等效刚度对比</strong>：<br/>
+          取向右（\(+x\)）为正方向。当台车具有向右位移 \(x \gt 0\) 与向右速度 \(\dot{x} \gt 0\) 时，台车在水平方向共受 4 个力：<br/>
+          • 向右驱动外力：\(+F(t)\)；<br/>
+          • 并联弹簧 \(k_1, k_2\) 经历相同伸长量 \(x\)，向左恢复力分别为 \(-k_1 x\) 与 \(-k_2 x\)（并联等效刚度 \(k_{\text{eq}} = k_1 + k_2 = 6.0 + 12.0 = \mathbf{18.0\,\text{N/m}}\)）；<br/>
+          • 粘性阻尼器产生向左粘性阻力：\(-c\dot{x}\)。<br/>
+          由牛顿第二定律 \(\sum F_x = M\ddot{x}\)：</p>
+          <div class="formula">\[
+          F(t) - c\dot{x} - (k_1 + k_2)x = M\ddot{x} \quad\Longrightarrow\quad M\ddot{x} + c\dot{x} + (k_1 + k_2)x = F(t)
+          \]</div>
+          <p>代入数值即得：<strong>\(2\ddot{x} + 4\dot{x} + 18x = F(t)\)</strong>（或首一标准形 \(\ddot{x} + 2\dot{x} + 9x = 0.5\,F(t)\)）。<br/>
+          <em>串联对比</em>：若 \(k_1, k_2\) 改为<strong>串联</strong>，两弹簧承受相同张力、总伸长量相加，则等效刚度变软为 \(k_{\text{series}} = \dfrac{k_1 k_2}{k_1 + k_2} = \dfrac{6.0 \times 12.0}{6.0 + 12.0} = \dfrac{72}{18} = \mathbf{4.0\,\text{N/m}}\)（仅为并联刚度的 \(2/9\)）。</p>
+
+          <p><strong>(b) 拉普拉斯传递函数 \(G(s)\)、固有频率 \(\omega_n\)、阻尼比 \(\zeta\) 与稳态位移</strong>：<br/>
+          在零初始条件 \(x(0) = 0,\; \dot{x}(0) = 0\) 下，对微分方程两边取拉普拉斯变换（\(\ddot{x} \leftrightarrow s^2 X(s),\; \dot{x} \leftrightarrow s X(s)\)）：</p>
+          <div class="formula">\[
+          \bigl(M s^2 + c s + k_{\text{eq}}\bigr)X(s) = F(s) \implies G(s) = \frac{X(s)}{F(s)} = \frac{1}{M s^2 + c s + k_{\text{eq}}} = \mathbf{\frac{1}{2s^2 + 4s + 18}} = \mathbf{\frac{0.5}{s^2 + 2s + 9}}
+          \]</div>
+          <p>对照二阶系统特征多项式标准形 \(s^2 + 2\zeta\omega_n s + \omega_n^2 = s^2 + 2s + 9\)：</p>
+          <div class="formula">\[
+          \omega_n = \sqrt{\frac{k_{\text{eq}}}{M}} = \sqrt{\frac{18.0}{2.0}} = \sqrt{9} = \mathbf{3.0\,\text{rad/s}}, \qquad
+          \zeta = \frac{c}{2\sqrt{M k_{\text{eq}}}} = \frac{4.0}{2\sqrt{2.0 \times 18.0}} = \frac{4.0}{12.0} = \mathbf{\frac{1}{3} \approx 0.333}
+          \]</div>
+          <p>因 \(0 \lt \zeta = \frac{1}{3} \lt 1\)，系统属于<strong>欠阻尼振荡系统（underdamped system）</strong>（有阻尼振荡角频率 \(\omega_d = \omega_n\sqrt{1-\zeta^2} = 3\sqrt{8/9} = 2\sqrt{2} \approx 2.828\,\text{rad/s}\)）。当输入阶跃力 \(F(t) = 18.0\,\text{N}\;\bigl(F(s) = 18/s\bigr)\) 时，由拉普拉斯终值定理（或静力平衡 \(\ddot{x}=\dot{x}=0\)）得稳态位移：</p>
+          <div class="formula">\[
+          x_{\text{ss}} = \lim_{s\to 0} s\,G(s)\frac{18.0}{s} = \frac{18.0}{k_{\text{eq}}} = \frac{18.0}{18.0} = \mathbf{1.00\,\text{m}}
+          \]</div>
+
+          <p><strong>(c) 显式前向欧拉法逐步手算（\(F(t) = 18.0\,\text{N},\; h = 0.10\,\text{s}\)）</strong>：<br/>
+          令速度状态 \(v = \dot{x}\)，解出加速度 \(\dot{v} = \ddot{x} = \dfrac{1}{2}(18 - 4v - 18x) = 9 - 2v - 9x\)，显式前向欧拉更新律为：</p>
+          <div class="formula">\[
+          v_n = v_{n-1} + 0.10\bigl(9 - 2v_{n-1} - 9x_{n-1}\bigr), \qquad x_n = x_{n-1} + 0.10\,v_{n-1}
+          \]</div>
+          <ul>
+            <li><strong>初值 \(n=0\;(t_0 = 0.00\,\text{s})\)</strong>：\(x_0 = 0,\; v_0 = 0 \implies \ddot{x}_0 = 9 - 0 - 0 = 9.00\,\text{m/s}^2\)。</li>
+            <li><strong>第 1 步 \(n=1\;(t_1 = 0.10\,\text{s})\)</strong>：<br/>
+              \(v_1 = 0 + 0.10 \times 9.00 = \mathbf{0.90\,\text{m/s}}\)；<br/>
+              \(x_1 = 0 + 0.10 \times v_0 = 0 + 0.10 \times 0 = \mathbf{0.00\,\text{m}}\)（旧速度 \(v_0 = 0\)，第 1 拍位置必为 \(0\)！）。</li>
+            <li><strong>第 2 步 \(n=2\;(t_2 = 0.20\,\text{s})\)</strong>：<br/>
+              注意此时 \(v_1 = 0.90\,\text{m/s} \gt 0\) 而 \(x_1 = 0\)，<strong>粘性阻尼项 \(-2v_1\) 在第 2 步率先介入</strong>（而弹簧项 \(-9x_1\) 仍为 \(0\)）：<br/>
+              \(\ddot{x}_1 = 9 - 2(0.90) - 9(0.00) = 9.00 - 1.80 = 7.20\,\text{m/s}^2\)；<br/>
+              \(v_2 = 0.90 + 0.10 \times 7.20 = 0.90 + 0.72 = \mathbf{1.62\,\text{m/s}}\)；<br/>
+              \(x_2 = 0.00 + 0.10 \times v_1 = 0.00 + 0.10 \times 0.90 = \mathbf{0.090\,\text{m}}\)。</li>
+            <li><strong>（附第 3 步进阶核验 \(n=3,\; t_3 = 0.30\,\text{s}\)）</strong>：此时 \(x_2 = 0.090\,\text{m} \gt 0\)，<strong>弹簧恢复力 \(-9x_2\) 从第 3 步起正式介入</strong>：<br/>
+              \(\ddot{x}_2 = 9 - 2(1.62) - 9(0.090) = 9 - 3.24 - 0.81 = 4.95\,\text{m/s}^2\)；<br/>
+              \(v_3 = 1.62 + 0.10 \times 4.95 = \mathbf{2.115\,\text{m/s}}\)，\(x_3 = 0.090 + 0.10 \times 1.62 = \mathbf{0.252\,\text{m}}\)。</li>
+          </ul>
+          <p><em>稳定性核验</em>：有阻尼显式前向欧拉局部渐近稳定要求 \(h \lt \dfrac{2\zeta}{\omega_n} = \dfrac{2/3}{3} \approx 0.222\,\text{s}\)，本题 \(h = 0.10\,\text{s} \lt 0.222\,\text{s}\)，迭代稳定收敛于 \(x_{\text{ss}} = 1.00\,\text{m}\)。</p>
+        </div>
+      </details>
+
+      <!-- Problem 4 -->
+      <details class="quiz-item">
+        <summary>🔥 题 4【Module 3 跨章串烧压轴题 · 对应 P05–P12 Tutorial 精华】轮-陀螺融合航向中点里程计 → 一步标量 KF 路标测距修正 → 马氏门限 \(5.99\) 校验 → 终点栅格 Log-Odds 限幅概率更新四连击</summary>
+        <div class="quiz-ans">
+          <p><strong>【题目设定】</strong><br/>
+          某室内巡检差速机器人车轮半径 \(r = 0.050\,\text{m}\)，轴距 \(L = 0.200\,\text{m}\)，编码器每转有效计数 \(N = 628\,\text{counts/rev}\)（计算轮周长时取 \(2\pi \approx 6.28\)）。机器人上一时刻位于世界系走廊位姿 \((\hat{x}_0, \hat{y}_0, \hat{\theta}_0) = (2.000\,\text{m},\; 0.000\,\text{m},\; 0.000\,\text{rad})\)，请完整求解一个感知-定位-建图闭环周期的四道关卡：</p>
+          <ol>
+            <li><strong>关卡 1（轮-陀螺融合航向 + 中点积分里程计 · 对标 P06 &amp; CE3）</strong>：在 \(\Delta t = 0.20\,\text{s}\) 采样步内，左右轮编码器脉冲增量为 \(\Delta n_L = 960\)、\(\Delta n_R = 1040\)；陀螺仪预先静止标定的零偏为 \(\hat{b}_g = -0.050\,\text{rad/s}\)（注意负号！），本步实测陀螺角速度 \(\omega_g = +0.700\,\text{rad/s}\)。采用融合权重 \(\alpha = 0.80\)，求中心位移 \(\Delta s\)、轮速转角 \(\Delta\theta_w\)、扣偏陀螺转角 \(\Delta\theta_g\)、融合转角 \(\Delta\hat{\theta}_1\)，并用<strong>中点积分</strong>求里程计预测位姿 \((\hat{x}_1^{\text{odom}}, \hat{y}_1^{\text{odom}}, \hat{\theta}_1)\)（\(\cos 0.08 \approx 0.9968,\; \sin 0.08 \approx 0.0799\)）。</li>
+            <li><strong>关卡 2（一步标量卡尔曼滤波路标测距修正 · 对标 P08）</strong>：在走廊纵向 \(x\) 轴方向采用一维标量 KF（\(x_1 = x_0 + u_1 + w_1,\; z_1 = x_1 + v_1\)，即 \(A = B = H = 1\)）。已知上一拍 \(x\) 向估计 \(\hat{x}_0 = 2.00\,\text{m}\)、误差方差 \(P_0 = 0.50\,\text{m}^2\)，本步纵向位移输入 \(u_1 = 0.50\,\text{m}\)、过程噪声方差 \(Q = 0.10\,\text{m}^2\)；前向激光测距仪相对尽头基准墙测得位置 \(z_1 = 2.70\,\text{m}\)、测量噪声方差 \(R = 0.20\,\text{m}^2\)。求预测值 \((\hat{x}_1^-, P_1^-)\)、卡尔曼增益 \(K_1\) 以及更新后的后验估计 \((\hat{x}_1, P_1)\) 与后验标准差 \(\sigma_{x,1}\)。</li>
+            <li><strong>关卡 3（二维马氏距离卡方关联门限 \(5.99\) 检验 · 对标 P12）</strong>：机器人在更新位置处扫描已知立柱路标，二维测距-测角（range-bearing）新息协方差为 \(S = \operatorname{diag}(0.0225\,\text{m}^2,\; 0.0004\,\text{rad}^2)\)。收到两个观测新息候选：<br/>
+              \(\boldsymbol{\nu}_A = [0.18\,\text{m},\; 0.03\,\text{rad}]^\top\)，\(\boldsymbol{\nu}_B = [-0.24\,\text{m},\; 0.05\,\text{rad}]^\top\)。<br/>
+              按 \(95\%\) 二自由度卡方门限 \(d^2 = \boldsymbol{\nu}^\top S^{-1}\boldsymbol{\nu} \le 5.99\) 计算 \(d_A^2, d_B^2\) 判定谁通过门限，并说明对未通过门限的观测<strong>能得出什么结论、不能得出什么结论</strong>。</li>
+            <li><strong>关卡 4（非对称限幅占据栅格 Log-Odds 顺序敏感性 · 对标 P11）</strong>：前方活动门栅格从未知先验 \(p_0 = 0.50\) 出发，占据命中增量 \(\Delta\ell_{\text{hit}} = +0.9\)，空闲穿透增量 \(\Delta\ell_{\text{free}} = -0.7\)，<strong>每次更新后立即限幅在 \([-2.0, +2.0]\)</strong>。分别计算同样包含“3 次 hit、2 次 miss”的两组不同时间序列：<br/>
+              • 序列 ①：<code>hit, hit, miss, hit, miss</code>；<br/>
+              • 序列 ②：<code>hit, hit, hit, miss, miss</code><br/>
+              的最终对数赔率 \(\ell_5\) 与占据概率 \(p_5\)（\(e^{-1.3}\approx 0.2725,\; e^{-0.6}\approx 0.5488\)），并求当该门随后打开（连续产生 <code>miss</code>）时，从饱和上限 \(\ell = +2.0\) 降至空闲（\(p \lt 0.50\)）最少需要几次连续 <code>miss</code> 扫描。</li>
+          </ol>
+
+          <hr style="border:none;border-top:1px dashed var(--line);margin:14px 0"/>
+
+          <p><strong>✅ 【零跳步满分标准解答】</strong></p>
+
+          <p><strong>关卡 1：轮-陀螺航向融合与中点积分里程计</strong>：<br/>
+          单脉冲弧长 \(\dfrac{2\pi r}{N} \approx \dfrac{6.28 \times 0.050}{628} = 0.0005\,\text{m/count}\)：</p>
+          <div class="formula">\[
+          \Delta s_L = 960 \times 0.0005 = 0.480\,\text{m}, \qquad \Delta s_R = 1040 \times 0.0005 = 0.520\,\text{m}
+          \]</div>
+          <div class="formula">\[
+          \Delta s = \frac{0.520 + 0.480}{2} = \mathbf{0.500\,\text{m}}, \qquad
+          \Delta\theta_w = \frac{0.520 - 0.480}{0.200} = \frac{0.040}{0.200} = \mathbf{+0.200\,\text{rad}}
+          \]</div>
+          <p>扣偏陀螺单步转角（切忌漏掉负零偏的双重负号 \(\omega_g - \hat{b}_g\)！）：</p>
+          <div class="formula">\[
+          \Delta\theta_g = \bigl(0.700 - (-0.050)\bigr)\times 0.20 = 0.750 \times 0.20 = \mathbf{+0.150\,\text{rad}}
+          \]</div>
+          <p>以 \(\alpha = 0.80\) 融合航向增量并执行<strong>中点积分</strong>（中点航向 \(\bar{\theta}_1 = \hat{\theta}_0 + \frac{1}{2}\Delta\hat{\theta}_1 = 0 + 0.080 = 0.080\,\text{rad}\)）：</p>
+          <div class="formula">\[
+          \Delta\hat{\theta}_1 = 0.20 \times 0.200 + 0.80 \times 0.150 = 0.040 + 0.120 = \mathbf{+0.160\,\text{rad}}
+          \]</div>
+          <div class="formula">\[
+          \hat{x}_1^{\text{odom}} = 2.000 + 0.500\cos(0.080) \approx 2.000 + 0.4984 = \mathbf{2.4984\,\text{m}}, \quad
+          \hat{y}_1^{\text{odom}} = 0.000 + 0.500\sin(0.080) \approx \mathbf{+0.0400\,\text{m}}, \quad
+          \hat{\theta}_1 = \mathbf{0.160\,\text{rad}}
+          \]</div>
+
+          <p><strong>关卡 2：一维标量卡尔曼滤波预测与更新（注意 \(P_0, Q, R\) 均已是方差 \(\text{m}^2\)）</strong>：</p>
+          <div class="formula">\[
+          \text{Predict:}\quad \hat{x}_1^- = \hat{x}_0 + u_1 = 2.00 + 0.50 = \mathbf{2.50\,\text{m}}, \qquad P_1^- = P_0 + Q = 0.50 + 0.10 = \mathbf{0.60\,\text{m}^2}
+          \]</div>
+          <div class="formula">\[
+          \text{Update:}\quad K_1 = \frac{P_1^-}{P_1^- + R} = \frac{0.60}{0.60 + 0.20} = \mathbf{0.75}, \qquad
+          \hat{x}_1 = 2.50 + 0.75\times(2.70 - 2.50) = \mathbf{2.65\,\text{m}}
+          \]</div>
+          <div class="formula">\[
+          P_1 = (1 - K_1)P_1^- = 0.25 \times 0.60 = \mathbf{0.15\,\text{m}^2} \implies \sigma_{x,1} = \sqrt{0.15} \approx \mathbf{0.387\,\text{m}}
+          \]</div>
+          <p><em>合理性核验</em>：\(P_1 = 0.15\,\text{m}^2\) 同时严格小于先验方差 \(P_1^- = 0.60\,\text{m}^2\) 与观测方差 \(R = 0.20\,\text{m}^2\)。</p>
+
+          <p><strong>关卡 3：二维马氏距离卡方关联门限测试（\(S = \operatorname{diag}(0.0225,\; 0.0004)\)）</strong>：</p>
+          <div class="formula">\[
+          d_A^2 = \frac{0.18^2}{0.0225} + \frac{0.03^2}{0.0004} = \frac{0.0324}{0.0225} + \frac{0.0009}{0.0004} = 1.44 + 2.25 = \mathbf{3.69 \le 5.99}\;\text{（候选 A 通过门限 ✓）}
+          \]</div>
+          <div class="formula">\[
+          d_B^2 = \frac{(-0.24)^2}{0.0225} + \frac{0.05^2}{0.0004} = \frac{0.0576}{0.0225} + \frac{0.0025}{0.0004} = 2.56 + 6.25 = \mathbf{8.81 \gt 5.99}\;\text{（候选 B 被门限拒绝 ✗）}
+          \]</div>
+          <p><em>统计解读（P12 必答采分点）</em>：对未过门限的候选 B，<strong>可以断定</strong>它在 \(95\%\) 置信度及当前协方差模型下与该已知立柱路标统计不相容，必须拒绝关联以防错误关联破坏 SLAM；但<strong>绝不能断定</strong>观测 B 一定是传感器噪声坏点——它完全可能是<strong>尚未建图的新路标（unmapped new landmark）</strong>、动态障碍物，或滤波器协方差 \(S\) 过分自信引发的 \(5\%\) 假阴性拒绝。</p>
+
+          <p><strong>关卡 4：非对称限幅 Log-Odds 时间顺序对比（初值 \(p_0 = 0.50 \implies \ell_0 = 0\)，每步限幅 \([-2.0, +2.0]\)）</strong>：</p>
+          <ul>
+            <li><strong>序列 ①（<code>hit, hit, miss, hit, miss</code>）</strong>：<br/>
+              \(0 \xrightarrow{+0.9} 0.9 \xrightarrow{+0.9} 1.8 \xrightarrow{-0.7} 1.1 \xrightarrow{+0.9} 2.0\text{（刚好触顶未截断）} \xrightarrow{-0.7} \mathbf{+1.3}\)，<br/>
+              占据概率 \(p_5^{(1)} = \dfrac{1}{1 + e^{-1.3}} \approx \dfrac{1}{1 + 0.2725} \approx \mathbf{0.786}\; (78.6\%)\)。</li>
+            <li><strong>序列 ②（<code>hit, hit, hit, miss, miss</code>）</strong>：<br/>
+              \(0 \xrightarrow{+0.9} 0.9 \xrightarrow{+0.9} 1.8 \xrightarrow{+0.9} \operatorname{clamp}(2.7) = \mathbf{2.0}\text{（第 3 步饱和截断！）} \xrightarrow{-0.7} 1.3 \xrightarrow{-0.7} \mathbf{+0.6}\)，<br/>
+              占据概率 \(p_5^{(2)} = \dfrac{1}{1 + e^{-0.6}} \approx \dfrac{1}{1 + 0.5488} \approx \mathbf{0.646}\; (64.6\%)\neq 0.786\)！<br/>
+              （直观印证：<strong>带每步限幅时加法不再满足交换律，考场上必须严格按观测先后顺序逐步相加并限幅</strong>！）</li>
+            <li><strong>动态开门翻转所需最少连续 <code>miss</code> 次数</strong>：要使 \(p \lt 0.50\) 即需 \(\ell \lt 0\)。从上限 \(\ell = +2.0\) 开始连续加 \(-0.7\)：<br/>
+              \(2.0 \xrightarrow{1} 1.3 \xrightarrow{2} 0.6 \xrightarrow{3} \mathbf{-0.1 \lt 0}\)，仅需 <strong>\(3\) 次</strong>连续 <code>miss</code> 扫描即可将饱和障碍栅格翻转为自由空间（若不设上限让 \(\ell\) 累积到 \(+100\)，开门后需 \(143\) 次扫描才能反应过来——这正是限幅机制赋予占据栅格动态适应力的数学本质！）。</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+  </div>
+</div>
       </article>
       <div class="chapter-actions">
         <button class="mark-read">✓ 标记本讲已读</button>
@@ -14544,7 +16170,17 @@ while robot.step(TIME_STEP) != -1:
       </div>
       <article class="paper">
         <h1>Lecture 13｜机器人深度学习计算机视觉：从 3D 几何表征、检测分割、6D 位姿到可供性与视觉伺服</h1>
-        <blockquote>
+        <div class="lec-tab-bar" role="tablist" aria-label="本讲学习模式切换">
+          <button class="lec-tab-btn active" data-lec-tab="slides" type="button">
+            <span>📖 PPT 逐页精讲</span>
+          </button>
+          <button class="lec-tab-btn" data-lec-tab="review" type="button">
+            <span>🎯 文理科考点总结 &amp; 预测题库</span>
+            <span class="lt-badge">PPT提炼 + 进阶母题</span>
+          </button>
+        </div>
+        <div class="lec-tab-pane active" data-lec-pane="slides">
+<blockquote>
           <p><strong>全讲核心主线</strong>：从本讲起正式进入 <strong>Module 4（AI、视觉与机器人学习）</strong>！互联网计算机视觉（Passive CV）的目标是“在一张静态图片上拿高 mAP”，而<strong>机器人视觉（Robot Vision）</strong>是<strong>具身的（Embodied）、主动的（Active）且处境化的（Environmentally Situated）</strong>——任何感知误差都会立刻转化为机械臂撞击或抓空，而机器人也能主动移动相机去消除遮挡。本讲沿着“感知如何一步步接通物理动作”展开六层递进阶梯：<strong>① 任务驱动的视觉输出与 R-E-A-V 准则 → ② 六大 3D 场景表征对比 → ③ 目标检测与实例分割（Faster/Mask R-CNN、YOLO、Grounding DINO、SAM 2） → ④ 6D 物体位姿估计（DenseFusion、SAM-6D、FoundationPose） → ⑤ 可供性（Affordances）弥合感知-规划鸿沟 → ⑥ 闭环视觉伺服（IBVS 交互矩阵控制律 vs. PBVS）</strong>。</p>
         </blockquote>
 
@@ -15403,6 +17039,488 @@ while robot.step(TIME_STEP) != -1:
           <div class="source-list-title">SLIDE MAP / 本讲已收录并逐页精讲全部原页（24 页）</div>
           <div class="source-item">P02, P06, P08, P13–14, P20 (Lecture Outline, Task-Dependent Perception, Perception-to-Action Loop, Output Hierarchy Table, Downstream Physical Error &amp; Embodied/Active/Situated Vision) · P26–31 (Six 3D Representations: 2.5D, Point Cloud, Voxel, Octree, Mesh, Implicit) · P36–37, P39, P41 (Faster R-CNN, YOLO, Mask R-CNN, Grounding DINO &amp; SAM 2) · P45, P48–49 (6D Pose: DenseFusion, SAM-6D, FoundationPose) · P53, P57 (Perception–Planning Gap, Affordances &amp; 3-Tier Manipulation Hierarchy) · P63–64, P66 (IBVS Interaction Matrix Control Law, PBVS &amp; Integrated 5-Step Pipeline)</div>
         </div>
+        </div>
+        <div class="lec-tab-pane" data-lec-pane="review">
+  <div class="review-filter-bar">
+    <span class="rf-label">🎯 复习视图筛选：</span>
+    <button class="rf-btn active" type="button" data-rf="all">📚 全部显示（文科 + 理科）</button>
+    <button class="rf-btn" type="button" data-rf="arts">📝 仅看文科必记概念</button>
+    <button class="rf-btn" type="button" data-rf="stem">🧮 仅看理科公式 &amp; 题库</button>
+  </div>
+
+  <div class="review-arts-block">
+    <h2>📝 文科必记考点总结（重读原始 PPT 全 67 页逐点提炼）</h2>
+    <p class="review-intro">本模块严格重读 Lecture 13（Deep Learning based Computer Vision for Robotics，Dr Changjae Oh）全部 67 页原始幻灯片（P01–P67），将机器人视觉与传统被动计算机视觉的本质分野、深度传感与六大三维表征优劣对比、目标检测与分割演进、6D 位姿估计三大范式、可供性（Affordance）填补感知-规划鸿沟以及视觉伺服（IBVS vs PBVS）闭环控制按 6 大核心专题完整提炼，可直接作为考前简答、对比表格与系统设计论述题背诵底稿。</p>
+
+    <h3>1. 机器人视觉为何不同于传统被动计算机视觉？——具身闭环、任务依赖与物理代价（P02–P22, P66）</h3>
+    <ul>
+      <li><strong>三大本质属性（Embodied · Active · Environmentally Situated，P12, P19–P22）</strong>：
+        <ul>
+          <li><strong>具身性（Embodied，P12, P20）</strong>：机器人拥有真实物理身体并直接与物理世界发生动力学耦合；它的动作会立即改变世界状态，并反过来直接改变自身下一时刻的感官观测（<em>actions have immediate feedback on their own sensation</em>，P08, P20, P22）。</li>
+          <li><strong>主动性（Active，P12, P17, P20–P21）</strong>：传统 CV 被动接收固定数据集图像；而机器人是<strong>主动感知者（Active Perceiver）</strong>——它知道“为什么要感知（why）”，自主选择“感知什么（what）”，并通过移动相机/身体决定“何时、何地、以何种视角（how, when, where）”去消除遮挡、看得更清楚（例如移动到侧面看清杯柄或避开反光）。</li>
+          <li><strong>环境嵌入性（Situated，P20）</strong>：机器人处理的不是离线抽象描述，而是系统所处当下时空（<em>“here” and “now”</em>）的物理约束，感知结果直接决定下一毫秒电机力矩与安全性。</li>
+        </ul>
+      </li>
+      <li><strong>机器人感知的四大理想准则（Desiderata for Robot Perception，P17–P18）</strong>：
+        <ol>
+          <li><strong>鲁棒性（Robust）</strong>：应对开放世界未知物体（Unknowns）、光照剧变、传感器噪声与遮挡；</li>
+          <li><strong>高效性（Efficient）</strong>：在机载嵌入式算力与功耗约束下满足实时（Real-time）闭环频率要求；</li>
+          <li><strong>主动性（Active）</strong>：服务于下游动作目标，能够通过主动运动获取更佳观测视角；</li>
+          <li><strong>可验证性（Verifiable）</strong>：具备某种形式的安全保证或不确定度量化，<strong>能够自知何时感知失败或置信度不足</strong>（避免盲目执行危险动作）。</li>
+        </ol>
+      </li>
+      <li><strong>感知表示高度依赖下游任务（Perception Depends on the Task，P04–P07）</strong>：面对同一物理场景，不同任务所需的视觉表征截然不同（P06）：
+        <ul>
+          <li><strong>移动机器人导航（Navigation，P04, P06）</strong>：需要自车定位（Localisation）、自由可通行空间（Free space）、障碍物分布与动态物体运动估计，以便安全规划轨迹到达目标点；</li>
+          <li><strong>机械臂操作（Manipulation，P05–P07）</strong>：以“抓取指定容器（Picking a container，P07）”为例，需要从紧邻杂物中定位目标容器、估计可见三维表面与碰撞净空（Clearance）、规划可行夹爪接近方向（Approach），并在执行过程中持续重观测（Re-observe）与验证物体是否真正被提起（Verify lift，P07, P66）。</li>
+        </ul>
+      </li>
+      <li><strong>感知错误的物理下游后果（Downstream Physical Consequences，P14）</strong>：不能仅用图像级指标（如 mAP / IoU）评估机器人视觉！在物理闭环（<code>Image prediction → Estimated target → Gripper motion → Observed outcome</code>，P08, P14）中：① <strong>错误的类别标签</strong>会把机械臂派往错误物体；② <strong>即便类别标签与 2D 框完全正确，只要深度（Depth）估计偏差几厘米</strong>，就会导致抓空或高速撞击桌面/容器造成硬件损毁（P14）。</li>
+      <li><strong>四级视觉输出阶梯与动作缺口对比表（Visual Outputs &amp; Action Requirements，P13 必背原表！）</strong>：
+        <table>
+          <thead>
+            <tr>
+              <th>视觉输出层级（Output）</th>
+              <th>它能提供什么（What it provides）</th>
+              <th>要执行物理动作还缺什么（What is still needed，P13）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>2D 边界框（Bounding box）</strong></td>
+              <td>图像中的物体候选区域与语义类别（Object region &amp; class）</td>
+              <td>缺失三维深度（Depth）、包含大量背景像素，完全没有抓取几何（Grasp geometry）</td>
+            </tr>
+            <tr>
+              <td><strong>实例掩码（Instance mask）</strong></td>
+              <td>单个目标实例的可见像素集合（Visible pixels of one object）</td>
+              <td>仍需三维表面几何（3D surface）与无碰撞夹爪接近方向（Feasible approach）</td>
+            </tr>
+            <tr>
+              <td><strong>6D 位姿（6D pose）</strong></td>
+              <td>物体在三维空间的位置与朝向（3D position &amp; 3D orientation）</td>
+              <td>仍需逆运动学可达性求解、环境碰撞检测与可行机器人运动轨迹（Feasible robot motion）</td>
+            </tr>
+            <tr>
+              <td><strong>可供性（Affordance）</strong></td>
+              <td>物体局部可支持的物理交互方式与接触候选（A possible interaction）</td>
+              <td>仍需机械臂可达性校验（Reachability）与执行后物理成败验证（Verification）</td>
+            </tr>
+          </tbody>
+        </table>
+      </li>
+    </ul>
+
+    <h3>2. 三维深度传感原理 &amp; 六大三维几何表征全面对比（P16, P23–P31）</h3>
+    <ul>
+      <li><strong>五类主流视觉/三维传感器物理特性与适用边界（P16, P23–P24）</strong>：
+        <ul>
+          <li><strong>单目 RGB 相机（Monocular RGB）</strong>：被动成像、分辨率高、纹理色彩丰富、成本极低，但透视投影天生丢失绝对尺度深度（Scale ambiguity），需靠多视角运动视差或深度网络先验恢复；</li>
+          <li><strong>双目立体视觉（Stereo Camera）</strong>：利用左右相机基线 \(B\) 与同名点水平视差 \(d = u_L - u_R\) 三角测量恢复深度 \(Z = fB/d\)；被动工作适合室外阳光，但在<strong>无纹理白墙、重复纹理或镜面反光区</strong>极易匹配失败，且深度误差随距离平方 \(\propto Z^2\) 快速放大；</li>
+          <li><strong>结构光深度相机（Structured Light，如近距投射红外散斑/条纹）</strong>：主动投射已知编码图案，解决室内弱纹理表面匹配难题，近距离（\(0.2\text{–}2\text{ m}\)）亚毫米至毫米级精度极适桌面操作；但易受室外强太阳光红外干扰淹没，且透明/高反光表面失效；</li>
+          <li><strong>飞行时间相机（Time-of-Flight, ToF）</strong>：测量调制光脉冲往返相位差或飞行时间直接算距离，帧率高、计算轻量、无基线阴影遮挡；但空间分辨率相对较低，存在多径反射（Multipath interference，如墙角深度失真）与飞点噪声；</li>
+          <li><strong>激光雷达（LiDAR）</strong>：主动激光束测距，远距离（数十至数百米）测距精度恒定、不受环境光照影响，是自动驾驶与室外大尺度 SLAM 首选（P09–P10）；但角分辨率比相机稀疏、成本较高，且对大雨浓雾及纯镜面/透明玻璃存在穿透或噪点。</li>
+        </ul>
+      </li>
+      <li><strong>六大三维场景/物体表征（2.5D / Point Cloud / Voxel / Octree / Mesh / Implicit）优缺点必考对比表（P25–P31）</strong>：
+        <table>
+          <thead>
+            <tr>
+              <th>三维表征形式</th>
+              <th>核心数据结构定义（P26–P31）</th>
+              <th>核心优势（Pros）</th>
+              <th>核心局限（Cons）与典型机器人用途</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>2.5D 表征</strong><br>（Depth Map / BEV Heightmap，P26）</td>
+              <td>二维张量（2D Tensor），每个像素网格编码距离/深度（可选附带反射强度）</td>
+              <td>结构紧凑高效；可直接套用成熟 2D CNN；与原始传感器测量或俯视导航动作空间（Bird's-Eye View）天然耦合</td>
+              <td><strong>沿投影维度信息丢失</strong>（无法表达悬空结构下方的多层遮挡空间）；栅格化损失分辨率；<strong>图像相邻像素在 3D 空间可能相隔极远</strong>（深度不连续边缘）</td>
+            </tr>
+            <tr>
+              <td><strong>点云</strong><br>（Point Cloud，P27）</td>
+              <td>无序三维点集 \(\{\mathbf{p}_i = (x_i, y_i, z_i)\}_{i=1}^N\)（可附颜色/法向）</td>
+              <td><strong>最忠实保留原始细节几何（Detailed Geometry Preserving）</strong>，无离散网格量化损失，传感器（LiDAR/RGB-D）直接输出</td>
+              <td>无序性（Permutation invariance）与密度不均使标准卷积难以直接作用（需 PointNet/稀疏卷积）；<strong>无显式拓扑连接与表面内外定义</strong>，难以直接做碰撞体积判断</td>
+            </tr>
+            <tr>
+              <td><strong>稠密体素网格</strong><br>（Voxel Grid，P28）</td>
+              <td>规则三维网格（Dense 3D Grid），每个体素编码占据概率（Occupancy）或特征</td>
+              <td>张量结构规整，<strong>极易用 3D CNN 学习处理</strong>；高分辨率下可很精确；<strong>极易直接查询自由空间与碰撞占据（Occupancy / Freespace）</strong></td>
+              <td><strong>内存与算力呈立方级 \(\mathcal{O}(N^3)\) 爆炸</strong>，大场景难以扩展；体渲染（Volume rendering）开销大。常用于局部机械臂工作空间碰撞检测</td>
+            </tr>
+            <tr>
+              <td><strong>八叉树层次表征</strong><br>（Octree / KD-Tree，P29）</td>
+              <td>按空间占据递归八分剖分的树状层次结构（空区大块合并、表面细化）</td>
+              <td><strong>高度压缩内存（Compressive）</strong>，天然支持<strong>由粗到精（Coarse-to-fine）</strong>多分辨率空间查询（如 OctoMap）</td>
+              <td><strong>神经网络学习处理非平凡</strong>（需 OctNet 等特殊树结构网络）；动态场景下树结构<strong>频繁增量更新代价昂贵</strong>；体渲染困难</td>
+            </tr>
+            <tr>
+              <td><strong>多边形网格</strong><br>（Polygon Mesh，P30）</td>
+              <td>由顶点集合（Vertices）与多边形面片（Faces）显式定义的多面体表面</td>
+              <td>内存高效；<strong>具有显式连续表面（Explicit surface）</strong>；极易进行物理形变仿真、贴图渲染与光线求交检测</td>
+              <td><strong>受严格拓扑约束（Topology restrictions，难以处理撕裂/合并等拓扑剧变）</strong>；不规则图结构对机器学习生成较难（常依赖参数化模板或 GNN）</td>
+            </tr>
+            <tr>
+              <td><strong>隐式连续表征</strong><br>（Implicit: SDF / TSDF / NeRF，P31；拓展对比 3DGS）</td>
+              <td>学习三维连续空间坐标 \(\mathbf{x}\in\mathbb{R}^3\) 到符号距离 \(f(\mathbf{x})=d\) 或密度/辐射场的连续函数（零水平集 \(f(\mathbf{x})=0\) 为表面）</td>
+              <td><strong>理论无限空间分辨率</strong>、无拓扑限制、表面光滑可微（SDF 梯度 \(\nabla f\) 直接给出表面法向与碰撞推离方向；NeRF/3DGS 具备逼真新视角合成）</td>
+              <td>经典 MLP 隐式场（如原始 NeRF）推理/渲染与动态更新慢，提取显式网格需 Marching Cubes（注：现代 TSDF 截断融合适合实时重建，3D Gaussian Splatting 用显式三维高斯椭球大幅加速实时渲染，但物理精确碰撞表面仍不如 SDF/Mesh 直接）</td>
+            </tr>
+          </tbody>
+        </table>
+      </li>
+    </ul>
+
+    <h3>3. 目标检测、语义/实例/全景分割与开放词汇视觉基础模型（P32–P41）</h3>
+    <ul>
+      <li><strong>三大图像级视觉任务输出辨析（P33–P34, P38, P40）</strong>：
+        <ul>
+          <li><strong>图像分类（Classification，P33）</strong>：输出整张图的一个或多个类别标签（如“厨房货架场景”），完全不含空间位置；</li>
+          <li><strong>目标检测（Object Detection，P33–P37）</strong>：为每个物体输出轴对齐矩形框 \((x_1, y_1, x_2, y_2)\) 与类别置信度。<em>机器人局限（P34）</em>：能快速圈出货架上的候选目标，但<strong>框内混入大量背景与邻近杂物像素</strong>，无法直接提取纯净目标三维点云或无碰撞抓取位姿；</li>
+          <li><strong>语义分割 vs 实例分割 vs 全景分割（Semantic vs Instance vs Panoptic Segmentation，P33, P38–P40）</strong>：
+            <ul>
+              <li><strong>语义分割（Semantic Segmentation，P38）</strong>：为每个像素赋予<strong>类别标签</strong>（所有杯子像素全标为 <code>cup</code>），但<strong>不区分同一类别的不同个体</strong>；当桌上紧挨着摆放多个杯子而机器人只需拿起其中某一个时，语义分割会把它们连成一片，无法分离单物体点云；</li>
+              <li><strong>实例分割（Instance Segmentation，P33, P38–P40）</strong>：为每个可见前景物体实例单独预测二值像素掩码（Mask）。<strong>对机器人抓取的核心价值（P40）</strong>：① <strong>精确过滤仅属于该目标实例的深度采样点（Filter depth samples）</strong>，剔除背景墙面与紧邻干扰物深度跳变点；② 掩码边界可辅助接触点采样避开邻近物体（但仍需结合深度、夹爪几何做三维碰撞检测，P40）；</li>
+              <li><strong>全景分割（Panoptic Segmentation，拓展必辨）</strong>：统一语义分割与实例分割——对不可数背景区域（<em>Stuff</em>：桌面、地面、墙壁，决定支撑平面与静态碰撞边界）做逐像素语义分类，同时对可数前景物体（<em>Things</em>：杯子、工具）区分独立实例 ID，兼顾导航通行面与操作目标提取。</li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+      <li><strong>经典深度检测与分割架构演进脉络（P35–P39）</strong>：
+        <ul>
+          <li><strong>两阶段检测器（Two-Stage: Fast R-CNN \(\to\) Faster R-CNN，P35–P36）</strong>：整图先经共享卷积骨干算一次特征图；Faster R-CNN 引入<strong>区域提议网络（RPN, Region Proposal Network，P36）</strong>生成候选区域，经 RoI Pooling/Align 提取定长特征后，由双分支分别完成类别分类与边界框偏移精修（分离“候选提议”与“最终识别”，精度高）；</li>
+          <li><strong>单阶段检测器（One-Stage: YOLO，P37）</strong>：单次网络前向传播（One network pass）直接在图像网格上同时预测边界框、目标置信度与类别概率，再经<strong>非极大值抑制（NMS）</strong>剔除重复重叠框，速度极快，极适机载实时视觉闭环；</li>
+          <li><strong>Mask R-CNN（P39）</strong>：在 Faster R-CNN 的类别头与回归框头之外，为每个 RoI <strong>并行增加一条全卷积掩码预测分支（Parallel mask branch）</strong>，借助像素级对齐（RoIAlign）同时输出类别、检测框与高精度实例可见掩码。</li>
+        </ul>
+      </li>
+      <li><strong>从封闭标签集走向开放世界基础模型：Grounding DINO + SAM 2（P41 高频新考点！）</strong>：
+        <ul>
+          <li>传统检测/分割网络受限于<strong>固定闭集词表（Fixed detector label set，如 COCO 80 类）</strong>，遇到训练集外的新工具或自然语言指代（如<em>“最左边带蓝色盖子的药瓶”</em>）立即失效；</li>
+          <li><strong>Grounding DINO（P41）</strong>：开放词汇目标检测器，直接输入自由<strong>文本短语（Text phrase）</strong>即可定位训练集固定标签集之外的任意新类别候选框；</li>
+          <li><strong>SAM 2（Segment Anything Model 2，P41）</strong>：接收边界框、点击点或粗掩码作为提示（Prompt）立即分割出精细实例掩码，并利用<strong>视频记忆机制（Video memory）</strong>在后续连续运动帧间稳定传播与跟踪目标掩码（串联 <code>Grounding DINO 文本出框 → SAM 2 提示出掩码并跨帧跟踪</code> 已成为现代开放世界机器人感知的黄金前端流水线！）。</li>
+        </ul>
+      </li>
+    </ul>
+
+    <h3>4. 6D 物体位姿估计：为何 2D 框不够、三大主流范式与对称物体歧义（P42–P49）</h3>
+    <ul>
+      <li><strong>6D 位姿定义与为何 2D 检测框远远不够（P43–P44）</strong>：
+        <ul>
+          <li><strong>6D Pose 定义（P43）</strong>：三维空间平移位置（3 DoF: \(x, y, z\)）与三维空间旋转朝向（3 DoF: \(R \in SO(3)\) 或四元数/欧拉角）的组合，即物体坐标系 <code>{O}</code> 相对于相机系 <code>{C}</code> 的刚体变换 \({}^C_O H \in SE(3)\)；</li>
+          <li><strong>为何 2D 框对机械臂操作远远不够（P44 三条必答理由）</strong>：① 2D 框仅圈定图像平面区域，<strong>深度 \(Z\) 完全模糊未知</strong>；② <strong>三维朝向截然不同的物体在图像上可投出几乎一模一样的 2D 矩形框</strong>（例如杯口朝向相机倾斜 \(+30^\circ\) 与 \(-30^\circ\)，或锤头朝前 vs 朝后）；③ 物理夹爪在空间中不仅需要<strong>位置放置（Placement）</strong>，更需要精确的<strong>三维轴向对齐（Alignment）</strong>才能卡入把手或对准瓶口。</li>
+        </ul>
+      </li>
+      <li><strong>从物体位姿到夹爪位姿的变换链闭环（Object Pose to Gripper Pose，P46–P47）</strong>：已知物体坐标系上预定义的期望相对抓取位姿 \({}^O_G H\)，将相机估计的物体位姿 \({}^C_O H\) 通过外参 \({}^0_C H\) 转换到机械臂基座系 <code>{0}</code> 并右乘 \({}^O_G H\)，即可求得目标夹爪位姿 \({}^0_G H\)。但 <strong>P46–P47 强调</strong>：拿到 \({}^0_G H\) 后，完整机器人系统仍必须依次执行<strong>逆运动学求解（IK）、环境碰撞检测（Collision checking）与执行期重观测监控（Execution monitoring）</strong>！</li>
+      <li><strong>深度学习 6D 位姿估计三大演进范式（P45–P49 及体系拓展）</strong>：
+        <ol>
+          <li><strong>基于已知精确 CAD 模型的实例级估计（Instance-level CAD-based: DenseFusion &amp; SAM-6D，P45–P46, P48）</strong>：
+            <ul>
+              <li><strong>DenseFusion（P45–P46）</strong>：针对杂乱遮挡场景，在<strong>每一个观测到的三维点上逐点融合 RGB 外观颜色特征与点云局部几何特征（Pixel-wise / Point-wise RGB + Depth fusion）</strong>，预测逐点位姿假设与置信度，再经迭代位姿精修（Iterative refinement）实现遮挡鲁棒对齐；</li>
+              <li><strong>SAM-6D（P48）</strong>：输入单帧 RGB-D 图像与目标 3D CAD 模型，分两步走——先用零样本实例分割模型与三维模型外观匹配筛选出目标掩码，再用位姿估计网络恢复每个实例的 \(R, \mathbf{t}\)（无需针对该新物体的专门训练即可泛化，但仍需提供 3D 模型）。</li>
+            </ul>
+          </li>
+          <li><strong>类别级无精确 CAD 泛化（Category-level NOCS 范式）</strong>：同一类别内未见过的新实例（如形状高矮各异的新马克杯）没有专属 CAD，网络预测可见表面像素在<strong>归一化规范物体坐标空间（NOCS, Normalized Object Coordinate Space，单位立方体 \([0,1]^3\)）</strong>中的对应三维坐标，再与观测深度点云通过 Umeyama / Kabsch 相似变换配准一次性解出 6D 位姿与三维尺寸尺度；</li>
+          <li><strong>无 CAD 模型新物体统一估计与跟踪（Model-free / Reference-view &amp; Unified: FoundationPose，P49）</strong>：<strong>FoundationPose（P49 重点！）</strong>支持两种描述新物体的方式——① 直接提供 CAD 模型（Model-based），或 ② <strong>无 CAD 模型时仅拍摄少量参考视角图像（Model-free via reference views，内部构建神经隐式场表示）</strong>；在首帧 RGB-D 完成全局位姿注册（Register）后，对后续连续帧高速精修与实时 6D 位姿跟踪（Pose tracking），输出连续位姿序列。</li>
+        </ol>
+      </li>
+      <li><strong>对称物体的位姿歧义难题（Symmetric Object Pose Ambiguity，必考概念！）</strong>：对于无柄圆柱水杯（连续旋转对称 \(\forall \theta \in [0, 2\pi)\)）或长方体包装盒（离散 \(180^\circ\) 对称），绕对称轴旋转后的多个不同旋转矩阵 \(R_1 \neq R_2\) 产生<strong>完全不可区分的相同 RGB-D 视觉观测</strong>。若强行用唯一真值矩阵监督回归或用点对点平均距离（ADD）惩罚，会导致多模态梯度相互抵消崩溃；必须改用<strong>对称感知的最近邻点集距离（ADD-S）</strong>、概率分布位姿表示或仅约束任务相关的非对称轴（详见理科题库押题 3 定量推导！）。</li>
+    </ul>
+
+    <h3>5. 可供性（Affordances）：从生态心理学到填补“感知—规划鸿沟”（P50–P59）</h3>
+    <ul>
+      <li><strong>感知与规划割裂的困境——“感知—规划鸿沟”（The Perception-Planning Gap，P51–P54）</strong>：
+        <ul>
+          <li>传统范式将系统一刀切为两个独立研究共同体（P51–P52）：视觉研究者只管 `Sensor input → Perception → Estimated state`，规划研究者假设拿到完美 `Estimated state → Planning → Action`；</li>
+          <li><strong>为何传统 CV 输出对交互动作远远不够？（P53 经典拷问）</strong>：<em>“Recognition does not specify an interaction!”</em>——检测框只圈出抽屉在哪，分割掩码只标出抽屉可见像素；但<strong>两者既没告诉机器人“手该接触哪里（where to make contact）”，也没告诉机器人“施力后物体会沿什么方向如何运动（how the object will move）”</strong>！例如拉开抽屉（Pull），规划器真正需要的是<strong>可达的把手接触点（Reachable contact）</strong>与<strong>顺应导轨约束的可行拉动方向（Feasible direction，P53）</strong>。</li>
+        </ul>
+      </li>
+      <li><strong>可供性（Affordance）的理论渊源与机器人学操作化定义（P55–P59）</strong>：
+        <ul>
+          <li>源自 J. J. Gibson 生态心理学（Ecological Psychology）：环境/物体向特定具身行动者所提供的<strong>潜在交互动作可能性（Action possibilities offered by the environment/object to an agent）</strong>——它不是纯客观几何属性，而是<strong>“物体几何物理属性 × 机器人自身身体能力（如夹爪开度/臂展） × 当前任务意图”</strong>的三元关系！</li>
+          <li><strong>分层操作规划体系中的桥梁位置（Planning Hierarchy for Robot Manipulation，P57 必背三层架构！）</strong>：
+            <ol>
+              <li><strong>高层：任务规划（Task planning，P57）</strong>——选择离散技能序列（如做菜：<code>加料 add ingredients → 搅拌 whisk → 倾倒 pour</code>）；</li>
+              <li><strong>中层：技能 / 可供性层（Skill / Affordance，P56–P57）</strong>——连接观测与底层控制的<strong>结构化中间表征</strong>，为具体技能指定<strong>物理接触点（Contact points）、施力方向或物体期望子目标（Subgoals，如折衣服的抓取角点与折叠落点）</strong>；</li>
+              <li><strong>底层：运动规划与控制（Motion planning &amp; control，P57）</strong>——计算无碰撞关节轨迹与跟踪控制律。</li>
+            </ol>
+          </li>
+          <li><strong>物体中心 vs 交互中心的两步推断范式（Object-centric Motion First \(\to\) Robot Action Second，P58–P59）</strong>：P58 给出极具洞察力的解耦思路——<strong>第一步先推断期望的物体自身运动（First infer desired object motion，例如门板应绕合页旋转张开、物体表面点流场 3D Flow）；第二步再据此反推能产生该物体运动的机器人接触点与施力动作（Then infer desired robot actions）</strong>。这种以“物体功能运动效应”为锚点的表征不仅比死记硬背整物体 6D 位姿更能泛化到全新形状的同类机关/工具，还能自然处理铰接体（门、抽屉）与柔性体（布料折叠，P57）！</li>
+        </ul>
+      </li>
+    </ul>
+
+    <h3>6. 视觉引导动作闭环：开环 vs 闭环、IBVS vs PBVS 终极对比与工程边界（P60–P66）</h3>
+    <ul>
+      <li><strong>开环操作 vs 闭环视觉反馈操作（Open-Loop vs Closed-Loop Manipulation，P61, P65）</strong>：
+        <ul>
+          <li><strong>开环执行（Open-loop execution，P61）</strong>：“看一眼、闭眼抓（Look-then-Move）”——仅依赖运动开始前的一次静态视觉观测规划全程轨迹。一旦手眼外参存在几毫米标定误差、关节柔顺变形，或<strong>目标物体在机械臂运动途中发生了位移/滑动（Moving object during a grasp，P65）</strong>，开环必将抓空或碰撞；</li>
+          <li><strong>闭环执行（Closed-loop execution，P61, P65）</strong>：在运动全过程持续采集新视觉观测并实时修正控制指令，显著抑制标定误差与动态扰动。<strong>P65 安全准则</strong>：若追踪途中目标被严重遮挡（Visibility inadequate）或周围碰撞净空不足（Clearance inadequate），绝不可盲目追击，必须<strong>立即暂停并触发重规划（Pause and re-plan）</strong>！</li>
+        </ul>
+      </li>
+      <li><strong>控制视觉特征的选择权衡（Visual Features for Control，P62）</strong>：可选用图像角点、边缘、区域质心或估计的三维位姿作为反馈特征 \(\mathbf{s}\)；好特征必须<strong>与任务强相关且在运动全程保持可观测（Observable during motion）</strong>，同时需警惕过于紧凑的特征（如仅用单质心）可能丢弃任务必需的姿态朝向信息（P62）。</li>
+      <li><strong>基于图像的视觉伺服（IBVS）vs 基于位置的视觉伺服（PBVS）全方位对比表（P63–P64 必考对比大题！）</strong>：
+        <table>
+          <thead>
+            <tr>
+              <th>对比维度</th>
+              <th>基于图像的视觉伺服（IBVS，P63）</th>
+              <th>基于位置的视觉伺服（PBVS，P64）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>反馈误差定义空间</strong></td>
+              <td><strong>2D 图像特征空间</strong>：\(\mathbf{e} = \mathbf{s} - \mathbf{s}^*\)（直接比较当前图像特征 \(\mathbf{s}\) 与期望图像特征 \(\mathbf{s}^*\)，无需显式重建完整 3D 位姿）</td>
+              <td><strong>3D 笛卡尔位姿空间</strong>：先从视觉测量显式估计当前三维位姿 \({}^C_O\hat{H}\)，再与期望三维位姿比较计算 3D 位置与姿态误差</td>
+            </tr>
+            <tr>
+              <td><strong>控制映射核心桥梁</strong></td>
+              <td><strong>交互矩阵 / 图像雅可比 \(L_s\)（Interaction Matrix，P63）</strong>：\(\dot{\mathbf{s}} = L_s(\mathbf{s}, Z)\,\mathbf{v}_c\)，控制律 \(\mathbf{v}_c = -\lambda L_s^+ \mathbf{e}\)（仅需粗略深度估计 \(\hat{Z}\)）</td>
+              <td><strong>3D 刚体运动学误差反馈</strong>：直接在 \(SE(3)\) 空间设计笛卡尔速度指令（高度依赖精确的 3D 位姿估计器与内外参）</td>
+            </tr>
+            <tr>
+              <td><strong>对相机标定与 3D 模型误差的鲁棒性</strong></td>
+              <td><strong>极高（天然鲁棒）</strong>：只要闭环收敛到 \(\mathbf{e}=\mathbf{0}\)，无论相机内参存在小偏差还是 \(\hat{Z}\) 有粗略误差，图像特征必精确对齐期望像素位置（无稳态图像误差）</td>
+              <td><strong>敏感（脆弱）</strong>：相机内参标定误差或目标 3D CAD 尺寸误差会直接注入 3D 位姿估计，导致收敛后真实物理位置产生<strong>不可消除的稳态偏差</strong></td>
+            </tr>
+            <tr>
+              <td><strong>图像平面轨迹 vs 3D 笛卡尔空间轨迹</strong></td>
+              <td><strong>2D 图像特征沿近似直线指数收敛</strong>，目标极易保持在视野（FOV）内；但<strong>相机在 3D 物理空间的笛卡尔轨迹可能高度弯曲甚至反直觉（如大光轴旋转下的相机大幅后退 Camera Retreat！）</strong></td>
+              <td><strong>相机在 3D 笛卡尔空间的运动轨迹平直自然、易于做三维避障预测</strong>；但<strong>不直接约束 2D 图像投影，运动中途特征点极易滑出相机视野（Leave FOV）导致跟踪中断！</strong></td>
+            </tr>
+            <tr>
+              <td><strong>局部极小值与奇异性风险</strong></td>
+              <td>当特征点数过少或共线配置特殊时，交互矩阵 \(L_s\) 可能降秩奇异（Singularity）或陷入非全局零误差的局部极小值（\(\mathbf{e} \in \ker(L_s^\top)\)）</td>
+              <td>控制律本身在 \(SE(3)\) 无图像雅可比局部极小，但前端 PnP / 6D 位姿解算在平面退化或对称物体下可能发生姿态翻转跳变</td>
+            </tr>
+          </tbody>
+        </table>
+      </li>
+      <li><strong>闭环视觉控制的三大工程硬约束与端到端五步集成架构（P65–P66）</strong>：
+        <ul>
+          <li><strong>三大工程硬约束</strong>：① <strong>端到端延迟（Latency）</strong>：相机曝光 + 深度网络推理 + 通信延迟 \(\Delta t_{\text{delay}}\) 会限制闭环增益 \(\lambda\) 上界（增益过大引发震荡失稳），并对动态目标造成 \(\Delta x = v_{\text{obj}}\Delta t_{\text{delay}}\) 的滞后滑移；② <strong>视野丢失与近距失焦/盲区（FOV &amp; Minimum Depth Limit）</strong>：手眼相机（Eye-in-hand）贴近物体最后几厘米时，物体撑满画幅丢失全局角点，且结构光/双目进入最小测距盲区；③ <strong>自遮挡（Self-occlusion）</strong>：固定外部相机（Eye-to-hand）在机械臂伸入抓取瞬间常被机械臂自身手腕遮挡目标（工程常组合“远距外部相机全局规划 + 腕部相机近距 IBVS + 触觉/力控收尾”）。</li>
+          <li><strong>P66 全讲压轴五步集成感知架构（An Integrated Perception Design，必背系统设计模板！）</strong>：
+            <code>① Detect &amp; segment（输出目标区域与可见实例掩码） → ② Recover geometry（在同一公共坐标系下恢复目标与障碍物 3D 几何） → ③ Estimate pose or affordance（输出任务相关的 6D 目标或接触候选） → ④ Select &amp; execute（在碰撞校验与视觉反馈下执行可行运动） → ⑤ Verify（重观测获取执行成功证据，或判定抓空滑落触发恢复策略 Recovery！）</code></li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+
+  <div class="review-stem-block">
+    <h2>🧮 理科核心公式大全 &amp; 阶梯式预测题库</h2>
+
+    <h3>一、本讲出现与必用的全部理科公式速查总表</h3>
+    <p>以下公式卡片完整归纳了 Lecture 13（P26–P66）及期末综合大题中必用的<strong>三维重建与体素扩展、检测 IoU/NMS、6D 位姿到夹爪位姿链、对称位姿误差 ADD/ADD-S、视觉伺服 IBVS 控制律以及闭环延迟滑移核算公式</strong>：</p>
+
+    <div class="notebook-summary">
+      <div class="notebook-summary-head">
+        <span class="nb-title">✍️ L13 机器人三维视觉、6D 位姿抓取链与视觉伺服（IBVS/PBVS）公式全集</span>
+        <span class="nb-tag">COMPLETE FORMULA SHEET · P26–P66</span>
+      </div>
+      <div class="notebook-summary-body">
+        <ul>
+          <li><strong>模块 ① 双目视差深度、针孔点云反投影与 3D 体素内存标度律（P26–P29）</strong>：
+            <ul>
+              <li><strong>双目视差测距与二次方深度误差放大</strong>（焦距 \(f\)，基线 \(B\)，视差 \(d = u_L - u_R\)）：
+                \[Z = \frac{f B}{d}, \qquad |\Delta Z| \approx \frac{Z^2}{f B}\,|\Delta d| \propto Z^2\]
+              </li>
+              <li><strong>RGB-D 像素 \((u, v, Z)\) 转相机系三维点云 \(\mathbf{P}_C\)（P27）</strong>：
+                \[X_C = \frac{(u - c_x) Z}{f_x}, \qquad Y_C = \frac{(v - c_y) Z}{f_y}, \qquad Z_C = Z\]
+              </li>
+              <li><strong>稠密体素网格（Dense Voxel Grid · P28）三次方内存爆炸 vs 八叉树表面稀疏度（P29）</strong>：
+                \[N_{\text{voxel}} = \frac{L_x L_y L_z}{(\Delta v)^3} = O(N^3), \qquad \text{Mem}_{\text{voxel}} = N_{\text{voxel}} \times b_{\text{voxel}}\]
+              </li>
+            </ul>
+          </li>
+
+          <li><strong>模块 ② 目标检测交并比（IoU）、YOLO 置信度与掩码深度滤波（P34–P40）</strong>：
+            \[\operatorname{IoU}(B_1, B_2) = \frac{\operatorname{Area}(B_1 \cap B_2)}{\operatorname{Area}(B_1 \cup B_2)} = \frac{\operatorname{Area}(B_1 \cap B_2)}{\operatorname{Area}(B_1) + \operatorname{Area}(B_2) - \operatorname{Area}(B_1 \cap B_2)} \in [0, 1]\]
+            \[\text{掩码目标均值深度：}\;\bar{Z}_{\text{mask}} = \frac{1}{|\mathcal{M}_{\text{inst}}|}\sum_{(u,v)\in\mathcal{M}_{\text{inst}}} Z(u,v) \quad\text{（剔除检测框内背景像素污染！）}\]
+          </li>
+
+          <li><strong>模块 ③ 6D 物体位姿 \(\to\) 期望夹爪抓取位姿变换链 &amp; ADD / ADD-S 指标（P43–P49）</strong>：
+            <ul>
+              <li><strong>从物体位姿 \({}^C_O H \in SE(3)\) 到基座系期望夹爪位姿 \({}^0_{G^*} H\)（P47 核心公式！）</strong>：
+                \[\text{Eye-to-Hand（外部固定相机）：}\quad {}^0_{G^*} H = {}^0_C H \, {}^C_O H \, {}^O_{G^*} H\]
+                \[\text{Eye-in-Hand（腕部随动相机）：}\quad {}^0_{G^*} H = {}^0_T H \, {}^T_C H \, {}^C_O H \, {}^O_{G^*} H\]
+                <em>（其中 \({}^O_{G^*} H\) 为在物体局部坐标系下预定义或由可供性网络生成的期望夹爪抓取位姿。）</em>
+              </li>
+              <li><strong>非对称平均点距（ADD）vs 旋转对称感知点距（ADD-S）</strong>（物体三维模型点集 \(\mathcal{M}\)）：
+                \[\operatorname{ADD} = \frac{1}{|\mathcal{M}|}\sum_{\mathbf{x}\in\mathcal{M}}\bigl\|(R\mathbf{x}+\mathbf{t}) - (\hat{R}\mathbf{x}+\hat{\mathbf{t}})\bigr\|_2, \qquad \operatorname{ADD\text{-}S} = \frac{1}{|\mathcal{M}|}\sum_{\mathbf{x}_1\in\mathcal{M}}\min_{\mathbf{x}_2\in\mathcal{M}}\bigl\|(R\mathbf{x}_1+\mathbf{t}) - (\hat{R}\mathbf{x}_2+\hat{\mathbf{t}})\bigr\|_2\]
+              </li>
+            </ul>
+          </li>
+
+          <li><strong>模块 ④ ★ 基于图像的视觉伺服（IBVS · P63）控制律、交互矩阵 \(L_s\) 与闭环延迟滑移（P65）</strong>：
+            <ul>
+              <li><strong>P63 IBVS 三大核心方程</strong>（当前图像特征 \(\mathbf{s}\)，期望特征 \(\mathbf{s}^*\)，相机六维空间运动旋量 \(\mathbf{v}_c = [v_x, v_y, v_z, \omega_x, \omega_y, \omega_z]^\top\)，增益 \(\lambda \gt 0\)）：
+                \[\mathbf{e} = \mathbf{s} - \mathbf{s}^*, \qquad \dot{\mathbf{s}} = L_s\,\mathbf{v}_c, \qquad \mathbf{v}_c = -\lambda\,L_s^+\,\mathbf{e} \quad\Longrightarrow\quad \dot{\mathbf{e}} = -\lambda(L_s L_s^+)\mathbf{e} \approx -\lambda\mathbf{e}\;\text{（指数收敛）}\]
+                <em>（列满秩超定时 \(L_s^+ = (L_s^\top L_s)^{-1}L_s^\top\)；行满秩欠定时最小范数伪逆 \(L_s^+ = L_s^\top(L_s L_s^\top)^{-1}\)。转换到关节速度指令：\(\dot{\mathbf{q}} = J_{\text{arm}}^{-1}\bigl({}^0_C\text{Ad}\cdot\mathbf{v}_c\bigr)\)。）</em>
+              </li>
+              <li><strong>单个归一化图像特征点 \((x, y) = \bigl(\frac{X}{Z}, \frac{Y}{Z}\bigr) = \bigl(\frac{u-c_x}{f_x}, \frac{v-c_y}{f_y}\bigr)\) 的 \(2\times 6\) 交互矩阵 \(L_s(x, y, Z)\)</strong>：
+                \[L_s(x, y, Z) = \begin{bmatrix} -\dfrac{1}{Z} &amp; 0 &amp; \dfrac{x}{Z} &amp; x y &amp; -(1 + x^2) &amp; y \\[6pt] 0 &amp; -\dfrac{1}{Z} &amp; \dfrac{y}{Z} &amp; 1 + y^2 &amp; -x y &amp; -x \end{bmatrix}\]
+              </li>
+              <li><strong>动态目标感知-控制总延迟 \(\Delta t_{\text{delay}}\) 造成的滞后滑移与平行夹爪容差判据（P65）</strong>：
+                \[\Delta p_{\text{lag}} = v_{\text{obj}}\,\Delta t_{\text{delay}}, \qquad \text{无碰撞夹取几何必要条件：}\; \Delta p_{\text{lag}} + \epsilon_{\text{pose}} \;\lt\; \frac{w_{\text{gripper}} - w_{\text{obj}}}{2}\]
+              </li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>二、全流程融合大母题 &amp; 进阶/押题预测题库（点击展开零跳步解答）</h3>
+    <p>以下 <strong>4 道可折叠综合大题</strong>将 L13 的五步集成感知架构（P07 &amp; P66）转化为硬核定量计算，覆盖从 IoU/NMS 与掩码深度去背景污染、6D 抓取变换链、IBVS 速度求解、动态抓取延迟审计，到 IBVS vs PBVS 标定偏差与“相机后退”严格证明、体素内存爆炸及对称物体 ADD-S 推导：</p>
+
+    <div class="quiz-wrap">
+      <!-- Problem 1 -->
+      <details class="quiz-item">
+        <summary>🏆 【全流程四连问融合大母题】对标 P07 &amp; P66 五步集成感知抓取全链路：检测 IoU/NMS 与掩码去背景深度 → 6D 物体转夹爪位姿 \({}^0_{G^*} H\) → IBVS 伺服修正 → 运动目标延迟容差审计</summary>
+        <div class="quiz-ans">
+          <p><strong>【题目设定（把 P07 “Picking a container” 跑通为完整端到端定量计算）】</strong></p>
+          <ul>
+            <li><strong>(a) Stage 1 &amp; 2（检测 IoU/NMS 与实例掩码深度过滤 · P14, P37, P40）</strong>：货架图像中目标容器真值框为 \(B_{\text{gt}} = [100, 100, 200, 200]\)（像素坐标 \([u_{\min}, v_{\min}, u_{\max}, v_{\max}]\)）。YOLO 输出两个同类别候选框：\(B_1 = [110, 100, 210, 200]\)（置信度 \(0.90\)）与 \(B_2 = [120, 100, 220, 200]\)（置信度 \(0.75\)），NMS 抑制阈值设为 \(\tau_{\text{NMS}} = 0.50\)。计算 \(\operatorname{IoU}(B_1, B_{\text{gt}})\) 及 \(\operatorname{IoU}(B_1, B_2)\)，判断 \(B_2\) 是否被抑制；若保留框内有 \(75\%\) 像素属于容器表面（真实深度 \(0.60\,\text{m}\)）、\(25\%\) 像素属于后方货架背板（深度 \(1.20\,\text{m}\)），定量对比“直接对检测框取平均深度”与“用实例分割掩码过滤后取深度”的误差及物理后果！</li>
+            <li><strong>(b) Stage 3（6D 物体位姿转基座系期望夹爪位姿 · P47）</strong>：顶部固定外部相机 \(\{C\}\) 相对机械臂基座 \(\{0\}\) 的标定外参为 \({}^0_C H = \begin{bmatrix}1 &amp; 0 &amp; 0 &amp; 0.20\\0 &amp; -1 &amp; 0 &amp; 0.00\\0 &amp; 0 &amp; -1 &amp; 1.00\\0 &amp; 0 &amp; 0 &amp; 1\end{bmatrix}\)（位置单位 \(\text{m}\)）。FoundationPose 估得容器在相机系下的 6D 位姿为 \({}^C_O H = \begin{bmatrix}1 &amp; 0 &amp; 0 &amp; 0.10\\0 &amp; 1 &amp; 0 &amp; -0.05\\0 &amp; 0 &amp; 1 &amp; 0.60\\0 &amp; 0 &amp; 0 &amp; 1\end{bmatrix}\)。预抓取点定义为沿物体局部 \(-z_O\) 轴退后 \(0.08\,\text{m}\) 且姿态与物体对齐：\({}^O_{G^*} H = \begin{bmatrix}1 &amp; 0 &amp; 0 &amp; 0\\0 &amp; 1 &amp; 0 &amp; 0\\0 &amp; 0 &amp; 1 &amp; -0.08\\0 &amp; 0 &amp; 0 &amp; 1\end{bmatrix}\)。求容器在基座系下的位置及期望夹爪预抓取位姿矩阵 \({}^0_{G^*} H\)。</li>
+            <li><strong>(c) Stage 4（腕部相机近距 IBVS 平面微调 · P63）</strong>：机械臂到达预抓取高度（当前腕部相机距容器顶面深度 \(Z = 0.25\,\text{m}\)），测得容器中心归一化图像特征为 \(\mathbf{s} = [0.08,\; -0.04]^\top\)，期望光心对齐特征 \(\mathbf{s}^* = [0,\; 0]^\top\)，伺服增益 \(\lambda = 2.0\,\text{s}^{-1}\)。保持相机姿态与高度不变（仅控制平面平移速度 \([v_x, v_y]^\top\)），用交互矩阵 \(L_s\) 求当前相机速度指令 \([v_x, v_y]^\top\) 并验证运动方向物理合理性。</li>
+            <li><strong>(d) Stage 5（传送带运动容器闭环延迟审计 · P65）</strong>：若容器在传送带上以 \(v_{\text{obj}} = 0.15\,\text{m/s}\) 匀速移动，平行夹爪最大开度 \(w_{\text{gripper}} = 9.0\,\text{cm}\)，容器直径 \(w_{\text{obj}} = 6.0\,\text{cm}\)，静态位姿估计残余误差 \(\epsilon_{\text{pose}} = 0.3\,\text{cm}\)。若“曝光 + 分割 + 位姿推理 + 通信”总延迟 \(\Delta t_{\text{delay}} = 120\,\text{ms}\) 且无速度前馈补偿，夹爪下降时是否会撞击容器边缘？要保证无碰撞抓取，未补偿总延迟 \(\Delta t_{\text{delay}}\) 必须控制在多少毫秒以内？</li>
+          </ul>
+
+          <hr style="border:none;border-top:1px dashed var(--line);margin:14px 0"/>
+
+          <p><strong>✅ 【零跳步满分标准解答】</strong></p>
+
+          <p><strong>(a) 检测 IoU、NMS 抑制与掩码深度除污染</strong>：<br/>
+          三个框尺寸均为 \(100\times 100 = 10{,}000\,\text{px}^2\)。\(B_1\) 与 \(B_{\text{gt}}\) 交集为 \([110, 100, 200, 200]\)（面积 \(90\times 100 = 9{,}000\)）；\(B_1\) 与 \(B_2\) 交集为 \([120, 100, 210, 200]\)（面积也为 \(90\times 100 = 9{,}000\)）：</p>
+          <div class="formula">\[
+          \operatorname{IoU}(B_1, B_{\text{gt}}) = \frac{9{,}000}{10{,}000 + 10{,}000 - 9{,}000} = \frac{9}{11} \approx \mathbf{0.818}, \qquad
+          \operatorname{IoU}(B_1, B_2) = \frac{9{,}000}{11{,}000} \approx \mathbf{0.818 \;\gt\; 0.50}
+          \]</div>
+          <p>因 \(B_1\) 置信度更高（\(0.90 \gt 0.75\)）且两框重叠超过 \(\tau_{\text{NMS}} = 0.50\)，<strong>NMS 将重复框 \(B_2\) 抑制剔除</strong>。<br/>
+          深度对比：若直接对 2D 检测框求均值，\(\bar{Z}_{\text{box}} = 0.75\times 0.60 + 0.25\times 1.20 = \mathbf{0.75\,\text{m}}\)，比真实容器表面深了整整 <strong>\(+15\,\text{cm}\)</strong>——机械臂会直接撞穿容器砸向货架！（完美定量印证 P14 <em>“A correct label with incorrect depth can still cause a collision”</em>）；而用实例分割掩码剔除背景像素后 \(\bar{Z}_{\text{mask}} = \mathbf{0.60\,\text{m}}\)（零背景污染！）。</p>
+
+          <p><strong>(b) 6D 位姿链式复合 \({}^0_{G^*} H = {}^0_C H \, {}^C_O H \, {}^O_{G^*} H\)（P47）</strong>：</p>
+          <div class="formula">\[
+          {}^0_O H = {}^0_C H \, {}^C_O H = \begin{bmatrix}1 &amp; 0 &amp; 0 &amp; 0.20 + 0.10 \\ 0 &amp; -1 &amp; 0 &amp; 0.00 - (-0.05) \\ 0 &amp; 0 &amp; -1 &amp; 1.00 - 0.60 \\ 0 &amp; 0 &amp; 0 &amp; 1\end{bmatrix} = \begin{bmatrix}1 &amp; 0 &amp; 0 &amp; \mathbf{0.30} \\ 0 &amp; -1 &amp; 0 &amp; \mathbf{0.05} \\ 0 &amp; 0 &amp; -1 &amp; \mathbf{0.40} \\ 0 &amp; 0 &amp; 0 &amp; 1\end{bmatrix}
+          \]</div>
+          <p>容器中心位于基座系 \((0.30,\; 0.05,\; 0.40)\,\text{m}\)。继续右乘 \({}^O_{G^*} H\)：</p>
+          <div class="formula">\[
+          {}^0_{G^*} H = {}^0_O H \, {}^O_{G^*} H = \begin{bmatrix}1 &amp; 0 &amp; 0 &amp; \mathbf{0.30} \\ 0 &amp; -1 &amp; 0 &amp; \mathbf{0.05} \\ 0 &amp; 0 &amp; -1 &amp; 0.40 - (-0.08) \\ 0 &amp; 0 &amp; 0 &amp; 1\end{bmatrix} = \begin{bmatrix}1 &amp; 0 &amp; 0 &amp; \mathbf{0.30} \\ 0 &amp; -1 &amp; 0 &amp; \mathbf{0.05} \\ 0 &amp; 0 &amp; -1 &amp; \mathbf{0.48} \\ 0 &amp; 0 &amp; 0 &amp; 1\end{bmatrix}
+          \]</div>
+          <p>预抓取点恰好位于容器正上方 \(8\,\text{cm}\) 处的 \((0.30,\; 0.05,\; 0.48)\,\text{m}\)，且夹爪接近轴 \(z_{G^*} = [0, 0, -1]^\top\) 竖直向下对准容器！</p>
+
+          <p><strong>(c) IBVS 平面微调控制律（P63）</strong>：<br/>
+          特征误差 \(\mathbf{e} = \mathbf{s} - \mathbf{s}^* = [0.08,\; -0.04]^\top\)。取交互矩阵前两列（相机平面平移子块）：\(L_{xy} = \begin{bmatrix}-1/Z &amp; 0\\0 &amp; -1/Z\end{bmatrix} = \begin{bmatrix}-4 &amp; 0\\0 &amp; -4\end{bmatrix}\)，其逆为 \(L_{xy}^{-1} = \begin{bmatrix}-0.25 &amp; 0\\0 &amp; -0.25\end{bmatrix}\)：</p>
+          <div class="formula">\[
+          \begin{bmatrix}v_x \\ v_y\end{bmatrix} = -\lambda L_{xy}^{-1}\mathbf{e} = -2.0\begin{bmatrix}-0.25 &amp; 0\\0 &amp; -0.25\end{bmatrix}\begin{bmatrix}0.08\\-0.04\end{bmatrix} = \begin{bmatrix}\mathbf{+0.04\,\text{m/s}} \\ \mathbf{-0.02\,\text{m/s}}\end{bmatrix}
+          \]</div>
+          <p>物理核验：目标投影位于相机光心右方（\(x=+0.08 \gt 0\)）与上方（图像 \(y=-0.04 \lt 0\)），控制律驱动相机沿自身 \(+x_C\) 向右、\(-y_C\) 向上平移，恰好把光心对准目标中心！</p>
+
+          <p><strong>(d) 动态抓取延迟容差核算（P65）</strong>：<br/>
+          单侧可用手指净空 \(\Delta c_{\max} = \dfrac{9.0 - 6.0}{2} = \mathbf{1.5\,\text{cm}}\)。当 \(\Delta t_{\text{delay}} = 0.12\,\text{s}\) 时：</p>
+          <div class="formula">\[
+          \Delta p_{\text{lag}} + \epsilon_{\text{pose}} = (15\,\text{cm/s}\times 0.12\,\text{s}) + 0.3\,\text{cm} = 1.8 + 0.3 = \mathbf{2.1\,\text{cm} \;\gt\; 1.5\,\text{cm}}
+          \]</div>
+          <p>总偏差超出单侧净空 \(0.6\,\text{cm}\)，<strong>手指下降时必撞击容器侧壁导致抓飞</strong>！要求 \(15\,\text{cm/s}\cdot\Delta t_{\text{delay}} + 0.3\,\text{cm} \lt 1.5\,\text{cm} \implies \Delta t_{\text{delay}} \lt \dfrac{1.2}{15} = \mathbf{0.080\,\text{s} = 80\,\text{ms}}\)（或在闭环估计器中加入目标速度卡尔曼预测前馈 \(\hat{p}(t+\Delta t) = \hat{p}(t) + \hat{v}_{\text{obj}}\Delta t\)！）。</p>
+        </div>
+      </details>
+
+      <!-- Problem 2 -->
+      <details class="quiz-item">
+        <summary>🔥 【高分拔高押题 · IBVS vs PBVS 深度数学对决】内参焦距失配 \(+10\%\) 下的稳态误差对比 + 光轴旋转 \(180^\circ\) 时 IBVS“相机退向无穷远（Camera Retreat）”严格证明（P63–P64）</summary>
+        <div class="quiz-ans">
+          <p><strong>【题目设定】</strong><br/>
+          <strong>(a)（内参标定误差鲁棒性定量证明）</strong> 腕部相机真实焦距 \(f = 500\,\text{px}\)，但标定文件误填为 \(\hat{f} = 550\,\text{px}\)（偏大 \(10\%\)）。桌面上有两个间距 \(D = 0.10\,\text{m}\) 的特征点，任务要求相机悬停在正上方真实物理高度 \(Z^* = 0.50\,\text{m}\) 处（在真实相机下，\(Z^* = 0.50\,\text{m}\) 对应的理想图像特征点像素间距通过示教图像直接录得为 \(\Delta u^* = f D / Z^* = 100\,\text{px}\)）。分别计算 <strong>PBVS</strong>（用错误内参 \(\hat{f}=550\) 重建 \(\hat{Z} = \hat{f} D / \Delta u\) 并令 \(\hat{Z} \to 0.50\,\text{m}\)）与 <strong>IBVS</strong>（用错误内参构造 \(\hat{L}_s\) 但以图像误差 \(\Delta u - \Delta u^* \to 0\) 为反馈）收敛静止时的<strong>真实物理高度 \(Z_{\text{real}}\) 与稳态误差</strong>！<br/>
+          <strong>(b)（IBVS 纯二维直线轨迹的 3D 陷阱证明）</strong> 方形工件四个角点在期望位置时归一化图像坐标为 \(\mathbf{s}_i^* = (\pm a,\; \pm a)^\top\)（\(a \gt 0\)）。若初始时刻相机在正确高度但绕光轴 \(z_C\) 旋转了 \(180^\circ\)，故初始观测特征为 \(\mathbf{s}_i(0) = -\mathbf{s}_i^* = (\mp a,\; \mp a)^\top\)。已知理想解耦 IBVS 使每个二维图像特征满足 \(\dot{\mathbf{e}}_i = -\lambda\mathbf{e}_i\)，求 \(t_c = \dfrac{\ln 2}{\lambda}\) 时刻四个角点在图像上的位置 \(\mathbf{s}_i(t_c)\)，并由此导出此刻相机真实三维深度 \(Z(t_c)\) 发生了什么反常现象！</p>
+
+          <hr style="border:none;border-top:1px dashed var(--line);margin:14px 0"/>
+
+          <p><strong>✅ 【零跳步标准解答】</strong><br/>
+          <strong>(a) PBVS vs IBVS 稳态物理高度对比</strong>：</p>
+          <ul>
+            <li><strong>PBVS</strong>：当控制器认为估计深度已收敛到 \(\hat{Z} = 0.50\,\text{m}\) 时，图像实际像素间距满足 \(\hat{Z} = \dfrac{\hat{f} D}{\Delta u_{\text{PBVS}}} = 0.50 \implies \Delta u_{\text{PBVS}} = \dfrac{550\times 0.10}{0.50} = \mathbf{110\,\text{px}}\)。代入真实相机物理针孔方程 \(Z_{\text{real}} = \dfrac{f D}{\Delta u_{\text{PBVS}}}\)：
+              \[Z_{\text{real, PBVS}} = \frac{500\times 0.10}{110} = \mathbf{0.4545\,\text{m}} \quad\Longrightarrow\quad \text{稳态物理高度偏差 } = -4.55\,\text{cm}\;\text{（压得过低，极易撞毁工件！）}\]</li>
+            <li><strong>IBVS</strong>：控制律 \(\mathbf{v}_c = -\lambda \hat{L}_s^+(\Delta u - 100)\) 中，\(\hat{f}\) 的 \(10\%\) 偏差只轻微改变了增益矩阵 \(\hat{L}_s^+\) 的缩放系数（正定性未变，系统依然渐近稳定）；当系统停止运动 \(\mathbf{v}_c = \mathbf{0}\) 时，必有反馈误差 \(\Delta u_{\text{IBVS}} - 100 = 0 \implies \Delta u_{\text{IBVS}} = \mathbf{100\,\text{px}}\)！代入真实针孔方程：
+              \[Z_{\text{real, IBVS}} = \frac{500\times 0.10}{100} = \mathbf{0.5000\,\text{m}} \quad\Longrightarrow\quad \text{稳态三维位置误差严格为 } \mathbf{0.00\,\text{cm}}\text{！}\]</li>
+          </ul>
+          <p>这从纯代数上严格证明了为何说 <strong>IBVS 对相机内参和深度粗略估计误差天然鲁棒，而 PBVS 会把标定误差 1:1 变成不可消除的稳态定位误差</strong>。</p>
+
+          <p><strong>(b) IBVS \(180^\circ\) 光轴旋转“相机大后退（Camera Retreat）”证明</strong>：<br/>
+          由 \(\dot{\mathbf{e}}_i = -\lambda\mathbf{e}_i\) 及初值 \(\mathbf{e}_i(0) = \mathbf{s}_i(0) - \mathbf{s}_i^* = -2\mathbf{s}_i^*\)，解微分方程得图像空间直线演化轨迹：</p>
+          <div class="formula">\[
+          \mathbf{s}_i(t) = \mathbf{s}_i^* + \mathbf{e}_i(0)e^{-\lambda t} = \bigl(1 - 2e^{-\lambda t}\bigr)\mathbf{s}_i^*
+          \]</div>
+          <p>即图像上的四个角点不是绕光心画圆转 \(180^\circ\)，而是<strong>沿着对角直线直接穿过图像中心原点 \((0,0)\) 走向对面</strong>！当 \(t = t_c = \dfrac{\ln 2}{\lambda}\) 时，\(e^{-\lambda t_c} = \dfrac{1}{2}\)，于是：</p>
+          <div class="formula">\[
+          \mathbf{s}_i(t_c) = \left(1 - 2\times\frac{1}{2}\right)\mathbf{s}_i^* = \begin{bmatrix}\mathbf{0} \\ \mathbf{0}\end{bmatrix} \quad (\forall i = 1,2,3,4)
+          \]</div>
+          <p>物理边长固定的刚体正方形四个角点投影在图像上<strong>同时缩成同一个零面积点 \((0,0)\)</strong>！由透视投影表观半宽 \(|\mathbf{s}_i(t)| = \dfrac{L_{\text{half}}}{Z(t)}\)，要令 \(|\mathbf{s}_i(t_c)| \to 0\)，唯一满足该二维轨迹的三维相机深度只能是 <strong>\(Z(t_c) \to +\infty\)</strong>——相机在旋转的同时沿光轴向后剧烈倒退直至撞死机械臂关节限位！这正是大角度旋转下需采用混合视觉伺服（2.5D / Hybrid VS）或球坐标特征的核心原因。</p>
+        </div>
+      </details>
+
+      <!-- Problem 3 -->
+      <details class="quiz-item">
+        <summary>🧊 【三维感知系统设计核算题】桌面操作 \(2\,\text{m}^3\) 空间：稠密体素（Voxel）vs 八叉树（Octree）内存对比 + 双目深度误差随距离平方恶化定量核算（P26–P29）</summary>
+        <div class="quiz-ans">
+          <p><strong>【题目设定】</strong><br/>
+          <strong>(a)</strong> 机械臂工作空间为 \(2.0\,\text{m}\times 2.0\,\text{m}\times 2.0\,\text{m}\) 立方体。精细抓取需要 \(\Delta v = 2\,\text{mm}\) 的空间分辨率。若采用稠密体素网格（Dense Voxel Grid，每个体素存 1 个 `float32` 占据/TSDF 值占 \(4\,\text{bytes}\)），求总内存占用（\(\text{GB}\)，按 \(10^9\,\text{bytes}\)）；若分辨率进一步加密一倍至 \(1\,\text{mm}\)，内存飙升至多少 \(\text{GB}\)？<br/>
+          <strong>(b)</strong> 实际场景中桌面与所有待抓物体的可见外表面总面积仅为 \(A_{\text{surf}} = 3.0\,\text{m}^2\)。在 \(\Delta v = 2\,\text{mm}\) 下估算实际被表面穿过的非空叶节点个数及表面稀疏占比；若八叉树（Octree）含内部节点与指针后平均每个非空叶节点等效开销为 \(20\,\text{bytes}\)，估算八叉树总内存（\(\text{MB}\)）与压缩倍率。<br/>
+          <strong>(c)</strong> 双目深度相机焦距 \(f = 600\,\text{px}\)、基线 \(B = 0.10\,\text{m}\)、立体匹配视差标准差 \(\sigma_d = 0.5\,\text{px}\)。对比目标在近距操作区 \(Z_1 = 0.5\,\text{m}\) 与远距导航区 \(Z_2 = 3.0\,\text{m}\) 处的深度测量标准差 \(\sigma_Z\)，解释为何机械臂往往要先走近再精细重观测（Active Perception，P12/P20）。</p>
+
+          <hr style="border:none;border-top:1px dashed var(--line);margin:14px 0"/>
+
+          <p><strong>✅ 【零跳步标准解答】</strong><br/>
+          <strong>(a) 稠密体素网格 \(O(N^3)\) 内存爆炸（P28）</strong>：<br/>
+          每条边划分为 \(2.0 / 0.002 = 1000\) 格，总体素数 \(N_{\text{voxel}} = 1000^3 = 10^9\)：</p>
+          <div class="formula">\[
+          \text{Mem}_{2\,\text{mm}} = 10^9 \times 4\,\text{B} = \mathbf{4.0\,\text{GB}}; \qquad \text{加密至 }1\,\text{mm}\text{ 时：}\;\text{Mem}_{1\,\text{mm}} = 2000^3\times 4\,\text{B} = \mathbf{32.0\,\text{GB}}
+          \]</div>
+
+          <p><strong>(b) 八叉树层次稀疏压缩（P29）</strong>：<br/>
+          被物体表面占据的 \(2\,\text{mm}\) 叶体素数约为 \(N_{\text{leaf}} \approx \dfrac{3.0\,\text{m}^2}{(0.002\,\text{m})^2} = \mathbf{7.5\times 10^5\text{ 个}}\)（仅占总体素 \(10^9\) 的 \(\mathbf{0.075\%}\)，\(99.925\%\) 全是空气或内部空腔！）。八叉树总内存 \(\approx 7.5\times 10^5 \times 20\,\text{B} = 1.5\times 10^7\,\text{B} = \mathbf{15.0\,\text{MB}}\)，相比稠密体素 \(4.0\,\text{GB}\) 压缩了 <strong>\(267\) 倍</strong>！</p>
+
+          <p><strong>(c) 双目测距误差平方恶化与主动走近重观测（P12, P20）</strong>：<br/>
+          由 \(\sigma_Z \approx \dfrac{Z^2}{f B}\sigma_d\)（其中 \(f B = 600\times 0.10 = 60\,\text{px}\cdot\text{m}\)）：</p>
+          <div class="formula">\[
+          \sigma_Z(0.5\,\text{m}) \approx \frac{0.5^2}{60}\times 0.5 = \mathbf{2.08\,\text{mm}}\;\text{（满足毫米级抓取！）}, \qquad
+          \sigma_Z(3.0\,\text{m}) \approx \frac{3.0^2}{60}\times 0.5 = \mathbf{75.0\,\text{mm} = 7.5\,\text{cm}}
+          \]</div>
+          <p>距离拉远 6 倍，深度噪声恶化了 \(6^2 = 36\) 倍（\(7.5\,\text{cm}\) 误差根本无法直接规划夹爪接触点）；因此具身主动感知机器人必须先根据远距粗定位移动靠近目标，再在近距高信噪比区重观测精修抓取位姿！</p>
+        </div>
+      </details>
+
+      <!-- Problem 4 -->
+      <details class="quiz-item">
+        <summary>🔄 【6D 位姿对称歧义定量证明题】无柄圆柱容器旋转 \(180^\circ\) 时传统 ADD 损失惨败 vs 对称感知 ADD-S 零误差推导（P43–P49）</summary>
+        <div class="quiz-ans">
+          <p><strong>【题目设定】</strong><br/>
+          一个无柄圆柱形金属罐半径 \(R_c = 0.04\,\text{m}\)（直径 \(D = 0.08\,\text{m}\)，围绕局部 \(z_O\) 轴旋转对称）。为简化手算，取罐口圆周上均匀分布的 4 个代表采样点 \(\mathcal{M} = \{(0.04, 0, 0)^\top,\; (-0.04, 0, 0)^\top,\; (0, 0.04, 0)^\top,\; (0, -0.04, 0)^\top\}\)。设罐的真实位姿为 \(R = I_3,\; \mathbf{t} = \mathbf{0}\)；6D 位姿网络输出的位置 \(\hat{\mathbf{t}} = \mathbf{0}\) 完全精确，竖直朝向也完全精确，仅绕对称轴 \(z_O\) 转了 \(180^\circ\)：\(\hat{R} = R_z(180^\circ) = \operatorname{diag}(-1, -1, 1)\)（在 RGB-D 图像上与真值 \(100\%\) 不可区分，且对平行夹爪抓取完全等价！）。<br/>
+          <strong>(a)</strong> 分别计算该预测位姿下的 <strong>ADD</strong> 与 <strong>ADD-S</strong> 误差值，并按业界标准阈值（\(\lt 10\%\times\text{直径} = 0.008\,\text{m}\) 判为正确）判断两种指标的打分结果；<br/>
+          <strong>(b)</strong> 若在训练时强行用均方矩阵误差 \(\|R - \hat{R}\|_F^2\) 迫使网络对同一张图像同时拟合等价真值 \(I_3\) 与 \(R_z(180^\circ)\)，求条件期望最优输出 \(\hat{R}^* = \frac{1}{2}(I_3 + R_z(180^\circ))\)，验证它是否还属于合法旋转群 \(SO(3)\)！</p>
+
+          <hr style="border:none;border-top:1px dashed var(--line);margin:14px 0"/>
+
+          <p><strong>✅ 【零跳步标准解答】</strong><br/>
+          <strong>(a) ADD vs ADD-S 定量对比</strong>：</p>
+          <ul>
+            <li><strong>传统逐点配对 ADD</strong>：对任一点 \(\mathbf{x} \in \mathcal{M}\)（模长 \(\|\mathbf{x}\|_2 = 0.04\,\text{m}\)），\(R\mathbf{x} = \mathbf{x}\) 而 \(\hat{R}\mathbf{x} = -\mathbf{x}\)，两点间距为 \(\|\mathbf{x} - (-\mathbf{x})\|_2 = 2\|\mathbf{x}\|_2 = 0.08\,\text{m}\)：
+              \[\operatorname{ADD} = \frac{1}{4}\times(0.08 + 0.08 + 0.08 + 0.08) = \mathbf{0.080\,\text{m} = 8.0\,\text{cm} \;\gg\; 0.8\,\text{cm}}\;\text{（被严重误判为完全失败！）}\]</li>
+            <li><strong>对称感知最近邻 ADD-S</strong>：对每个 \(\mathbf{x}_1 \in \mathcal{M}\)，在 \(\mathcal{M}\) 中总存在对径点 \(\mathbf{x}_2 = -\mathbf{x}_1 \in \mathcal{M}\)，使得 \(\hat{R}\mathbf{x}_2 = -(-\mathbf{x}_1) = \mathbf{x}_1 = R\mathbf{x}_1\)：
+              \[\operatorname{ADD\text{-}S} = \frac{1}{4}\sum_{\mathbf{x}_1\in\mathcal{M}} \min_{\mathbf{x}_2\in\mathcal{M}}\|\mathbf{x}_1 - \hat{R}\mathbf{x}_2\|_2 = \frac{1}{4}(0 + 0 + 0 + 0) = \mathbf{0.000\,\text{m} \;\lt\; 0.8\,\text{cm}}\;\text{（准确识别为满分位姿！）}\]</li>
+          </ul>
+
+          <p><strong>(b) 欧氏均值回归导致旋转矩阵坍缩退化</strong>：</p>
+          <div class="formula">\[
+          \hat{R}^* = \frac{1}{2}\left(\begin{bmatrix}1 &amp; 0 &amp; 0\\0 &amp; 1 &amp; 0\\0 &amp; 0 &amp; 1\end{bmatrix} + \begin{bmatrix}-1 &amp; 0 &amp; 0\\0 &amp; -1 &amp; 0\\0 &amp; 0 &amp; 1\end{bmatrix}\right) = \begin{bmatrix}\mathbf{0} &amp; 0 &amp; 0\\0 &amp; \mathbf{0} &amp; 0\\0 &amp; 0 &amp; 1\end{bmatrix}, \qquad \det(\hat{R}^*) = \mathbf{0} \neq +1,\;\; (\hat{R}^*)^\top\hat{R}^* \neq I_3
+          \]</div>
+          <p>\(\hat{R}^*\) 秩降为 \(1\)，<strong>根本不属于 \(SO(3)\)</strong>！这定量解释了为何对称物体位姿估计必须采用 ADD-S 损失、轴向可供性表征（只预测非对称主轴 \(z_O\)）或 \(SO(3)\) 上的概率分布建模。</p>
+        </div>
+      </details>
+    </div>
+  </div>
+</div>
       </article>
       <div class="chapter-actions">
         <button class="mark-read">✓ 标记本讲已读</button>
