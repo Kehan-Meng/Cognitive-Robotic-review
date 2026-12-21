@@ -6629,9 +6629,116 @@ end</code></pre>
       <article class="paper">
         <h1>Lecture 8｜轮式移动机器人运动学、编码器里程计与不确定度传播</h1>
         <blockquote>
-          <p><strong>全讲驱动问题（P01–P04 Driving Question）</strong>：在前两章中，机械臂的基座 \(\{0\}\) 钉死在地面上；而从本讲进入移动机器人（Mobile Robots）模块后，机器人的随体机身坐标系 \(\{B\}\) 在世界坐标系 \(\{W\}\) 中持续游走——<em>“The robot has been driving for a minute. Where is the robot now?（小车跑了一分钟，它现在到底在哪？）”</em><br/>
-          围绕这一核心追问，本讲按 PPT 原页脉络建立平面移动机器人的三大支柱：① <strong>平面位姿与运动学模型</strong>（差速驱动正运动学、瞬时曲率中心 ICC、精确圆弧积分，以及非完整约束 vs 全向轮/麦克纳姆轮雅可比矩阵）；② <strong>轮式编码器航位推算（Odometry / Dead Reckoning）</strong>（从脉冲计数到米制行程，再到中点积分法手算与 Webots 控制器实现）；③ <strong>里程计误差源、香蕉形漂移与不确定度协方差传播</strong>（系统误差 vs 打滑非系统误差、航向角偏差引起的横向漂移放大及一阶雅可比协方差传播）。</p>
+          <p><strong>全讲驱动问题与期末笔试指南</strong>：从本讲进入移动机器人（Mobile Robots）模块后，机器人的随体机身坐标系 \(\{B\}\) 在世界坐标系 \(\{W\}\) 中持续游走——<em>“The robot has been driving for a minute. Where is the robot now?”</em><br/>
+          <strong>期末闭卷笔试怎么考？</strong>官方 32 题题库在本讲连设 3 道核心计算题（<strong>Topic 8.1 差速轮速求 \((v,\omega)\) 与 ICC 圆心坐标、Topic 8.2 中点积分法求新位姿、Topic 8.3 一阶雅可比协方差矩阵传播 \(\Sigma_{k+1}\)</strong>），外加脉冲转米制与航向侧偏误差 \(e_\perp = D\sin\delta\theta\)。👉 <strong>复习本讲理科计算时，直接看下方「第 0 节：纯数学总结 + 融合通关大母题 + 官方全套原题精解」即可一步通关！</strong></p>
         </blockquote>
+
+        <h2>0. ★ 期末笔试一题通关特辑：差速运动学、中点里程计与协方差传播纯数学总结 + 融合大母题</h2>
+        <p>把整讲所有移动机器人理科计算浓缩为以下 <strong>4 组必背纯数学公式</strong>，背熟后直接做下方可折叠的<strong>五连问融合大母题</strong>与<strong>官方题库 Topics 8.1–8.3 原题</strong>，本讲计算即可 100% 满分拿下：</p>
+
+        <div class="notebook-summary">
+          <div class="notebook-summary-head">
+            <span class="nb-title">✍️ L08 移动机器人与里程计纯数学一页通（直接抄本子上）</span>
+            <span class="nb-tag">PURE MATH SUMMARY · 覆盖官方 Topics 8.1–8.3</span>
+          </div>
+          <div class="notebook-summary-body">
+            <ul>
+              <li><strong>模块 ① 差速驱动正运动学与瞬时曲率中心（ICC · Topic 8.1 必考）</strong>：
+                设车轮半径为 \(r\)、两轮间距（轴长）为 \(L\)、右/左轮角速度为 \(\omega_r, \omega_l\)（\(\text{rad/s}\)），当前世界位姿为 \((x, y, \theta)^\top\)：
+                \[v = \frac{r(\omega_r + \omega_l)}{2}, \qquad \omega = \frac{r(\omega_r - \omega_l)}{L}, \qquad \begin{bmatrix}\dot{x}\\\dot{y}\\\dot{\theta}\end{bmatrix} = \begin{bmatrix}v\cos\theta\\v\sin\theta\\\omega\end{bmatrix}\]
+                当 \(\omega \neq 0\) 时，带符号转弯半径与世界系下的 <strong>ICC 圆心坐标 \((x_c, y_c)\)</strong> 为：
+                \[R_{\text{ICC}} = \frac{v}{\omega} = \frac{L}{2}\cdot\frac{\omega_r + \omega_l}{\omega_r - \omega_l}, \qquad x_c = x - R_{\text{ICC}}\sin\theta, \qquad y_c = y + R_{\text{ICC}}\cos\theta\]
+                <em>（非完整无侧滑约束：\(-\dot{x}\sin\theta + \dot{y}\cos\theta = 0\)；全向三轮/四麦轮则满足 \(\boldsymbol{\omega}_{\text{wheels}} = J[v_x, v_y, \omega_z]^\top\)。）</em>
+              </li>
+              <li><strong>模块 ② 编码器脉冲转米制行程 &amp; 中点积分航位推算（Midpoint Odometry · Topic 8.2 必考）</strong>：
+                设编码器每转一圈有效脉冲数为 \(N\)，单步左/右轮脉冲增量为 \(\Delta n_l, \Delta n_r\)（或角度增量 \(\Delta\phi_l, \Delta\phi_r\)）：
+                \[\Delta s_l = \frac{2\pi r\,\Delta n_l}{N} = r\Delta\phi_l, \quad \Delta s_r = \frac{2\pi r\,\Delta n_r}{N} = r\Delta\phi_r \implies \Delta s = \frac{\Delta s_r + \Delta s_l}{2}, \quad \Delta\theta = \frac{\Delta s_r - \Delta s_l}{L}\]
+                取单步<strong>中点平均航向角 \(\theta_m = \theta_k + \dfrac{\Delta\theta}{2}\)</strong> 更新下一拍位姿：
+                \[x_{k+1} = x_k + \Delta s\cos\!\left(\theta_k + \frac{\Delta\theta}{2}\right), \qquad y_{k+1} = y_k + \Delta s\sin\!\left(\theta_k + \frac{\Delta\theta}{2}\right), \qquad \theta_{k+1} = \theta_k + \Delta\theta\]
+                <em>（补充：若已知恒定 \((v,\omega)\) 走 \(\Delta t\) 的<strong>精确圆弧积分</strong>：\(x' = x - R\sin\theta + R\sin(\theta+\omega\Delta t),\; y' = y + R\cos\theta - R\cos(\theta+\omega\Delta t)\)）。</em>
+              </li>
+              <li><strong>模块 ③ 航向偏差放大与里程计不确定度一阶协方差传播（Topic 8.3 必考）</strong>：
+                <ul>
+                  <li><strong>固定航向误差 \(\delta\theta\) 直行距离 \(D\) 的侧向位置漂移</strong>：\(e_\perp = D\sin\delta\theta \approx D\,\delta\theta\;\text{（}\delta\theta\text{ 取弧度）}\)。</li>
+                  <li><strong>协方差矩阵传播公式</strong>（位姿协方差 \(\Sigma_k \in \mathbb{R}^{3\times 3}\)，里程计输入 \(\mathbf{u}=[\Delta s,\;\Delta\theta]^\top\) 噪声协方差 \(Q_k \in \mathbb{R}^{2\times 2}\)，令 \(\theta_m = \theta_k + \Delta\theta/2\)）：
+                    \[\Sigma_{k+1} \approx J_p \Sigma_k J_p^\top + J_u Q_k J_u^\top, \qquad
+                    J_p = \frac{\partial f}{\partial \mathbf{p}} = \begin{bmatrix} 1 &amp; 0 &amp; -\Delta s\sin\theta_m \\ 0 &amp; 1 &amp; \Delta s\cos\theta_m \\ 0 &amp; 0 &amp; 1 \end{bmatrix}, \qquad
+                    J_u = \frac{\partial f}{\partial \mathbf{u}} = \begin{bmatrix} \cos\theta_m &amp; -\frac{\Delta s}{2}\sin\theta_m \\ \sin\theta_m &amp; \frac{\Delta s}{2}\cos\theta_m \\ 0 &amp; 1 \end{bmatrix}\]
+                    <em>（速算秘诀：当 \(\Sigma_k = \operatorname{diag}(\sigma_x^2,\sigma_y^2,\sigma_\theta^2)\) 且 \(Q_k = \operatorname{diag}(\sigma_{\Delta s}^2,\sigma_{\Delta\theta}^2)\) 均为对角阵时，\(\Sigma_{k+1}\) 的第 \(i\) 个对角元直接等于「\(J_p\) 第 \(i\) 行各元素平方乘 \(\Sigma_k\) 对角元 + \(J_u\) 第 \(i\) 行各元素平方乘 \(Q_k\) 对角元」，10 秒手算完无需乘完整矩阵！）</em>
+                  </li>
+                </ul>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="quiz-wrap">
+          <details class="quiz-item">
+            <summary>🏆 【L08 终极一题通 · 五连问全流程融合大母题】串联：差速轮速 \((v,\omega)\) 与 ICC 圆心 → 编码器脉冲转行程 → 中点积分位姿更新 → 航向侧偏误差 → 雅可比协方差传播 \(\Sigma_{k+1}\)（点击展开完整分步解答）</summary>
+            <div class="quiz-ans">
+              <p><strong>【题目设定（一题打穿官方题库 Topics 8.1 + 8.2 + 8.3 全部计算！）】</strong><br/>
+              某差速驱动移动机器人车轮半径 \(r = 0.05\,\text{m}\)，两轮间距 \(L = 0.20\,\text{m}\)，车轮编码器每圈有效脉冲数 \(N = 628\)（取 \(2\pi \approx 6.28\) 方便手算！）。</p>
+              <ul>
+                <li><strong>阶段一（瞬时圆弧运动 · 对标 Topic 8.1）</strong>：机器人在世界位姿 \(\mathbf{p}_0 = [0,\; 0,\; 0^\circ]^\top\) 时，右轮角速度 \(\omega_r = 6\,\text{rad/s}\)，左轮角速度 \(\omega_l = 2\,\text{rad/s}\)。<br/>
+                  <strong>(a)</strong> 求机身前进线速度 \(v\)、偏航角速度 \(\omega\)、转弯半径 \(R_{\text{ICC}}\) 以及世界系下的 ICC 圆心坐标 \((x_c, y_c)\)。</li>
+                <li><strong>阶段二（编码器脉冲与中点里程计更新 · 对标 Topic 8.2）</strong>：随后机器人到达位姿 \(\mathbf{p}_k = [1\,\text{m},\; 1\,\text{m},\; 0^\circ]^\top\)。在接下来的一个采样周期内，编码器测得右轮脉冲增量 \(\Delta n_r = \big(4000 + 314\big)\) 脉冲、左轮脉冲增量 \(\Delta n_l = \big(4000 - 314\big)\) 脉冲（注：若直接换算成行程，恰好对应中心前进 \(\Delta s = 2\,\text{m}\)？我们来亲手算：每脉冲行程为 \(\frac{2\pi r}{N} = \frac{6.28\times 0.05}{628} = 0.0005\,\text{m}\)！故 \(\Delta n_r = 4314,\; \Delta n_l = 3686\)）。<br/>
+                  <strong>(b)</strong> 由脉冲数算出 \(\Delta s_r, \Delta s_l\) 及中心位移增量 \(\Delta s\)、航向角增量 \(\Delta\theta\)（弧度与角度）；<br/>
+                  <strong>(c)</strong> 用<strong>中点积分公式（Midpoint integration）</strong>求更新后的新位姿 \(\mathbf{p}_{k+1}\)（保留根号 \(\sqrt{2}\)）。</li>
+                <li><strong>阶段三（误差放大与协方差矩阵传播 · 对标 P22 &amp; Topic 8.3）</strong>：<br/>
+                  <strong>(d)</strong> 若上述更新后航向角存在 \(\delta\theta = 1^\circ\) 的固定残余偏差，机器人随后直行 \(D = 2\,\text{m}\)，求由此产生的横向位置误差 \(e_\perp\)（\(\text{mm}\)）；<br/>
+                  <strong>(e)</strong> 在另一小步里程计更新中，已知 \(\Delta s = 0.5\,\text{m}\)，中点航向角 \(\theta_m = 30^\circ\)，上一拍位姿协方差 \(\Sigma_k = \operatorname{diag}(4,\; 2.5,\; 3)\times 10^{-4}\)，本步里程计输入噪声协方差 \(Q_k = \operatorname{diag}(1,\; 4)\times 10^{-4}\)（单位均为 \(\text{m}^2\) 与 \(\text{rad}^2\)）。利用 \(\Sigma_{k+1} \approx J_p\Sigma_k J_p^\top + J_u Q_k J_u^\top\) 求 \(\Sigma_{k+1}\) 的<strong>三个对角线方差元素</strong>及 \(x, y, \theta\) 各自的标准差！</li>
+              </ul>
+
+              <hr style="border:none;border-top:1px dashed var(--line);margin:14px 0"/>
+
+              <p><strong>✅ 【零跳步满分标准手算解答】</strong></p>
+              <p><strong>(a) 差速速度与 ICC 圆心（官方 Topic 8.1 同款数据）</strong>：</p>
+              <div class="formula">\[
+              v = \frac{0.05\times(6 + 2)}{2} = \mathbf{0.20\,\text{m/s}}, \qquad
+              \omega = \frac{0.05\times(6 - 2)}{0.20} = \mathbf{1.0\,\text{rad/s}}, \qquad
+              R_{\text{ICC}} = \frac{v}{\omega} = \frac{0.20}{1.0} = \mathbf{0.20\,\text{m}}
+              \]</div>
+              <p>代入 \(\theta = 0^\circ\)（\(\sin 0^\circ = 0,\;\cos 0^\circ = 1\)）：\(x_c = 0 - 0.20\sin 0^\circ = \mathbf{0\,\text{m}}\)，\(y_c = 0 + 0.20\cos 0^\circ = \mathbf{0.20\,\text{m}}\)，故 ICC 位于机身正左方 \((0,\; 0.20)\,\text{m}\) 处（右轮更快，向左逆时针绕圆心转！）。</p>
+
+              <p><strong>(b) 编码器脉冲转米制行程与转角</strong>：<br/>
+              单个脉冲对应的轮周行程为 \(\dfrac{2\pi r}{N} \approx \dfrac{6.28 \times 0.05}{628} = 0.0005\,\text{m/count}\)：</p>
+              <div class="formula">\[
+              \Delta s_r = 4314 \times 0.0005 = 2.157\,\text{m}, \qquad \Delta s_l = 3686 \times 0.0005 = 1.843\,\text{m}
+              \]</div>
+              <div class="formula">\[
+              \Delta s = \frac{2.157 + 1.843}{2} = \mathbf{2.00\,\text{m}}, \qquad
+              \Delta\theta = \frac{2.157 - 1.843}{0.20} = \frac{0.314}{0.20} = \mathbf{1.57\,\text{rad}} = \frac{\pi}{2}\,\text{rad} = \mathbf{90^\circ}
+              \]</div>
+
+              <p><strong>(c) 中点积分更新位姿（官方 Topic 8.2 同款数据）</strong>：<br/>
+              起点 \(\mathbf{p}_k = [1,\; 1,\; 0^\circ]^\top\)，中点航向角 \(\theta_m = \theta_k + \dfrac{\Delta\theta}{2} = 0^\circ + 45^\circ = \mathbf{45^\circ}\)（\(\cos 45^\circ = \sin 45^\circ = \frac{\sqrt{2}}{2}\)）：</p>
+              <div class="formula">\[
+              x_{k+1} = 1 + 2\cos 45^\circ = \mathbf{1 + \sqrt{2}\,\text{m}}, \qquad
+              y_{k+1} = 1 + 2\sin 45^\circ = \mathbf{1 + \sqrt{2}\,\text{m}}, \qquad
+              \theta_{k+1} = 0^\circ + 90^\circ = \mathbf{90^\circ}
+              \]</div>
+
+              <p><strong>(d) 航向角误差引起的横向位置漂移</strong>：</p>
+              <div class="formula">\[
+              e_\perp = D\sin\delta\theta = 2\,\text{m} \times \sin 1^\circ \approx 2 \times 0.01745\,\text{m} = 0.0349\,\text{m} = \mathbf{34.9\,\text{mm}}
+              \]</div>
+
+              <p><strong>(e) 协方差矩阵传播求对角元与标准差（官方 Topic 8.3 原题精确手算！）</strong>：<br/>
+              代入 \(\Delta s = 0.5,\; \theta_m = 30^\circ\)（\(\sin 30^\circ = \frac{1}{2},\; \cos 30^\circ = \frac{\sqrt{3}}{2},\; \frac{\Delta s}{2} = \frac{1}{4}\)），先写出两块雅可比矩阵：</p>
+              <div class="formula">\[
+              J_p = \begin{bmatrix} 1 &amp; 0 &amp; -\frac{1}{4} \\[3pt] 0 &amp; 1 &amp; \frac{\sqrt{3}}{4} \\[3pt] 0 &amp; 0 &amp; 1 \end{bmatrix}, \qquad
+              J_u = \begin{bmatrix} \frac{\sqrt{3}}{2} &amp; -\frac{1}{8} \\[3pt] \frac{1}{2} &amp; \frac{\sqrt{3}}{8} \\[3pt] 0 &amp; 1 \end{bmatrix}
+              \]</div>
+              <p>因 \(\Sigma_k = \operatorname{diag}(4, 2.5, 3)\times 10^{-4}\) 与 \(Q_k = \operatorname{diag}(1, 4)\times 10^{-4}\) 均为对角阵，直接按行元素平方加权速算三个对角方差（全为漂亮整数/半整数！）：</p>
+              <ul>
+                <li><strong>\(\sigma_{x,k+1}^2\)（第 1 行）</strong>：\(\Bigl[1^2\times 4 + \bigl(-\tfrac{1}{4}\bigr)^2\times 3 + \bigl(\tfrac{\sqrt{3}}{2}\bigr)^2\times 1 + \bigl(-\tfrac{1}{8}\bigr)^2\times 4\Bigr]\times 10^{-4} = \Bigl[4 + \tfrac{3}{16} + \tfrac{12}{16} + \tfrac{1}{16}\Bigr]\times 10^{-4} = \mathbf{5.0\times 10^{-4}\,\text{m}^2}\)</li>
+                <li><strong>\(\sigma_{y,k+1}^2\)（第 2 行）</strong>：\(\Bigl[1^2\times 2.5 + \bigl(\tfrac{\sqrt{3}}{4}\bigr)^2\times 3 + \bigl(\tfrac{1}{2}\bigr)^2\times 1 + \bigl(\tfrac{\sqrt{3}}{8}\bigr)^2\times 4\Bigr]\times 10^{-4} = \Bigl[2.5 + \tfrac{9}{16} + \tfrac{4}{16} + \tfrac{3}{16}\Bigr]\times 10^{-4} = \mathbf{3.5\times 10^{-4}\,\text{m}^2}\)</li>
+                <li><strong>\(\sigma_{\theta,k+1}^2\)（第 3 行）</strong>：\((1^2\times 3 + 1^2\times 4)\times 10^{-4} = \mathbf{7.0\times 10^{-4}\,\text{rad}^2}\)</li>
+              </ul>
+              <p>开平方即得三个标准差：\(\sigma_x = \sqrt{5\times 10^{-4}} \approx \mathbf{0.0224\,\text{m}}\)，\(\sigma_y = \sqrt{3.5\times 10^{-4}} \approx \mathbf{0.0187\,\text{m}}\)，\(\sigma_\theta = \sqrt{7\times 10^{-4}} \approx \mathbf{0.0265\,\text{rad}}\)（约 \(1.52^\circ\)）！</p>
+            </div>
+          </details>
+        </div>
 
         <h2>1. 平面位姿、差速驱动运动学与瞬时曲率中心（ICC）</h2>
 
@@ -7482,9 +7589,154 @@ th = atan2(sin(th + dth), cos(th + dth));          % 角度归一化包裹到 [-
       <article class="paper">
         <h1>Lecture 9｜概率状态估计：传感器融合、卡尔曼/EKF 与粒子滤波</h1>
         <blockquote>
-          <p><strong>全讲核心主线（期末必考大户！）</strong>：Lecture 8 已经证明纯轮式里程计（Wheel Odometry）的误差会随时间无界累积，早晚漂到十万八千里；而现实中的外部传感器同样充满随机噪声、系统零偏与离群点——<em>“当运动预测与外部传感器读数打架、或者两个不完美的传感器读数互相矛盾时，机器人到底该信谁？”</em><br/>
-          全讲答案浓缩成贝叶斯一行黄金法则：<strong>\(\text{posterior} \propto \text{likelihood} \times \text{prior}\)（按各自的不确定度/方差倒数动态分配信任权重！）</strong>。本讲是整门课期末计算题的头号重镇（往届期末卷在此连考三道硬核大题：<strong>标量卡尔曼滤波、运动学状态空间矩阵 \((A, B)\) 构建、以及多维 \(2\times 2\) 矩阵卡尔曼滤波五步递推手算</strong>）。下面我们严格按官方 PPT 页码脉络，把每一页图示、公式推导、代码实现与手算陷阱掰碎讲透！</p>
+          <p><strong>全讲核心主线与期末笔试指南（全卷分值最高计算重镇！）</strong>：当运动预测与充满噪声的外部传感器读数矛盾时，机器人该信谁？答案浓缩为贝叶斯法则：<strong>\(\text{posterior} \propto \text{likelihood} \times \text{prior}\)（按不确定度方差的倒数分配信任权重！）</strong>。<br/>
+          <strong>期末闭卷笔试怎么考？</strong>官方 32 题题库在本讲连设 5 道必考计算题（<strong>Topic 9.1 传感器两点线性标定、Topic 9.2 双传感器逆方差加权融合、Topic 9.3 离散环道贝叶斯递推、Topic 9.4 标量卡尔曼滤波预测-更新循环、Topic 9.5 粒子滤波归一化权重与 \(N_{\text{eff}}\) 重采样</strong>），且往届真题还考过 <strong>\(2\times 2\) 位置-速度矩阵卡尔曼滤波五步大题</strong>！👉 <strong>复习本讲理科计算时，直接刷透下方「第 0 节：纯数学总结 + 五合一融合大母题 + 官方 Topics 9.1–9.5 原题全解」即可满分制霸！</strong></p>
         </blockquote>
+
+        <h2>0. ★ 期末笔试一题通关特辑：传感器标定、融合、贝叶斯、卡尔曼滤波(1D+矩阵)与粒子滤波总结 + 大母题</h2>
+        <p>本讲所有理科计算全部建立在以下 <strong>5 块纯数学公式</strong>之上。先抄熟公式卡（<strong>尤其注意标准差 \(\sigma\) 与方差 \(\sigma^2\) 千万别混！</strong>），再刷通下方两道可折叠母题，L09 全部计算题型即可一网打尽：</p>
+
+        <div class="notebook-summary">
+          <div class="notebook-summary-head">
+            <span class="nb-title">✍️ L09 概率状态估计与卡尔曼滤波纯数学一页通（直接抄本子上）</span>
+            <span class="nb-tag">PURE MATH SUMMARY · 覆盖官方 Topics 9.1–9.5 + 22级矩阵KF真题</span>
+          </div>
+          <div class="notebook-summary-body">
+            <ul>
+              <li><strong>模块 ① 传感器线性标定（Topic 9.1）&amp; IMU 噪声密度转换</strong>：
+                观测模型 \(z = a x + b + \epsilon\)（比例因子 scale \(a\)、零偏 bias \(b\)、零均值随机噪声 \(\epsilon\)）。用<strong>至少两个不同已知真值点</strong> \((x_1, \bar{z}_1), (x_2, \bar{z}_2)\) 测均值消去 \(\epsilon\)，解出：
+                \[a = \frac{\bar{z}_2 - \bar{z}_1}{x_2 - x_1}, \qquad b = \bar{z}_1 - a x_1 \implies \text{纠偏反解公式：}\hat{x} = \frac{z - b}{a}\]
+                <em>（只在一个距离重复测只能算出该点总偏移，无法拆开斜率 \(a\) 与截距 \(b\)！另：噪声密度转离散标准差 \(\sigma = \text{ND}\cdot\sqrt{\text{BW}}\)。）</em>
+              </li>
+              <li><strong>模块 ② 逆方差加权融合（Topic 9.2）&amp; 互补滤波</strong>：
+                两个独立无偏传感器读数 \(z_1, z_2\)，方差分别为 \(\sigma_1^2, \sigma_2^2\)（⚠️ 若题给标准差 \(\sigma\)，必须<strong>先平方成方差</strong>！）：
+                \[w_1 = \frac{1/\sigma_1^2}{1/\sigma_1^2 + 1/\sigma_2^2} = \frac{\sigma_2^2}{\sigma_1^2 + \sigma_2^2}, \quad w_2 = 1 - w_1 = \frac{\sigma_1^2}{\sigma_1^2 + \sigma_2^2}, \quad \hat{x} = w_1 z_1 + w_2 z_2\]
+                \[\sigma_f^2 = \frac{1}{\frac{1}{\sigma_1^2} + \frac{1}{\sigma_2^2}} = \frac{\sigma_1^2 \sigma_2^2}{\sigma_1^2 + \sigma_2^2} \;\lt\; \min(\sigma_1^2, \sigma_2^2)\]
+                <em>（当 \(\sigma_2^2 \to \infty\) 即传感器 2 完全不可信时，\(w_1 \to 1,\; \hat{x} \to z_1,\; \sigma_f^2 \to \sigma_1^2\)。互补滤波：\(\theta_k = \alpha(\theta_{k-1} + \omega_{\text{gyro}}\Delta t) + (1-\alpha)\theta_{\text{acc}}\)，高通滤陀螺低频漂移、低通滤加速度计高频抖动。）</em>
+              </li>
+              <li><strong>模块 ③ 离散贝叶斯滤波两步循环（Bayes Filter · Topic 9.3）</strong>：
+                <ul>
+                  <li><strong>Step 1 运动预测（全概率求和）</strong>：\(\overline{\text{bel}}(x_t) = \sum_{x_{t-1}} P(x_t \mid x_{t-1}, u_t)\,\text{bel}(x_{t-1})\)；</li>
+                  <li><strong>Step 2 观测修正（逐格乘似然 + 归一化）</strong>：先算未归一化乘积 \(\tilde{b}(x_t) = P(z_t \mid x_t)\,\overline{\text{bel}}(x_t)\)，再除以总和 \(\eta^{-1} = \sum_{x'} \tilde{b}(x')\) 得后验 \(\text{bel}(x_t) = \eta\,\tilde{b}(x_t)\)。</li>
+                </ul>
+              </li>
+              <li><strong>模块 ④ ★ 卡尔曼滤波（KF）五步黄金公式（Topic 9.4 &amp; 22级必考大题！）</strong>：
+                线性高斯系统 \(\mathbf{x}_k = A\mathbf{x}_{k-1} + B\mathbf{u}_k + \mathbf{w}_k\)（\(\mathbf{w}_k\sim\mathcal{N}(0,Q)\)），\(\mathbf{z}_k = H\mathbf{x}_k + \mathbf{v}_k\)（\(\mathbf{v}_k\sim\mathcal{N}(0,R)\)）：
+                <ol>
+                  <li><strong>状态预测</strong>：\(\hat{\mathbf{x}}_k^- = A\hat{\mathbf{x}}_{k-1} + B\mathbf{u}_k\)</li>
+                  <li><strong>协方差预测</strong>：\(P_k^- = A P_{k-1} A^\top + Q\)</li>
+                  <li><strong>卡尔曼增益</strong>：\(K_k = P_k^- H^\top \big(H P_k^- H^\top + R\big)^{-1}\)（1D 标量且 \(H=1\) 时简化为 \(K_k = \dfrac{P_k^-}{P_k^- + R}\)）</li>
+                  <li><strong>状态更新</strong>：\(\hat{\mathbf{x}}_k = \hat{\mathbf{x}}_k^- + K_k\big(\mathbf{z}_k - H\hat{\mathbf{x}}_k^-\big)\)（括号内为新息 Innovation \(\boldsymbol{\nu}_k\)）</li>
+                  <li><strong>协方差更新</strong>：\(P_k = (I - K_k H) P_k^-\)</li>
+                </ol>
+                <em>（必背一维匀加速运动学矩阵：状态 \(\mathbf{x}=[p,\; v]^\top\)、输入 \(u=a\) 时，由 \(p_k = p_{k-1} + v_{k-1}\Delta t + \frac{1}{2}a\Delta t^2,\; v_k = v_{k-1} + a\Delta t\) 直接写出 \(A = \begin{bmatrix}1 &amp; \Delta t\\0 &amp; 1\end{bmatrix},\; B = \begin{bmatrix}\frac{1}{2}\Delta t^2\\\Delta t\end{bmatrix}\)！非线性 EKF 则用 \(f(\cdot), h(\cdot)\) 算均值，用雅可比 \(F_k = \frac{\partial f}{\partial\mathbf{x}}, H_k = \frac{\partial h}{\partial\mathbf{x}}\) 替掉协方差式中的 \(A, H\)。）</em>
+              </li>
+              <li><strong>模块 ⑤ 粒子滤波权重更新与退化判据（Particle Filter · Topic 9.5）</strong>：
+                观测更新未归一化权重 \(\tilde{w}_k^{(i)} = w_{k-1}^{(i)} \, p(z_k \mid x_k^{(i)})\)，归一化 \(w_k^{(i)} = \dfrac{\tilde{w}_k^{(i)}}{\sum_j \tilde{w}_k^{(j)}}\)；<strong>有效粒子数</strong> \(N_{\text{eff}} = \dfrac{1}{\sum_{i=1}^N \big(w_k^{(i)}\big)^2}\)（均匀权重时 \(N_{\text{eff}} = N\)；退化到单粒子时 \(N_{\text{eff}} = 1\)；若 \(N_{\text{eff}} \lt N_{\text{th}}\) 如 \(N/2\) 则触发重采样 Resampling，重采样后权重重置为 \(1/N\)）。</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="quiz-wrap">
+          <details class="quiz-item">
+            <summary>🏆 【L09 终极一题通 · 官方 Topics 9.1–9.5 全五道计算原题一卷通关】（标定 → 逆方差融合 → 5格环道贝叶斯 → 1D 卡尔曼 → 粒子滤波 \(N_{\text{eff}}\)，点击展开完整分步解答）</summary>
+            <div class="quiz-ans">
+              <p><strong>这道大合集直接把老师官方复习卷（Practice Questions Reduced Set P12–P15）的 5 道计算题串成一张满分通关卷，遮住答案手算一遍即可通吃全章：</strong></p>
+              <ul>
+                <li><strong>(Q1 · Topic 9.1 传感器线性标定)</strong>：测距仪满足 \(z = ax + b + \epsilon\)。两次均值参考测试在真值 \(x=0\,\text{m}\) 时测得 \(\bar{z}=0.2\,\text{m}\)，在 \(x=2\,\text{m}\) 时测得 \(\bar{z}=2.4\,\text{m}\)。求 \(a, b\)，写出纠偏公式并修正读数 \(z=1.3\,\text{m}\)。</li>
+                <li><strong>(Q2 · Topic 9.2 双传感器逆方差融合)</strong>：两独立无偏传感器方差为 \(\sigma_1^2 = 4,\; \sigma_2^2 = 12\)。求融合方差 \(\sigma_f^2\)、传感器 1 的权重 \(w_1\)，证明 \(\sigma_f^2\) 恒小于任一单传感器方差，并说明 \(\sigma_2^2 \to \infty\) 时的极限。</li>
+                <li><strong>(Q3 · Topic 9.3 环形跑道离散贝叶斯递推)</strong>：机器人在 5 格环形轨道上（格 5 往前一格回到格 1！），初始信念 \(\text{bel}(x_0) = [0.1,\; 0.2,\; 0.4,\; 0.2,\; 0.1]^\top\)。下达“前进 1 格”指令：以 \(0.7\) 概率走 1 格、\(0.2\) 概率停原地、\(0.1\) 概率走 2 格。<strong>(a)</strong> 求预测信念 \(\overline{\text{bel}}(x_1)\)；<strong>(b)</strong> 随后传感器给出各格观测似然 \(P(z\mid x) = [0.1,\; 0.1,\; 0.7,\; 0.7,\; 0.1]^\top\)，求归一化后验信念 \(\text{bel}(x_1)\) 及最可能所在格子。</li>
+                <li><strong>(Q4 · Topic 9.4 标量卡尔曼滤波完整一步)</strong>：1D 机器人 \(A=B=H=1,\; Q=1,\; R=1\)，初值 \(\hat{x}_0 = 0,\; P_0 = 2\)，输入 \(u = 1\)，观测 \(z = 2\)。求一步完整预测与更新的精确分数/小数结果。</li>
+                <li><strong>(Q5 · Topic 9.5 粒子滤波与 \(N_{\text{eff}}\) 重采样)</strong>：\(N=3\) 个粒子观测前等权（各 \(1/3\)），观测似然分别为 \(0.1,\; 0.2,\; 0.1\)。求更新后的归一化权重、有效粒子数 \(N_{\text{eff}}\)，并按门限 \(N_{\text{eff}} \lt N/2\) 判断是否触发重采样。</li>
+              </ul>
+
+              <hr style="border:none;border-top:1px dashed var(--line);margin:14px 0"/>
+
+              <p><strong>✅ 【零跳步满分标准手算过程】</strong></p>
+              <p><strong>(Q1 · 线性标定)</strong>：由 \(x=0 \implies b = \mathbf{0.2\,\text{m}}\)；代入 \(x=2\)：\(2.4 = 2a + 0.2 \implies a = \dfrac{2.2}{2} = \mathbf{1.1}\)。<br/>
+              纠偏公式为 \(\hat{x} = \dfrac{z - 0.2}{1.1}\)；当 \(z = 1.3\,\text{m}\) 时，\(\hat{x} = \dfrac{1.3 - 0.2}{1.1} = \dfrac{1.1}{1.1} = \mathbf{1.0\,\text{m}}\)。（若只在一个距离反复测，只有一个方程 \(a x_0 + b = \bar{z}_0\) 却有两个未知数 \(a,b\)，欠定不可解！）</p>
+
+              <p><strong>(Q2 · 逆方差融合)</strong>：</p>
+              <div class="formula">\[
+              \sigma_f^2 = \frac{1}{\frac{1}{\sigma_1^2}+\frac{1}{\sigma_2^2}} = \frac{\sigma_1^2\sigma_2^2}{\sigma_1^2+\sigma_2^2} = \frac{4\times 12}{4 + 12} = \frac{48}{16} = \mathbf{3}, \qquad
+              w_1 = \frac{\sigma_2^2}{\sigma_1^2+\sigma_2^2} = \frac{12}{16} = \mathbf{0.75} \;\;(w_2 = 0.25)
+              \]</div>
+              <p>因 \(\frac{1}{\sigma_f^2} = \frac{1}{\sigma_1^2} + \frac{1}{\sigma_2^2} \gt \max\bigl(\frac{1}{\sigma_1^2},\frac{1}{\sigma_2^2}\bigr)\)（正数相加必大于任一加数），取倒数即证 \(\sigma_f^2 \lt \min(\sigma_1^2,\sigma_2^2)\)（此处 \(3 \lt 4\)）。当 \(\sigma_2^2 \to \infty\) 时，\(1/\sigma_2^2 \to 0\)，故 \(w_1 \to 1,\; w_2 \to 0,\; \hat{x} \to z_1,\; \sigma_f^2 \to \sigma_1^2 = 4\)。</p>
+
+              <p><strong>(Q3 · 5 格环形轨道离散贝叶斯递推 — 注意环形首尾相接！）</strong>：<br/>
+              <strong>(a) 预测步</strong>：到达格 \(i\) 的概率 \(= 0.2\times\text{原格 }i + 0.7\times\text{退1格} + 0.1\times\text{退2格}\)（环形索引 \(1\leftarrow 5\leftarrow 4\)）：</p>
+              <ul>
+                <li>\(\overline{\text{bel}}(1) = 0.2(0.1) + 0.7\,\text{bel}(5) + 0.1\,\text{bel}(4) = 0.02 + 0.7(0.1) + 0.1(0.2) = \mathbf{0.11}\)</li>
+                <li>\(\overline{\text{bel}}(2) = 0.2(0.2) + 0.7(0.1) + 0.1(0.1) = 0.04 + 0.07 + 0.01 = \mathbf{0.12}\)</li>
+                <li>\(\overline{\text{bel}}(3) = 0.2(0.4) + 0.7(0.2) + 0.1(0.1) = 0.08 + 0.14 + 0.01 = \mathbf{0.23}\)</li>
+                <li>\(\overline{\text{bel}}(4) = 0.2(0.2) + 0.7(0.4) + 0.1(0.2) = 0.04 + 0.28 + 0.02 = \mathbf{0.34}\)</li>
+                <li>\(\overline{\text{bel}}(5) = 0.2(0.1) + 0.7(0.2) + 0.1(0.4) = 0.02 + 0.14 + 0.04 = \mathbf{0.20}\)（验算总和：\(0.11+0.12+0.23+0.34+0.20 = 1.00\) ✓）</li>
+              </ul>
+              <p><strong>(b) 观测更新步</strong>：逐格乘似然 \([0.1,\; 0.1,\; 0.7,\; 0.7,\; 0.1]^\top\)：</p>
+              <div class="formula">\[
+              \tilde{b} = \begin{bmatrix} 0.11\times 0.1 \\ 0.12\times 0.1 \\ 0.23\times 0.7 \\ 0.34\times 0.7 \\ 0.20\times 0.1 \end{bmatrix} = \begin{bmatrix} 0.011 \\ 0.012 \\ 0.161 \\ 0.238 \\ 0.020 \end{bmatrix}, \qquad
+              \sum \tilde{b} = 0.011+0.012+0.161+0.238+0.020 = \mathbf{0.442}
+              \]</div>
+              <p>除以 \(0.442\) 归一化得后验信念：\(\text{bel}(x_1) \approx [\mathbf{0.0249,\; 0.0271,\; 0.3643,\; 0.5385,\; 0.0452}]^\top\)，最可能位于 <strong>第 4 格（Cell 4，概率 \(53.85\%\)）</strong>！</p>
+
+              <p><strong>(Q4 · 标量卡尔曼滤波一步递推）</strong>：</p>
+              <div class="formula">\[
+              \text{预测：}\;\hat{x}_1^- = \hat{x}_0 + u = 0 + 1 = \mathbf{1}, \qquad P_1^- = P_0 + Q = 2 + 1 = \mathbf{3}
+              \]</div>
+              <div class="formula">\[
+              \text{更新：}\;K_1 = \frac{P_1^-}{P_1^- + R} = \frac{3}{3 + 1} = \mathbf{\frac{3}{4}} = 0.75, \quad
+              \hat{x}_1 = 1 + \frac{3}{4}(2 - 1) = \mathbf{\frac{7}{4}} = 1.75, \quad
+              P_1 = \left(1 - \frac{3}{4}\right)\times 3 = \mathbf{\frac{3}{4}} = 0.75
+              \]</div>
+
+              <p><strong>(Q5 · 粒子滤波与 \(N_{\text{eff}}\)）</strong>：<br/>
+              先验等权乘似然正比于 \([0.1,\; 0.2,\; 0.1]\)（总和 \(0.4\)），归一化后权重为 \(\mathbf{w} = [0.25,\; 0.50,\; 0.25]\)。<br/>
+              计算有效粒子数：\(N_{\text{eff}} = \dfrac{1}{0.25^2 + 0.50^2 + 0.25^2} = \dfrac{1}{0.0625 + 0.25 + 0.0625} = \dfrac{1}{0.375} = \mathbf{\dfrac{8}{3} \approx 2.67}\)。<br/>
+              与重采样门限 \(N/2 = 3/2 = 1.5\) 比较：因 \(2.67 \ge 1.5\)，粒子多样性依然充足，<strong>本步不触发重采样（Does not resample）</strong>！</p>
+            </div>
+          </details>
+
+          <details class="quiz-item">
+            <summary>🔥 【22 级期末压轴真题母题 · \(2\times 2\) 位置-速度矩阵卡尔曼滤波五步完整手算】（建模 \(A,B,H\) + 矩阵预测与更新全流程，点击展开分步解答）</summary>
+            <div class="quiz-ans">
+              <p><strong>【真题级题目设定（全程分数整洁！）】</strong><br/>
+              小车沿直线做匀加速运动，采样周期 \(\Delta t = 1\,\text{s}\)，状态向量为 \(\mathbf{x}_k = [p_k,\; v_k]^\top\)（位置与速度），控制输入为恒定加速度 \(u_1 = a = 2\,\text{m/s}^2\)，测距传感器只直接测量位置 \(z_k = p_k + v_k\)。已知 \(k=0\) 时初始估计 \(\hat{\mathbf{x}}_0 = [0,\; 1]^\top\)，初始协方差 \(P_0 = \begin{bmatrix}2 &amp; 0\\0 &amp; 1\end{bmatrix}\)，过程噪声协方差 \(Q = \begin{bmatrix}1 &amp; 0\\0 &amp; 1\end{bmatrix}\)，观测噪声方差 \(R = 2\)。若 \(k=1\) 时测得位置读数 \(z_1 = 3.5\,\text{m}\)：<br/>
+              <strong>(a)</strong> 根据牛顿运动学写出状态转移矩阵 \(A\)、控制矩阵 \(B\) 与观测矩阵 \(H\)；<br/>
+              <strong>(b)</strong> 完整手算 \(k=1\) 的预测步（\(\hat{\mathbf{x}}_1^-, P_1^-\)）与更新步（\(K_1, \hat{\mathbf{x}}_1, P_1\)）。</p>
+
+              <p><strong>✅ 【五步满分标准矩阵手算】</strong><br/>
+              <strong>(a) 构建状态空间矩阵</strong>：代入 \(\Delta t = 1\,\text{s}\) 于 \(p_1 = p_0 + v_0\Delta t + \frac{1}{2}a\Delta t^2\) 与 \(v_1 = v_0 + a\Delta t\)：</p>
+              <div class="formula">\[
+              A = \begin{bmatrix} 1 &amp; \Delta t \\ 0 &amp; 1 \end{bmatrix} = \begin{bmatrix} 1 &amp; 1 \\ 0 &amp; 1 \end{bmatrix}, \qquad
+              B = \begin{bmatrix} \frac{1}{2}\Delta t^2 \\ \Delta t \end{bmatrix} = \begin{bmatrix} 0.5 \\ 1 \end{bmatrix}, \qquad
+              H = \begin{bmatrix} 1 &amp; 0 \end{bmatrix}
+              \]</div>
+
+              <p><strong>(b1) 状态与协方差预测</strong>：</p>
+              <div class="formula">\[
+              \hat{\mathbf{x}}_1^- = A\hat{\mathbf{x}}_0 + B u_1 = \begin{bmatrix}1 &amp; 1\\0 &amp; 1\end{bmatrix}\begin{bmatrix}0\\1\end{bmatrix} + \begin{bmatrix}0.5\\1\end{bmatrix}\times 2 = \begin{bmatrix}1\\1\end{bmatrix} + \begin{bmatrix}1\\2\end{bmatrix} = \begin{bmatrix}\mathbf{2} \\ \mathbf{3}\end{bmatrix}
+              \]</div>
+              <div class="formula">\[
+              P_1^- = A P_0 A^\top + Q = \begin{bmatrix}1 &amp; 1\\0 &amp; 1\end{bmatrix}\begin{bmatrix}2 &amp; 0\\0 &amp; 1\end{bmatrix}\begin{bmatrix}1 &amp; 0\\1 &amp; 1\end{bmatrix} + \begin{bmatrix}1 &amp; 0\\0 &amp; 1\end{bmatrix} = \begin{bmatrix}3 &amp; 1\\1 &amp; 1\end{bmatrix} + \begin{bmatrix}1 &amp; 0\\0 &amp; 1\end{bmatrix} = \begin{bmatrix}\mathbf{4} &amp; \mathbf{1} \\ \mathbf{1} &amp; \mathbf{2}\end{bmatrix}
+              \]</div>
+              <p><em>（看非对角元 \(1\)：运动把速度不确定度耦合进了位置，所以后面只测位置也能顺带修正速度！）</em></p>
+
+              <p><strong>(b2) 求卡尔曼增益 \(K_1\)、更新状态 \(\hat{\mathbf{x}}_1\) 与后验协方差 \(P_1\)</strong>：<br/>
+              因 \(H = [1,\; 0]\)，\(H P_1^- H^\top\) 就是 \(P_1^-\) 左上角元素 \(4\)，\(P_1^- H^\top\) 就是 \(P_1^-\) 第一列 \([4,\; 1]^\top\)（连矩阵乘法都省了！）：</p>
+              <div class="formula">\[
+              S_1 = H P_1^- H^\top + R = 4 + 2 = 6 \implies
+              K_1 = P_1^- H^\top S_1^{-1} = \frac{1}{6}\begin{bmatrix}4 \\ 1\end{bmatrix} = \begin{bmatrix}\mathbf{2/3} \\ \mathbf{1/6}\end{bmatrix}
+              \]</div>
+              <p>计算观测新息 \(\nu_1 = z_1 - H\hat{\mathbf{x}}_1^- = 3.5 - 2 = \mathbf{1.5} = \dfrac{3}{2}\)，更新状态与协方差：</p>
+              <div class="formula">\[
+              \hat{\mathbf{x}}_1 = \begin{bmatrix}2\\3\end{bmatrix} + \begin{bmatrix}2/3\\1/6\end{bmatrix}\times\frac{3}{2} = \begin{bmatrix}2 + 1 \\ 3 + 0.25\end{bmatrix} = \begin{bmatrix}\mathbf{3.00\,\text{m}} \\ \mathbf{3.25\,\text{m/s}}\end{bmatrix}
+              \]</div>
+              <div class="formula">\[
+              P_1 = (I - K_1 H)P_1^- = \left(\begin{bmatrix}1 &amp; 0\\0 &amp; 1\end{bmatrix} - \begin{bmatrix}2/3 &amp; 0\\1/6 &amp; 0\end{bmatrix}\right)\begin{bmatrix}4 &amp; 1\\1 &amp; 2\end{bmatrix} = \begin{bmatrix}1/3 &amp; 0\\-1/6 &amp; 1\end{bmatrix}\begin{bmatrix}4 &amp; 1\\1 &amp; 2\end{bmatrix} = \begin{bmatrix}\mathbf{4/3} &amp; \mathbf{1/3} \\ \mathbf{1/3} &amp; \mathbf{11/6}\end{bmatrix}
+              \]</div>
+            </div>
+          </details>
+        </div>
 
         <h2>1. 从里程计到概率状态估计：传感器指标、误差建模、混叠与标定（Part 1 · P01–P12）</h2>
         <p>在真正动手融合数据之前，PPT 第一部分（Part 1: Sensing &amp; Actuation）先解决了工程上最底层的问题：<strong>机器人的传感器测出来的到底是什么？数据手册上的参数怎么翻译成滤波器里的方差 \(R\)？采样与标定做错了会埋下什么雷？</strong></p>
