@@ -45,12 +45,9 @@
     a:hover{text-decoration:underline}
     ::selection{background:#d8d2ff}
 
-    .layout{display:grid;grid-template-columns:275px minmax(0,1fr) 220px;min-height:100vh;transition:grid-template-columns .22s ease;}
-    .layout.sidebar-collapsed{grid-template-columns:minmax(0,1fr) 220px;}
+    .layout{display:grid;grid-template-columns:275px minmax(0,1fr);min-height:100vh;transition:grid-template-columns .22s ease;}
+    .layout.sidebar-collapsed{grid-template-columns:minmax(0,1fr);}
     .layout.sidebar-collapsed .sidebar{display:none;}
-    .layout.rail-collapsed{grid-template-columns:275px minmax(0,1fr);}
-    .layout.sidebar-collapsed.rail-collapsed{grid-template-columns:minmax(0,1fr);}
-    .layout.rail-collapsed .rail{display:none;}
     .sidebar-head-row{
       display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 8px 2px;
     }
@@ -613,22 +610,6 @@
     .chapter-actions .mark-read{background:#edf6f4;color:#137c70;border-color:#badbd5}
     .chapter-actions .mark-read.done{background:#147e73;color:#fff;border-color:#147e73}
 
-    .rail{
-      position:sticky;top:0;height:100vh;overflow:auto;
-      padding:30px 15px 30px 0;color:var(--muted);scrollbar-width:thin;
-    }
-    .rail-title{font-size:10px;font-weight:850;letter-spacing:1.7px;margin:9px 0 14px}
-    .toc-item{
-      display:block;text-decoration:none;font-size:11.5px;padding:7px 8px 7px 12px;
-      line-height:1.55;color:var(--muted);border-left:2px solid var(--line);cursor:pointer;
-    }
-    .toc-item:hover{color:var(--accent);border-left-color:var(--accent);text-decoration:none}
-    .toc-item.sub{padding-left:21px;font-size:10.8px}
-    .rail-note{
-      margin-top:26px;padding:13px;border:1px solid var(--line);border-radius:10px;
-      background:var(--paper);font-size:11.5px;line-height:1.75;
-    }
-
     body.dark{
       --bg:#111722;--paper:#1a2332;--text:#e8edf7;--muted:#aab7cd;
       --line:#303b4d;--soft:#202d3e;--accent:#b1a5ff;--accent2:#51c9b8;
@@ -652,7 +633,6 @@
       .layout.sidebar-collapsed{grid-template-columns:minmax(0,1fr)}
       .floating-sidebar-tab{left:245px}
       body.has-sidebar-collapsed .floating-sidebar-tab{left:0}
-      .rail{display:none}
       .main{padding:24px 24px 70px}
     }
     @media(max-width:780px){
@@ -671,7 +651,7 @@
       .slide-grid{grid-template-columns:1fr}
     }
     @media print{
-      .sidebar,.toolbar,.rail,.chapter-actions,.read-progress,.lightbox{display:none!important}
+      .sidebar,.toolbar,.chapter-actions,.read-progress,.lightbox{display:none!important}
       .layout{display:block}.main{padding:0}.hero{display:none}
       .chapter-panel{display:block!important;box-shadow:none;border:none;break-after:page}
       .paper{padding:8px 18px;color:#000}
@@ -858,7 +838,6 @@
         <span id="current-part" class="eyebrow">LECTURE 01 / 02</span>
       </div>
       <div class="tool-actions">
-        <button class="tool-btn" id="rail-toggle-btn" title="显示/隐藏右侧本讲目录">右侧目录 ▸</button>
         <button class="tool-btn" id="font-btn" title="调整字号">字号 17</button>
         <button class="tool-btn" id="theme-btn" title="切换深色与浅色">◐ 主题</button>
         <button class="tool-btn" id="top-btn" title="回到顶部">↑ 顶部</button>
@@ -25702,18 +25681,6 @@ while robot.step(TIME_STEP) != -1:
 
     <!-- LECTURES_CONTENT_END -->
   </main>
-
-  <!-- ================= RIGHT TOC RAIL ================= -->
-  <aside class="rail">
-    <div class="rail-title">ON THIS PAGE</div>
-    <div id="toc"></div>
-    <div class="rail-note">
-      <b>工作区学习建议</b><br/>
-      1. 边看 <b>PPT 原页</b> 边读下方中文精讲，点图可全屏放大；<br/>
-      2. 重点背诵 <b>黄色考点框</b> 里的英文关键词；<br/>
-      3. 做完底部自测后点击“标记已读”。
-    </div>
-  </aside>
 </div>
 
 <!-- ================= LIGHTBOX MODAL ================= -->
@@ -25756,18 +25723,15 @@ const chapters = [
 let current = 0;
 const panels = [...document.querySelectorAll('.chapter-panel')];
 const navs = [...document.querySelectorAll('.chapter-link')];
-const toc = document.getElementById('toc');
 const STORAGE_KEY = 'ebu6350-cogrob-read-v1';
 const LAST_KEY = 'ebu6350-cogrob-last-v1';
 const DARK_KEY = 'ebu6350-cogrob-dark-v1';
 const SIDEBAR_KEY = 'ebu6350-cogrob-sidebar-hidden-v1';
-const RAIL_KEY = 'ebu6350-cogrob-rail-hidden-v1';
 
 const appLayout = document.getElementById('app-layout');
 const sidebarToggleBtn = document.getElementById('sidebar-toggle-btn');
 const sidebarInsideHide = document.getElementById('sidebar-inside-hide');
 const floatingSidebarTab = document.getElementById('floating-sidebar-tab');
-const railToggleBtn = document.getElementById('rail-toggle-btn');
 
 function setSidebarCollapsed(collapsed) {
   appLayout.classList.toggle('sidebar-collapsed', collapsed);
@@ -25781,22 +25745,12 @@ function setSidebarCollapsed(collapsed) {
   try { localStorage.setItem(SIDEBAR_KEY, collapsed ? '1' : '0'); } catch (e) {}
 }
 
-function setRailCollapsed(collapsed) {
-  appLayout.classList.toggle('rail-collapsed', collapsed);
-  if (railToggleBtn) {
-    railToggleBtn.textContent = collapsed ? '◂ 显示右侧目录' : '右侧目录 ▸';
-  }
-  try { localStorage.setItem(RAIL_KEY, collapsed ? '1' : '0'); } catch (e) {}
-}
-
 if (sidebarToggleBtn) sidebarToggleBtn.addEventListener('click', () => setSidebarCollapsed(!appLayout.classList.contains('sidebar-collapsed')));
 if (sidebarInsideHide) sidebarInsideHide.addEventListener('click', () => setSidebarCollapsed(true));
 if (floatingSidebarTab) floatingSidebarTab.addEventListener('click', () => setSidebarCollapsed(!appLayout.classList.contains('sidebar-collapsed')));
-if (railToggleBtn) railToggleBtn.addEventListener('click', () => setRailCollapsed(!appLayout.classList.contains('rail-collapsed')));
 
 try {
   if (localStorage.getItem(SIDEBAR_KEY) === '1') setSidebarCollapsed(true);
-  if (localStorage.getItem(RAIL_KEY) === '1') setRailCollapsed(true);
 } catch (e) {}
 
 const savedRead = (() => {
@@ -25823,21 +25777,6 @@ function updateProgress() {
   document.getElementById('progress-label').textContent = read.size + '/' + chapters.length + ' 讲已读';
 }
 
-function rebuildToc() {
-  toc.innerHTML = '';
-  const activePane = panels[current].querySelector('.lec-tab-pane.active') || panels[current].querySelector('.paper');
-  const headers = [...activePane.querySelectorAll('h2, h3')].filter(h => !h.closest('[hidden]'));
-  headers.forEach((h, i) => {
-    const id = 'heading-' + chapters[current].id + '-' + i;
-    h.id = id;
-    const a = document.createElement('a');
-    a.href = '#' + id;
-    a.className = 'toc-item' + (h.tagName === 'H3' ? ' sub' : '');
-    a.textContent = h.textContent;
-    toc.appendChild(a);
-  });
-}
-
 window.renderCurrentMath = function renderCurrentMath() {
   if (!window.MathJax || typeof MathJax.typesetPromise !== 'function') return;
   const targetNode = panels[current].querySelector('.lec-tab-pane.active') || panels[current];
@@ -25858,7 +25797,6 @@ document.addEventListener('click', e => {
     const targetTab = tabBtn.dataset.lecTab;
     panel.querySelectorAll('.lec-tab-btn').forEach(b => b.classList.toggle('active', b.dataset.lecTab === targetTab));
     panel.querySelectorAll('.lec-tab-pane').forEach(p => p.classList.toggle('active', p.dataset.lecPane === targetTab));
-    rebuildToc();
     renderCurrentMath();
     return;
   }
@@ -25871,7 +25809,6 @@ document.addEventListener('click', e => {
     const stem = pane.querySelector('.review-stem-block');
     if (arts) arts.hidden = (mode === 'stem');
     if (stem) stem.hidden = (mode === 'arts');
-    rebuildToc();
   }
 });
 
@@ -25882,7 +25819,6 @@ function go(index, updateHash = true) {
     e.classList.toggle('active', i === current);
     e.setAttribute('aria-current', i === current ? 'page' : 'false');
   });
-  rebuildToc();
   document.getElementById('current-part').textContent =
     'LECTURE ' + String(current + 1).padStart(2, '0') + ' / ' + String(chapters.length).padStart(2, '0');
   document.title = chapters[current].short + ' · EBU6350 认知机器人精讲';
